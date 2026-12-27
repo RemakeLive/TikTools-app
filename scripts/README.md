@@ -361,9 +361,10 @@ release packaging performance remain unmeasured.
 - `bun scripts/ci/check-plugin-distribution.ts` downloads the pinned SDK
   and UI archives from GitHub Releases and verifies their SHA-256 checksums.
   Publish new versions in the standalone SDK repository.
-- Linux uses the first-party `remakelive-native` GIO StatusNotifierItem adapter.
-  The tray does not add a separate D-Bus implementation. Other desktop targets
-  still use tray-icon. Keep the WebView GTK dependencies separate.
+- Linux, Windows and macOS use the first-party `remakelive-native` tray API
+  (GIO StatusNotifierItem, Win32 notification icon, and AppKit status item).
+  Windows retains Muda solely for its main-window menu bar.
+  Keep the WebView GTK dependencies separate.
   Run `bun scripts/task.ts rust test -p tiktools-desktop tray`.
   For the integration check, build the frontend and desktop binary and run
   `/usr/bin/python3 tests/shell/linux-tray.py target/debug/tiktools-desktop`

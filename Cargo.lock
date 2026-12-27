@@ -1964,30 +1964,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
-name = "libappindicator"
-version = "0.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "03589b9607c868cc7ae54c0b2a22c8dc03dd41692d48f2d7df73615c6a95dc0a"
-dependencies = [
- "glib",
- "gtk",
- "gtk-sys",
- "libappindicator-sys",
- "log",
-]
-
-[[package]]
-name = "libappindicator-sys"
-version = "0.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6e9ec52138abedcc58dc17a7c6c0c00a2bdb4f3427c7f63fa97fd0d859155caf"
-dependencies = [
- "gtk-sys",
- "libloading 0.7.4",
- "once_cell",
-]
-
-[[package]]
 name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2001,16 +1977,6 @@ checksum = "328c4789d42200f1eeec05bd86c9c13c7f091d2ba9a6ea35acdf51f31bc0f043"
 dependencies = [
  "cc",
  "pkg-config",
-]
-
-[[package]]
-name = "libloading"
-version = "0.7.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b67380fd3b2fbe7527a606e18729d21c6f3951633d0500574c4dc22d2d638b9f"
-dependencies = [
- "cfg-if",
- "winapi",
 ]
 
 [[package]]
@@ -2202,9 +2168,7 @@ checksum = "4340e89c178916e62879c5c36b7f699019369be413e496178a6983ce91b8bc03"
 dependencies = [
  "crossbeam-channel",
  "dpi",
- "gtk",
  "keyboard-types",
- "libc",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
  "objc2-core-foundation",
@@ -2482,16 +2446,6 @@ dependencies = [
  "bitflags 2.13.2",
  "dispatch2",
  "objc2 0.6.5",
-]
-
-[[package]]
-name = "objc2-core-graphics"
-version = "0.3.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e022c9d066895efa1345f8e33e584b9f958da2fd4cd116792e15e07e4720a807"
-dependencies = [
- "bitflags 2.13.2",
- "objc2-core-foundation",
 ]
 
 [[package]]
@@ -3277,7 +3231,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 [[package]]
 name = "remakelive-host"
 version = "0.1.1"
-source = "git+https://github.com/RemakeLive/host-runtime?rev=e1afc3e587a6404df58ed0dd949e28cbc85ef4dc#e1afc3e587a6404df58ed0dd949e28cbc85ef4dc"
+source = "git+https://github.com/RemakeLive/host-runtime?rev=037d3b10293d3a8340236aef5759c2c0ca8eaec1#037d3b10293d3a8340236aef5759c2c0ca8eaec1"
 dependencies = [
  "axum",
  "futures-util",
@@ -3291,16 +3245,20 @@ dependencies = [
 [[package]]
 name = "remakelive-native"
 version = "0.1.0"
-source = "git+https://github.com/RemakeLive/host-runtime?rev=e1afc3e587a6404df58ed0dd949e28cbc85ef4dc#e1afc3e587a6404df58ed0dd949e28cbc85ef4dc"
+source = "git+https://github.com/RemakeLive/host-runtime?rev=037d3b10293d3a8340236aef5759c2c0ca8eaec1#037d3b10293d3a8340236aef5759c2c0ca8eaec1"
 dependencies = [
  "gio",
  "glib",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
 name = "remakelive-webview"
 version = "0.1.1"
-source = "git+https://github.com/RemakeLive/host-runtime?rev=e1afc3e587a6404df58ed0dd949e28cbc85ef4dc#e1afc3e587a6404df58ed0dd949e28cbc85ef4dc"
+source = "git+https://github.com/RemakeLive/host-runtime?rev=037d3b10293d3a8340236aef5759c2c0ca8eaec1#037d3b10293d3a8340236aef5759c2c0ca8eaec1"
 dependencies = [
  "gtk",
  "raw-window-handle",
@@ -4386,6 +4344,7 @@ version = "4.8.0-alpha.5"
 dependencies = [
  "getrandom 0.4.4",
  "gtk",
+ "muda",
  "open",
  "percent-encoding",
  "remakelive-native",
@@ -4405,7 +4364,6 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
- "tray-icon",
  "url",
  "webkit2gtk",
  "windows-sys 0.101.0",
@@ -5038,27 +4996,6 @@ dependencies = [
  "tracing",
  "tracing-core",
  "tracing-log",
-]
-
-[[package]]
-name = "tray-icon"
-version = "0.26.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4f5cc5858ecf9574ddd8f0032a2ff7ffd6f7724d2b81e48b9374984b3fd6ddc9"
-dependencies = [
- "crossbeam-channel",
- "dirs",
- "libappindicator",
- "muda",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-core-foundation",
- "objc2-core-graphics",
- "objc2-foundation 0.3.2",
- "once_cell",
- "png",
- "thiserror 2.0.21",
- "windows-sys 0.61.2",
 ]
 
 [[package]]

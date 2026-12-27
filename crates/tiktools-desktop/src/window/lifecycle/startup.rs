@@ -213,10 +213,7 @@ impl DesktopApp {
         self.reload.on_navigation_started(now);
         tracing::info!("WebView lifecycle Loading: waiting for frontend-ready");
         if self.tray.is_none() {
-            #[cfg(target_os = "linux")]
             let tray = TrayController::create(self.proxy.clone());
-            #[cfg(not(target_os = "linux"))]
-            let tray = TrayController::create();
             match tray {
                 Ok(tray) => self.tray = Some(tray),
                 Err(error) => {

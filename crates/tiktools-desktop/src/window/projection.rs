@@ -147,7 +147,6 @@ impl MainPageProjection {
             visible: false,
         };
     }
-    #[cfg(target_os = "linux")]
     pub fn host_visible(&self) -> bool {
         self.host_visible.load(Ordering::Acquire)
     }

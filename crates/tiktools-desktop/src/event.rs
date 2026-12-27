@@ -385,33 +385,28 @@ pub(crate) fn tray_command(id: &str) -> Option<DesktopCommand> {
     }
 }
 
-/// Muda has one process-global menu event handler shared by the tray and the
-/// Windows window menu. Install one dispatcher before either menu exists:
-/// tray-owned ids become desktop commands, while every frontend-owned id is
-/// forwarded to the page with the same `shell-menu-action` contract the GTK
-/// shell uses.
-#[cfg(not(target_os = "linux"))]
+/// Windows menu bar events use Muda's dispatcher; the tray uses the native
+/// host adapter directly. Forward frontend-owned IDs through the same shell contract.
+#[cfg(target_os = "windows")]
 pub(crate) fn install_menu_event_handler(
     proxy: EventLoopProxy<DesktopEvent>,
     emitter: Arc<EventLoopEmitter>,
 ) {
-    tray_icon::menu::MenuEvent::set_event_handler(Some(
-        move |event: tray_icon::menu::MenuEvent| {
-            let id = event.id().as_ref().to_owned();
-            if let Some(command) = tray_command(&id) {
-                if let Err(error) = proxy.send_coalesced(DesktopEvent::Command(command)) {
-                    tracing::debug!(%error, %id, "could not forward native menu command");
-                }
-            } else if let Err(error) =
-                proxy.send_coalesced(DesktopEvent::Command(DesktopCommand::ShellMenuAction {
-                    id: id.clone(),
-                }))
-            {
-                tracing::debug!(%error, %id, "could not forward shell menu action");
-                emitter.emit(HostMessage::ShellMenuAction { id });
+    muda::MenuEvent::set_event_handler(Some(move |event: muda::MenuEvent| {
+        let id = event.id().as_ref().to_owned();
+        if let Some(command) = tray_command(&id) {
+            if let Err(error) = proxy.send_coalesced(DesktopEvent::Command(command)) {
+                tracing::debug!(%error, %id, "could not forward native menu command");
             }
-        },
-    ));
+        } else if let Err(error) =
+            proxy.send_coalesced(DesktopEvent::Command(DesktopCommand::ShellMenuAction {
+                id: id.clone(),
+            }))
+        {
+            tracing::debug!(%error, %id, "could not forward shell menu action");
+            emitter.emit(HostMessage::ShellMenuAction { id });
+        }
+    }));
 }
 
 // The desktop owns one Winit event loop per process. These shared flags also

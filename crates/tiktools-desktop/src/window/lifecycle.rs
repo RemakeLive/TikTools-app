@@ -110,7 +110,6 @@ impl ApplicationHandler<DesktopEvent> for DesktopApp {
                 self.restore_window();
             }
             DesktopEvent::Command(DesktopCommand::HideWindow) => {
-                #[cfg(target_os = "linux")]
                 if !self
                     .tray
                     .as_ref()
@@ -171,13 +170,10 @@ impl ApplicationHandler<DesktopEvent> for DesktopApp {
             DesktopEvent::Command(DesktopCommand::MainWindowCloseRequested) => {
                 // Same policy as the Winit CloseRequested arm: hide to the
                 // tray when one exists, shut the process down otherwise.
-                #[cfg(target_os = "linux")]
                 let tray_available = self
                     .tray
                     .as_ref()
                     .is_some_and(crate::tray::TrayController::is_available);
-                #[cfg(not(target_os = "linux"))]
-                let tray_available = self.tray.is_some();
                 if tray_available {
                     tracing::debug!("window close requested; hiding TikTools in the tray");
                     self.set_window_visible(false);
@@ -278,7 +274,6 @@ impl ApplicationHandler<DesktopEvent> for DesktopApp {
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         platform::pump();
         // A disappeared tray watcher must never strand a hidden main window.
-        #[cfg(target_os = "linux")]
         if !self.shutting_down
             && !self.emitter.projection.host_visible()
             && self.tray.as_ref().is_some_and(|tray| !tray.is_available())

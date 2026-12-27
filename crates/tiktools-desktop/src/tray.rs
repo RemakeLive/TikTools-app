@@ -1,75 +1,80 @@
-use crate::event::CoalescedSignals;
-use tray_icon::{
-    menu::{Menu, MenuItem},
-    Icon, TrayIcon, TrayIconBuilder,
-};
-use tray_icon::{MouseButton, MouseButtonState, TrayIconEvent};
-use winit::event_loop::EventLoopProxy;
-
-use crate::event::DesktopCommand;
+//! One system tray controller on Linux, Windows and macOS.
 use crate::{
-    event::{DesktopEvent, TRAY_MENU_DEVTOOLS_ID, TRAY_MENU_QUIT_ID, TRAY_MENU_SHOW_ID},
+    event::{
+        tray_command, CoalescedSignals, DesktopEvent, TRAY_MENU_DEVTOOLS_ID, TRAY_MENU_QUIT_ID,
+        TRAY_MENU_SHOW_ID,
+    },
     icon,
 };
+use remakelive_native::tray::{MenuItem, Tray, TrayConfig, TrayEvent};
+use winit::event_loop::EventLoopProxy;
 
-pub struct TrayController {
-    _icon: TrayIcon,
-}
+const SHOW: i32 = 1;
+const DEVTOOLS: i32 = 2;
+const QUIT: i32 = 3;
 
-// tray-icon stores the event handler in a process-wide OnceCell. Register it
-// before the first icon exists and reuse the same ID when the tray is rebuilt.
-const TRAY_ID: &str = "tiktools-tray";
-
-pub fn install_click_handler(proxy: EventLoopProxy<DesktopEvent>) {
-    TrayIconEvent::set_event_handler(Some(move |event| {
-        if let TrayIconEvent::Click {
-            id,
-            button: MouseButton::Left,
-            button_state: MouseButtonState::Up,
-            ..
-        } = event
-        {
-            if id.as_ref() == TRAY_ID {
-                send_command(&proxy, DesktopCommand::ShowWindow, "tray click");
-            }
-        }
-    }));
-}
-
+pub struct TrayController(Tray);
 impl TrayController {
-    pub fn create() -> Result<Self, Box<dyn std::error::Error>> {
-        let menu = Menu::new();
-        let show = MenuItem::with_id(TRAY_MENU_SHOW_ID, "Show TikTools", true, None);
-        let quit = MenuItem::with_id(TRAY_MENU_QUIT_ID, "Quit", true, None);
-        menu.append(&show)?;
-        // The inspector is only offered when it can actually open (debug
-        // builds or the `devtools` cargo feature); release menus stay clean.
-        if cfg!(debug_assertions) || cfg!(feature = "devtools") {
-            let devtools =
-                MenuItem::with_id(TRAY_MENU_DEVTOOLS_ID, "Open Developer Tools", true, None);
-            menu.append(&devtools)?;
-        }
-        menu.append(&quit)?;
-
-        let icon = TrayIconBuilder::new()
-            .with_id(TRAY_ID)
-            .with_icon(Icon::from_rgba(icon::rgba(), icon::SIZE, icon::SIZE)?)
-            .with_tooltip("TikTools")
-            .with_menu(Box::new(menu))
-            .build()?;
-
-        // Menu activation is process-global in muda and handled by the
-        // dispatcher installed in `event::install_menu_event_handler`.
-        Ok(Self { _icon: icon })
+    pub fn create(proxy: EventLoopProxy<DesktopEvent>) -> Result<Self, Box<dyn std::error::Error>> {
+        Tray::new(config(), move |event| {
+            if let Some(command) = action_id(event).and_then(tray_command) {
+                if let Err(error) = proxy.send_coalesced(DesktopEvent::Command(command)) {
+                    tracing::debug!(%error, "could not forward native tray command");
+                }
+            }
+        })
+        .map(Self)
+    }
+    pub fn is_available(&self) -> bool {
+        self.0.is_available()
     }
 }
-
-fn send_command(
-    proxy: &EventLoopProxy<DesktopEvent>,
-    command: DesktopCommand,
-    source: &'static str,
-) {
-    if let Err(error) = proxy.send_coalesced(DesktopEvent::Command(command)) {
-        tracing::debug!(%error, source, "could not forward system tray command");
+fn action_id(event: TrayEvent) -> Option<&'static str> {
+    match event {
+        TrayEvent::Activate | TrayEvent::Menu(SHOW) => Some(TRAY_MENU_SHOW_ID),
+        TrayEvent::Menu(DEVTOOLS) if cfg!(debug_assertions) || cfg!(feature = "devtools") => {
+            Some(TRAY_MENU_DEVTOOLS_ID)
+        }
+        TrayEvent::Menu(QUIT) => Some(TRAY_MENU_QUIT_ID),
+        _ => None,
+    }
+}
+fn config() -> TrayConfig {
+    let item = |id, label: &str| MenuItem {
+        id,
+        label: label.into(),
+        enabled: true,
+    };
+    let mut menu = vec![item(SHOW, "Show TikTools")];
+    if cfg!(debug_assertions) || cfg!(feature = "devtools") {
+        menu.push(item(DEVTOOLS, "Open Developer Tools"));
+    }
+    menu.push(item(QUIT, "Quit"));
+    TrayConfig {
+        id: "tiktools-tray".into(),
+        title: "TikTools".into(),
+        width: icon::SIZE,
+        height: icon::SIZE,
+        rgba: icon::rgba(),
+        menu,
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn tray_actions_are_stable_and_unknown_actions_are_ignored() {
+        assert_eq!(action_id(TrayEvent::Activate), Some(TRAY_MENU_SHOW_ID));
+        for item in config().menu {
+            assert!(action_id(TrayEvent::Menu(item.id))
+                .and_then(tray_command)
+                .is_some());
+        }
+        assert_eq!(action_id(TrayEvent::Menu(-1)), None);
+        assert_eq!(
+            action_id(TrayEvent::Menu(DEVTOOLS)).is_some(),
+            cfg!(debug_assertions) || cfg!(feature = "devtools")
+        );
+        assert_eq!(config().rgba, icon::rgba());
     }
 }
