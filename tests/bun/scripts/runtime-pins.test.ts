@@ -45,7 +45,7 @@ test('the embedded loader and application use the same JS client and protocol', 
 });
 
 test('the host client matches the Rust host and the headless dependency graph excludes GUI crates', () => {
-  sameRevision(['remakelive-host', 'remakelive-webview', 'remakelive-native'], 'host-runtime');
+  sameRevision(['remakelive-host', 'remakelive-webview', 'remakelive-native', 'remakelive-keyring'], 'host-runtime');
   const client: Package = JSON.parse(read('node_modules/@remakelive/host/package.json'));
   expect(client.version).toBe(unique('remakelive-host').version);
   expect(client.version).toBe(unique('remakelive-webview').version);
@@ -80,4 +80,9 @@ test('the desktop workspace no longer resolves either legacy UI wrapper', () => 
   expect(lock.package.filter(pkg => pkg.name === 'winit' || pkg.name === 'wry')).toEqual([]);
   const desktop = unique('tiktools-desktop');
   expect(desktop.dependencies).toContain('remakelive-webview');
+});
+
+test('the desktop uses only the native OS credential adapter', () => {
+  expect(unique('cloud-client').dependencies).toContain('remakelive-keyring');
+  expect(lock.package.filter(pkg => /^(keyring-core|dbus-secret-service-keyring-store|apple-native-keyring-store|windows-native-keyring-store)$/.test(pkg.name))).toEqual([]);
 });

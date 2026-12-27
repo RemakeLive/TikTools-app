@@ -1075,6 +1075,61 @@ async fn login_code_round_trip_uses_keychain_and_never_exposes_a_token() {
     mock.stop();
 }
 
+#[cfg(feature = "os-keychain")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "requires an isolated native credential store"]
+async fn native_keyring_login_restore_logout() {
+    let dir = TempDir::new("native-keyring");
+    let account = format!(
+        "synthetic-{}-{}",
+        std::process::id(),
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    );
+    let mock = MockCloud::start(&account).await;
+    let store: Arc<dyn TokenStore> = Arc::new(crate::OsTokenStore::new());
+    struct Cleanup<'a> {
+        store: &'a dyn TokenStore,
+        origin: &'a str,
+        account: &'a str,
+    }
+    impl Drop for Cleanup<'_> {
+        fn drop(&mut self) {
+            let _ = self.store.delete(self.origin, self.account);
+        }
+    }
+    let _cleanup = Cleanup {
+        store: store.as_ref(),
+        origin: &mock.origin,
+        account: &account,
+    };
+    let auth = manager(&dir, Some(mock.origin.clone()), store.clone());
+    let reservation = auth.reserve_login().await.unwrap();
+    auth.start_login_code(Some(&reservation), "user@example.com")
+        .await
+        .unwrap();
+    let status = auth
+        .redeem_login_code(Some(&reservation), "123456")
+        .await
+        .unwrap();
+    assert_eq!(status.state, AccountState::SignedIn);
+    assert!(store.load(&mock.origin, &account).unwrap().is_some());
+    let sidecar = fs::read_to_string(dir.join("cloud-account.json")).unwrap();
+    assert!(!sidecar.contains("code-token"));
+    drop(auth);
+    let restored = manager(&dir, Some(mock.origin.clone()), store.clone());
+    assert_eq!(
+        restored.restore().await.unwrap().state,
+        AccountState::SignedIn
+    );
+    restored.logout().await.unwrap();
+    assert!(store.load(&mock.origin, &account).unwrap().is_none());
+    drop(_cleanup);
+    mock.stop();
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn login_code_for_unknown_account_requires_oauth_without_issuing_a_code() {
     let dir = TempDir::new("code-oauth");
