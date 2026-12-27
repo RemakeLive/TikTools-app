@@ -78,10 +78,10 @@ impl PluginUiWindows {
             }
             // Hold batches until the post-navigation bridge check passes:
             // the first broker round-trip proves `window.tiktools` is live.
-            // Queued output waits (still counted as pending for wake
-            // chaining) instead of evaluating into a page without a bridge.
+            // A loading document cannot drain its queue. Do not repeatedly
+            // wake for blocked output; the bridge response or recovery deadline
+            // will wake the native loop and re-evaluate this window.
             if !window.lifecycle.is_delivery_allowed() {
-                pending |= !window.output.is_empty();
                 continue;
             }
             if window.output.take_transport_failure() {
@@ -110,10 +110,11 @@ impl PluginUiWindows {
             self.close(&plugin, &page);
         }
         pending
-            || self
-                .windows
-                .values()
-                .any(|window| window.state == PluginWindowState::Open && !window.output.is_empty())
+            || self.windows.values().any(|window| {
+                window.state == PluginWindowState::Open
+                    && window.lifecycle.is_delivery_allowed()
+                    && (!window.output.is_empty() || window.output.transport_failed())
+            })
     }
 
     pub(crate) fn forward_prepared(
