@@ -201,12 +201,11 @@ impl PluginUiWindows {
         {
             let initial_size = window.inner_size();
             builder = builder.with_bounds(Rect {
-                position: NativePhysicalPosition::new(0, 0).into(),
+                position: NativePhysicalPosition::new(0, 0),
                 size: NativePhysicalSize::new(
                     initial_size.width.max(1),
                     initial_size.height.max(1),
-                )
-                .into(),
+                ),
             });
         }
         builder = builder

@@ -182,9 +182,8 @@ impl DesktopApp {
     ) -> Result<remakelive_webview::WebView, String> {
         let initial_size = window.inner_size();
         let builder = self.main_webview_builder()?.with_bounds(Rect {
-            position: NativePhysicalPosition::new(0, 0).into(),
-            size: NativePhysicalSize::new(initial_size.width.max(1), initial_size.height.max(1))
-                .into(),
+            position: NativePhysicalPosition::new(0, 0),
+            size: NativePhysicalSize::new(initial_size.width.max(1), initial_size.height.max(1)),
         });
         platform::build_webview(builder, window)
             .map_err(|error| format!("could not create native WebView: {error}"))
@@ -196,8 +195,8 @@ impl DesktopApp {
             return;
         };
         let bounds = Rect {
-            position: NativePhysicalPosition::new(0, 0).into(),
-            size: NativePhysicalSize::new(size.width.max(1), size.height.max(1)).into(),
+            position: NativePhysicalPosition::new(0, 0),
+            size: NativePhysicalSize::new(size.width.max(1), size.height.max(1)),
         };
         if let Err(error) = webview.set_bounds(bounds) {
             tracing::debug!(%error, "could not resize WebView");

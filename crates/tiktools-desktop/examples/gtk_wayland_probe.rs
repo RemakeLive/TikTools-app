@@ -23,8 +23,8 @@ fn main() {
         .with_navigation_handler(|url| url == "https://duckduckgo.com/")
         .with_devtools(true)
         .with_bounds(Rect {
-            position: LogicalPosition::new(0_i32, 0_i32).into(),
-            size: LogicalSize::new(880_u32, 660_u32).into(),
+            position: LogicalPosition::new(0_i32, 0_i32),
+            size: LogicalSize::new(880_u32, 660_u32),
         })
         .build_gtk(&fixed)
         .expect("build_gtk");
