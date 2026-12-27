@@ -1,3 +1,6 @@
+#[cfg(all(feature = "persistence", feature = "plugin-install"))]
+mod signed;
+
 use super::*;
 use crate::{
     json, plugin_backoff_seconds, BTreeMap, CapabilityBroker, Mutex, PluginHealth, PluginManager,
@@ -918,6 +921,57 @@ async fn single_processor_preview_reports_typed_outcomes() {
     )
     .await;
     assert!(!shaped.ok);
+    // Rejected requests are not guest invocations.
+    assert!(harness.health.lock().unwrap().is_empty());
+    let metrics = harness.metrics.lock().unwrap();
+    assert_eq!(metrics.len(), 1);
+    assert_eq!(metrics[&ProcessorKey::new("demo", "demo.analyze")].calls, 1);
+    drop(metrics);
+    drop_harness(harness);
+}
+
+#[test]
+fn processor_status_matches_live_admission_for_each_stage() {
+    let manifest = |id: &str, capability: &str| {
+        processor_manifest(
+            id,
+            &[capability],
+            json!([
+                {"id": "read", "title": {"default": "Read"}, "eventTypes": ["live.chat"]},
+                {"id": "decide", "title": {"default": "Decide"}, "eventTypes": ["live.chat"],
+                 "stage": "decision"},
+            ]),
+        )
+    };
+    let harness = make_harness(
+        &[
+            ("reader", manifest("reader", "events.enrich")),
+            ("judge", manifest("judge", "events.decide")),
+        ],
+        scripted(|_| panic!("status must not run plugin code")),
+    );
+    let snapshot = processor_status_entries(
+        &harness.plugins,
+        &harness.capabilities,
+        |_| true,
+        &harness.health,
+        &harness.metrics,
+    );
+    let eligible = ContributionIndex::build(&harness.plugins, &harness.capabilities, |_| true)
+        .eligible_for("live.chat", None);
+    assert_eq!(eligible.len(), 2);
+    let entries = snapshot.as_array().unwrap();
+    assert_eq!(entries.len(), 4);
+    for entry in entries {
+        let admitted = eligible
+            .iter()
+            .any(|p| entry["pluginId"] == p.plugin_id && entry["processorId"] == p.processor_id);
+        assert_eq!(
+            entry["status"],
+            if admitted { "ready" } else { "unavailable" },
+            "{entry}"
+        );
+    }
     drop_harness(harness);
 }
 
@@ -1454,21 +1508,14 @@ async fn decision_processors_are_ordered_and_cannot_overwrite_stable_evidence() 
 #[cfg(all(feature = "plugin-install", feature = "persistence"))]
 #[tokio::test]
 async fn signed_processor_subscriptions_stay_scoped_across_removal_and_reinstall() {
-    use crate::control::test_support::{temp_paths, Emitter};
-    use crate::{AutomationEvent, NoopMediaHost};
+    use crate::control::test_support::temp_paths;
     use tiktools_plugin_installer::{PackageOrigin, SignaturePolicy};
-    use tiktools_plugin_package::{
-        pack, sign_archive, KeyId, KeyRole, PackRequest, SigningKey, TrustedKey,
-    };
-
     let paths = temp_paths("tt-signed-processor");
-    let mut core = AppCore::with_paths(Arc::new(Emitter), Arc::new(NoopMediaHost), paths.clone());
     let calls = Arc::new(Mutex::new(Vec::new()));
     let received = Arc::clone(&calls);
-    let mut runtimes = RuntimeRegistry::default();
-    runtimes.register(Arc::new(FakeRuntime {
-        kind: tiktools_plugin_api::PluginRuntimeKind::Process,
-        handler: scripted(move |bytes| {
+    let (core, key) = signed::host(
+        &paths,
+        scripted(move |bytes| {
             let call: tiktools_plugin_sdk::PluginCall = serde_json::from_slice(bytes).unwrap();
             if let tiktools_plugin_sdk::PluginCall::Enrich { request } = call {
                 received.lock().unwrap().push((
@@ -1479,49 +1526,14 @@ async fn signed_processor_subscriptions_stay_scoped_across_removal_and_reinstall
             }
             Ok(enrich_response(json!({}), json!({})))
         }),
-    }));
-    core.plugins = Arc::new(PluginManager::with_runtimes(
-        vec![PluginRoot {
-            path: paths.plugins.clone(),
-            source: PluginSource::User,
-        }],
-        runtimes,
-    ));
-    let core = Arc::new(core);
-    let key = SigningKey::generate(
-        KeyId::parse("fixture-processor").unwrap(),
-        Some("acme".into()),
-    )
-    .unwrap();
-    let installer = &core.plugin_packages().unwrap().installer;
-    installer.trust().write().unwrap().insert(
-        TrustedKey::new(key.public_key(), KeyRole::Publisher).publisher("acme"),
-        "synthetic fixture",
     );
+    let installer = &core.plugin_packages().unwrap().installer;
     let canonical = "live.chat";
     let legacy = tiktools_contracts::event_catalog::legacy_live_trigger(canonical).unwrap();
     let descriptor =
         |id: &str, topics: &[&str]| json!({"id":id,"title":{"default":id},"eventTypes":topics});
     let archive = |id: &str, capabilities: &[&str], processors| {
-        let root = paths.root.join(id);
-        std::fs::create_dir_all(&root).unwrap();
-        let manifest = root.join("plugin.json");
-        let entry = root.join("entry.bin");
-        let output = root.join("fixture.plugin");
-        let mut raw = processor_manifest(id, capabilities, processors);
-        raw["schemaVersion"] = json!(3);
-        std::fs::write(&manifest, serde_json::to_vec(&raw).unwrap()).unwrap();
-        std::fs::write(&entry, b"synthetic runtime owned by the test").unwrap();
-        pack(&PackRequest {
-            manifest,
-            entry: Some(entry),
-            output: output.clone(),
-            target: None,
-            runtime_files: Vec::new(),
-        })
-        .unwrap();
-        sign_archive(&output, &key).unwrap();
-        output
+        signed::archive(&paths, &key, id, "0.1.0", capabilities, processors)
     };
 
     let foreign = archive(
@@ -1561,6 +1573,11 @@ async fn signed_processor_subscriptions_stay_scoped_across_removal_and_reinstall
     let foreign = "provider:fixture.external";
     let probe = |event| core.processor_test("acme.dual", "acme.dual.native", event);
     let totals = core.processor_totals();
+    let denied = core
+        .processor_test("acme.blocked", "acme.blocked.analyze", json!({}))
+        .await
+        .unwrap();
+    assert!(!denied.ok);
     for input in [
         json!({"type":legacy, "platform":foreign}),
         json!({"type":canonical, "platform":foreign}),

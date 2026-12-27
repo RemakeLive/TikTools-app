@@ -23,18 +23,19 @@ pub(crate) fn processor_status_entries(
         if plugin.manifest.runtime == tiktools_plugin_api::PluginRuntimeKind::Declarative {
             continue;
         }
-        let declares_enrich = capabilities
-            .require_capability(
-                &plugin.manifest,
-                tiktools_plugin_api::capabilities::EVENTS_ENRICH,
-            )
-            .is_ok();
+        let enabled = ready(&plugin_id);
         for descriptor in declared_processors(&plugin.manifest) {
             let key = ProcessorKey::new(&plugin_id, &descriptor.id);
             let metric = metrics.get(&key).cloned().unwrap_or_default();
-            let status = if !ready(&plugin_id) {
+            let status = if !enabled {
                 "disabled"
-            } else if !declares_enrich {
+            } else if capabilities
+                .require_capability(
+                    &plugin.manifest,
+                    super::index::required_capability(&descriptor),
+                )
+                .is_err()
+            {
                 "unavailable"
             } else if health
                 .get(&key)
