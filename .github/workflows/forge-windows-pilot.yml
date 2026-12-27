@@ -60,9 +60,10 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
-            C:/fwc/registry
-            C:/fwc/git
-          key: forge-windows-pilot-inputs-v1-rust1.100.1-${{ hashFiles('Cargo.lock') }}
+            C:/fwc/registry/index
+            C:/fwc/registry/cache
+            C:/fwc/git/db
+          key: forge-windows-pilot-inputs-v2-rust1.100.1-${{ hashFiles('Cargo.lock') }}
       - name: Run Windows compiler and runner validation
         shell: pwsh
         run: ./scripts/ci/forge-windows-pilot.ps1 -Mode ${{ matrix.mode }}
