@@ -174,8 +174,12 @@ impl DesktopApp {
                     ))
                 }),
             core,
-            router,
-            control,
+            owner: Arc::new(super::super::ipc::OwnerServices {
+                router,
+                control,
+                #[cfg(feature = "cloud-auth")]
+                web_account: Default::default(),
+            }),
             frontend,
             runtime,
             proxy,

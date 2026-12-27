@@ -107,6 +107,12 @@ impl DesktopApp {
                     }
                 }
             });
+        #[cfg(feature = "cloud-auth")]
+        {
+            builder = builder.with_owner_initialization_script(
+                "if (window.top === window && window.__tiktoolsOwnerIpc) window.__tiktoolsWebAccountAvailable = true;",
+            );
+        }
         // WebKitGTK can attribute a subframe message to the top-level URI.
         // Require the main-frame capability as well as the selected origin.
         let ipc_frontend = self.frontend.clone();

@@ -273,7 +273,7 @@ impl DesktopApp {
                 event_loop,
                 crate::plugin_webview::PluginUiHost {
                     core: &self.core,
-                    control: &self.control,
+                    control: &self.owner.control,
                     runtime: &self.runtime,
                     proxy: &self.proxy,
                 },

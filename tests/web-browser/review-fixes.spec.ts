@@ -18,6 +18,22 @@ test('light theme changes the document appearance', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
+test('a new web account can sign out locally even when revocation is offline', async ({ page }) => {
+  await page.goto(entry);
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByLabel('Email').fill('standalone@example.test');
+  await page.locator('#login-password').fill('demo-8!🌹');
+  await page.locator('button[type=submit]').click();
+  await expect(page.getByRole('heading', { name: 'Preferences' })).toBeVisible();
+  await page.route('**/v1/session', route => route.fulfill({ status: 503 }));
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeEnabled();
+  await expect(page.getByRole('status', { name: 'TikTools web' })).toContainText('Server sign-out could not be confirmed');
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeEnabled();
+  await expect(page.getByRole('status', { name: 'TikTools web' })).toBeEmpty();
+});
+
 test('clipboard failure keeps the overlay URL available for manual copy', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', {

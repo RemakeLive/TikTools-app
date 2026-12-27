@@ -1,6 +1,7 @@
-import { ref, shallowRef } from 'vue';
+import { ref, shallowRef, watch } from 'vue';
 import type { ControlClient } from '@/shared/api/control-client.ts';
 import { ControlCallError, errorMessage } from '@/shared/api/control-client.ts';
+import { redactDiagnostic } from '@/shared/diagnostics/log.ts';
 import type { LiveChannel } from '@/types.ts';
 import { fetchLiveChannels } from '../api/live-rooms-api.ts';
 import { chooseRandomRoom, dedupeRooms } from '../lib/rooms.ts';
@@ -23,7 +24,7 @@ function classify(failure: unknown): DiscoveryStatus {
   return 'error';
 }
 
-export function createDiscoveryState(control: ControlClient) {
+export function createDiscoveryState(control: ControlClient, readSession: () => string = () => '') {
   const open = ref(false);
   const keyword = ref('');
   const rooms = shallowRef<LiveChannel[]>([]);
@@ -35,17 +36,42 @@ export function createDiscoveryState(control: ControlClient) {
 
   let pages = 0;
   let searchTimer: ReturnType<typeof setTimeout> | null = null;
-  let revision = 0;
   let lastQuery = '';
   let lastFetchedAt = 0;
-  let inFlightKey: string | null = null;
+  let pending: { key: string; controller: AbortController } | null = null;
   let disposed = false;
+
+  const cancelSearch = (): void => {
+    if (searchTimer !== null) clearTimeout(searchTimer);
+    searchTimer = null;
+    pending?.controller.abort();
+    pending = null;
+  };
+
+  const resetSession = (): void => {
+    cancelSearch();
+    open.value = false;
+    keyword.value = '';
+    rooms.value = [];
+    nextOffset.value = null;
+    randomCandidate.value = null;
+    notice.value = null;
+    error.value = '';
+    status.value = 'idle';
+    pages = 0;
+    lastQuery = '';
+    lastFetchedAt = 0;
+  };
+  // Never put a credential in a request key, persisted filter or timer. Editing
+  // a session requires a new explicit search, not a request on every keystroke.
+  const stopSessionWatch = watch(readSession, resetSession, { flush: 'sync' });
 
   const fetchPage = async (query: string, offset: number, append: boolean): Promise<void> => {
     const key = `${query}::${offset}`;
-    if (inFlightKey === key) return;
-    const requestRevision = ++revision;
-    inFlightKey = key;
+    if (disposed || pending?.key === key) return;
+    cancelSearch();
+    const controller = new AbortController();
+    pending = { key, controller };
     status.value = 'loading';
     error.value = '';
     randomCandidate.value = null;
@@ -55,8 +81,10 @@ export function createDiscoveryState(control: ControlClient) {
       pages = 0;
     }
     try {
-      const result = await fetchLiveChannels(control, { keyword: query, offset, limit: PAGE_LIMIT });
-      if (disposed || requestRevision !== revision) return;
+      const result = await fetchLiveChannels(control, {
+        keyword: query, offset, limit: PAGE_LIMIT, sessionCookie: readSession(),
+      }, controller.signal);
+      if (controller.signal.aborted) return;
       rooms.value = dedupeRooms(append ? [...rooms.value, ...result.rooms] : result.rooms);
       const hasMore = result.rooms.length > 0 && typeof result.nextOffset === 'number' && pages + 1 < MAX_PAGES;
       nextOffset.value = hasMore ? result.nextOffset ?? null : null;
@@ -66,15 +94,16 @@ export function createDiscoveryState(control: ControlClient) {
       notice.value = null;
       status.value = 'ready';
     } catch (failure) {
-      if (disposed || requestRevision !== revision) return;
+      if (controller.signal.aborted) return;
       status.value = classify(failure);
-      error.value = errorMessage(failure);
+      const cookie = readSession();
+      error.value = cookie ? redactDiagnostic(errorMessage(failure), [cookie]) : errorMessage(failure);
       if (!append) {
         rooms.value = [];
         nextOffset.value = null;
       }
     } finally {
-      if (inFlightKey === key) inFlightKey = null;
+      if (pending?.controller === controller) pending = null;
     }
   };
 
@@ -89,6 +118,7 @@ export function createDiscoveryState(control: ControlClient) {
   };
 
   const setKeyword = (value: string): void => {
+    if (disposed) return;
     keyword.value = value;
     if (searchTimer !== null) clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
@@ -100,11 +130,13 @@ export function createDiscoveryState(control: ControlClient) {
   const setOpen = (value: boolean): void => {
     open.value = value;
     if (value) runSearch(keyword.value);
+    else cancelSearch();
   };
 
   const refresh = (): void => runSearch(keyword.value, true);
 
   const loadMore = (): void => {
+    if (searchTimer !== null || keyword.value.trim() !== lastQuery) return;
     if (nextOffset.value !== null) void fetchPage(lastQuery, nextOffset.value, true);
   };
 
@@ -127,9 +159,8 @@ export function createDiscoveryState(control: ControlClient) {
 
   const dispose = (): void => {
     disposed = true;
-    revision += 1;
-    if (searchTimer !== null) clearTimeout(searchTimer);
-    searchTimer = null;
+    stopSessionWatch();
+    resetSession();
   };
 
   return {

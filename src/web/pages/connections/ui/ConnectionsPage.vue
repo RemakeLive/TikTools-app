@@ -28,7 +28,9 @@ const tiktokControlsVisible = computed(() => tiktokConnectAvailable.value
 const showTikTok = computed(() => tiktokControlsVisible.value || tiktokDiscoveryAvailable.value);
 const discovery = useDiscoveryStore();
 const saved = loadViewState().connections;
-const useCookie = ref(saved?.showCookie ?? Boolean(connection.cookie));
+watch(() => options.value.authentication, (authentication) => {
+  if (!authentication) connection.useCookie = false;
+}, { immediate: true, flush: 'sync' });
 // Only one server is open at a time; the view state keeps the existing `openServers` shape.
 const selectedServer = ref<string | null>(Object.entries(saved?.openServers ?? {}).find(([, open]) => open)?.[0] ?? null);
 const autoConnectOption = ref(false);
@@ -86,13 +88,12 @@ function connectRoom(room: LiveChannel): void {
 }
 
 function connect(): void {
-  const sessionCookie = options.value.authentication && useCookie.value ? connection.cookie : '';
   if (options.value.autoConnect && autoConnect.value) {
     const target = connection.prepareMonitoredConnection();
-    if (target) void connection.startMonitor(target, sessionCookie);
+    if (target) void connection.startMonitor(target, connection.sessionCookie);
     return;
   }
-  connection.handleConnect(undefined, undefined, sessionCookie);
+  connection.handleConnect();
 }
 
 function selectRecent(username: string): void {
@@ -101,9 +102,8 @@ function selectRecent(username: string): void {
 }
 
 usePersistentViewState('connections', () => ({
-  showCookie: useCookie.value,
   openServers: selectedServer.value ? { [selectedServer.value]: true } : {},
-}), [useCookie, selectedServer]);
+}), [selectedServer]);
 </script>
 
 <template>
@@ -123,7 +123,8 @@ usePersistentViewState('connections', () => ({
         <LiveConnectPanel
           v-model:handle="handle"
           v-model:cookie="cookie"
-          v-model:use-cookie="useCookie"
+          v-model:use-cookie="connection.useCookie"
+          :cookie-available="connection.cookieAvailable"
           v-model:auto-connect="autoConnect"
           v-model:open-feed-after-connect="openFeedAfterConnect"
           data-guide="connection-form"

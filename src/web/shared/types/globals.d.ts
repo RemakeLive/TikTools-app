@@ -4,6 +4,7 @@ declare global {
   interface Window {
     ipc?: { postMessage: (message: string) => void };
     __tiktoolsOwnerIpc?: Window['ipc'];
+    __tiktoolsWebAccountAvailable?: boolean;
     __tiktoolsManagerAvailable?: boolean;
     __webview_on_message__?: (message: string) => void;
     __tiktools_receive_batch__?: (messages: string[], generation?: number) => void;

@@ -77,6 +77,8 @@ export interface PresentationView {
 }
 
 export interface ControlClient {
+  /** Only the main desktop WebView's guarded IPC can receive local credentials. */
+  readonly desktopOwner?: boolean;
   setPresentation?(view: PresentationView): Promise<void>;
   diagnostics?(): { pending: number; capacity: number; overloaded: number; topicCount?: number; topicSubscriptions?: number; pushSubscriptions?: number };
   attach(): void;

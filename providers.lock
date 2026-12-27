@@ -21,15 +21,15 @@
     },
     {
       "id": "org.remakelive.twitch",
-      "version": "0.1.1",
+      "version": "0.2.1",
       "protocol": 1,
       "source": "providers/twitch",
       "name": "Twitch",
       "repository": "tiktools-provider-twitch",
       "publicKey": "b445e70307e28edb18e1064ac628d00be7e447240bc68ad8476875e09e227932",
       "artifacts": {
-        "linux-x86_64": "3b168aea1d91e79e6d119e86e46bf72f9940df163edd14b2fdfb53f1ff86e5b3",
-        "windows-x86_64": "5adf8ef07c1f972861f9def021a76e6ca273bc150c09deae720d1ccfec72441f"
+        "linux-x86_64": "0256ee4f94e4aa666b82e675dba097b7ea535a82f038f4412be7130bfd2c3dec",
+        "windows-x86_64": "9c4735289f7c3c18439acb7b986f5b9ee172e9ecfbafefbed03cbdf40b25e78b"
       }
     }
   ]

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import DiagnosticStatusAction from "@/shared/diagnostics/DiagnosticStatusAction.vue";
 import { storeToRefs } from 'pinia';
-import { computed } from 'vue';
+import { computed, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useDiscoveryStore } from '@/entities/live-room/model/discovery-store.ts';
 import { formatCount } from '@/shared/lib/intl.ts';
@@ -23,6 +23,7 @@ const emit = defineEmits<{ connect: [room: LiveChannel] }>();
 
 const { t, locale } = useI18n();
 const store = useDiscoveryStore();
+onBeforeUnmount(() => store.setOpen(false));
 const { open, keyword, rooms, status, error, notice, nextOffset, randomCandidate } = storeToRefs(store);
 
 const columns = computed(() => [

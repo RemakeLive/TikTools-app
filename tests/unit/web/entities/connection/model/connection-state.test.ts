@@ -134,7 +134,8 @@ describe('useConnection pick-live', () => {
 
   test('a provided cookie is passed through trimmed', async () => {
     const control = stubControl(() => Promise.resolve({ connected: false }));
-    const connection = useConnection(control, callbacks);
+    const connection = useConnection(Object.assign(control, { desktopOwner: true }), callbacks);
+    connection.useCookie.value = true;
     connection.setCookie('  sessionid=abc  ');
 
     connection.handlePickLive();

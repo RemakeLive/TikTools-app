@@ -10,6 +10,7 @@ export * from './control-contracts.ts';
 export function createControlClient(options?: { timeoutMs?: number; transport?: ControlTransport }): ControlClient {
   // The host window may be installed after the client is constructed.
   let transport = options?.transport;
+  const nativeTransport = !transport;
   const getTransport = (): ControlTransport => transport ??= createWebViewTransport({
     get ipc() { return ownerIpc(); },
     get __webview_on_message__() { return window.__webview_on_message__; },
@@ -118,6 +119,11 @@ export function createControlClient(options?: { timeoutMs?: number; transport?: 
   };
 
   const client: ControlClient = {
+    get desktopOwner() {
+      return nativeTransport && !detached && typeof window !== 'undefined'
+        && typeof window.__tiktoolsOwnerIpc?.postMessage === 'function'
+        && ownerIpc() === window.__tiktoolsOwnerIpc;
+    },
     async setPresentation(view): Promise<void> {
       const nextRevision = (): number => {
         const next = Math.max(presentationRevision, window.__tiktools_presentation_revision__ ?? 0) + 1;

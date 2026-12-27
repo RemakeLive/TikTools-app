@@ -1,6 +1,10 @@
 /** Control API method names, as sent by `control.call(...)` and announced by `rpc.discover`. */
 export const RPC = {
   cloudStatus: 'cloud.status',
+  webAccountStatus: 'ui.webAccount.status',
+  webAccountLogin: 'ui.webAccount.login',
+  webAccountRegister: 'ui.webAccount.register',
+  webAccountLogout: 'ui.webAccount.logout',
   cloudRestore: 'cloud.restore',
   cloudLoginBegin: 'cloud.login.begin',
   cloudLoginCancel: 'cloud.login.cancel',

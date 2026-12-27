@@ -32,6 +32,7 @@ async function mountPage(
   announce: string[] = [],
   providers: ProviderEntry[] = [],
   failConnection = false,
+  desktopOwner = true,
 ) {
   const { client, calls, emitTopic } = createFakeControlClient((method) => {
     if (method === RPC.rpcDiscover) return { methods: announce.map((name) => ({ name })) };
@@ -43,7 +44,7 @@ async function mountPage(
     return {};
   });
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:any(.*)*', component: { render: () => null } }] });
-  const stores = createStoreHarness(client);
+  const stores = createStoreHarness(Object.assign(client, { desktopOwner }));
   if (announce.length > 0) await stores.use(() => useCapabilityStore()).refresh(FIXTURE_ID.testHost);
   const wrapper = mountWithPlugins(ConnectionsPage, { attachTo: document.body, global: { plugins: [router, ...stores.plugins] } });
   const connection = useConnectionStore();
@@ -111,6 +112,60 @@ describe('ConnectionsPage', () => {
     expect(wrapper.find('#live-cookie').exists()).toBe(false);
     await wrapper.get('input[type="checkbox"]').setValue(true);
     expect(wrapper.get('#live-cookie').attributes('type')).toBe('password');
+  });
+
+  it('uses an opted-in desktop session for both browsing and connecting to a selected room', async () => {
+    const { wrapper, calls } = await mountPage();
+    const fixture = 'sessionid=synthetic-room-search';
+    await wrapper.get('input[type="checkbox"]').setValue(true);
+    await wrapper.get('#live-cookie').setValue(` ${fixture} `);
+    await buttonByText(wrapper, t('connections.explore.open')).trigger('click');
+    await flushPromises();
+    expect(calls.find(call => call.method === RPC.liveChannels)?.params).toMatchObject({ sessionCookie: fixture });
+    await wrapper.get('.live-explorer tbody tr button').trigger('click');
+    await flushPromises();
+    expect(calls.find(call => call.method === RPC.liveConnect)?.params).toMatchObject({
+      uniqueId: rooms[0]?.uniqueId,
+      roomId: rooms[0]?.roomId,
+      sessionCookie: fixture,
+    });
+    wrapper.unmount();
+    expect(JSON.stringify(localStorage)).not.toContain(fixture);
+  });
+
+  it('clears the previous session and private rooms when the switch is turned off', async () => {
+    const { wrapper, calls, connection } = await mountPage();
+    const toggle = wrapper.get('input[type="checkbox"]');
+    await toggle.setValue(true);
+    await wrapper.get('#live-cookie').setValue('synthetic-rooms');
+    await buttonByText(wrapper, t('connections.explore.open')).trigger('click');
+    await flushPromises();
+    expect(wrapper.find('.live-explorer tbody tr').exists()).toBe(true);
+    await toggle.setValue(false);
+    expect(connection.cookie).toBe('');
+    expect(wrapper.find('.live-explorer tbody tr').exists()).toBe(false);
+    calls.length = 0;
+    await buttonByText(wrapper, t('connections.explore.open')).trigger('click');
+    await flushPromises();
+    expect(calls.find(call => call.method === RPC.liveChannels)?.params).not.toHaveProperty('sessionCookie');
+    await wrapper.get('.live-explorer tbody tr button').trigger('click');
+    await flushPromises();
+    expect(calls.find(call => call.method === RPC.liveConnect)?.params).toMatchObject({ sessionCookie: '' });
+  });
+
+  it('keeps browser and demo sessions guest-only even if an old field was populated', async () => {
+    const { wrapper, connection, calls } = await mountPage('idle', [], [], false, false);
+    expect(wrapper.get('input[type="checkbox"]').attributes('disabled')).toBeDefined();
+    expect(wrapper.find('#live-cookie').exists()).toBe(false);
+    connection.useCookie = true;
+    connection.cookie = 'synthetic-browser-value';
+    await buttonByText(wrapper, t('connections.explore.open')).trigger('click');
+    await flushPromises();
+    await wrapper.get('.live-explorer tbody tr button').trigger('click');
+    await flushPromises();
+    expect(calls.find(call => call.method === RPC.liveChannels)?.params).not.toHaveProperty('sessionCookie');
+    expect(calls.find(call => call.method === RPC.liveConnect)?.params).toMatchObject({ sessionCookie: '' });
+    expect(JSON.stringify(calls)).not.toContain(connection.cookie);
   });
 
   it('locks the form and offers disconnect while live', async () => {
