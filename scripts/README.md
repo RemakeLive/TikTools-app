@@ -361,13 +361,15 @@ release packaging performance remain unmeasured.
 - `bun scripts/ci/check-plugin-distribution.ts` downloads the pinned SDK
   and UI archives from GitHub Releases and verifies their SHA-256 checksums.
   Publish new versions in the standalone SDK repository.
-- Linux uses the StatusNotifierItem backend of tray-icon 0.26.1 (`ksni`).
-  The default backend loads the deprecated GTK 3 AppIndicator library and
-  has no GLib-only selector. Keep the WebView GTK dependencies separate.
-  Run `bun scripts/task.ts rust test -p tiktools-desktop tray_actions`,
-  then hide the window, restore via both primary activation and Show,
-  recreate the icon and repeat before choosing Quit. Use a desktop with
-  a StatusNotifierWatcher on the session bus.
+- Linux uses `ksni` 0.4 directly for StatusNotifierItem and the menu.
+  Keep zbus at 6.9.0 or later for RUSTSEC-2026-0724. Other desktop targets
+  still use tray-icon. Keep the WebView GTK dependencies separate.
+  Run `bun scripts/task.ts rust test -p tiktools-desktop tray`.
+  For the integration check, build the frontend and desktop binary and run
+  `/usr/bin/python3 tests/shell/linux-tray.py target/debug/tiktools-desktop`
+  with Python D-Bus and GI, dbus-run-session, Xvfb, xauth, Openbox and
+  xdotool installed. A temporary StatusNotifierWatcher checks the icon,
+  hide, primary activation, Show and Quit over two fresh app starts.
 
 ### Reproducing the CI timing window
 

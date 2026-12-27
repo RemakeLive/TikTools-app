@@ -16,6 +16,7 @@ mod plugin_webview;
 mod shell;
 mod single_instance;
 mod startup;
+#[cfg_attr(target_os = "linux", path = "tray_linux.rs")]
 mod tray;
 mod webview;
 mod window;
