@@ -11,6 +11,8 @@ pub(crate) mod reload;
 mod smoke;
 #[cfg(test)]
 mod tests;
+#[cfg(feature = "cloud-auth")]
+mod web_account;
 
 use crate::event::DesktopEvent;
 use crate::tray::TrayController;
@@ -22,8 +24,6 @@ use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use tiktools_control_api::ControlApi;
-use tiktools_core::ipc::IpcRouter;
 use tiktools_core::AppCore;
 use tokio::runtime::Handle;
 
@@ -33,8 +33,7 @@ pub struct DesktopApp {
     #[cfg(all(test, feature = "live-benchmark"))]
     benchmark_context: Option<remakelive_webview::WebContext>,
     core: Arc<AppCore>,
-    router: Arc<IpcRouter>,
-    control: Arc<ControlApi>,
+    owner: Arc<ipc::OwnerServices>,
     frontend: FrontendSource,
     runtime: Handle,
     proxy: EventLoopProxy<DesktopEvent>,

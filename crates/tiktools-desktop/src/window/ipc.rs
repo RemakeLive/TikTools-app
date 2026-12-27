@@ -9,6 +9,15 @@ use std::time::{Duration, Instant};
 use tiktools_control_api::ControlApi;
 use tiktools_core::ipc::IpcRouter;
 
+/// Owned by one desktop host across page reloads. Only the main WebView
+/// receives this group. Plugins and IPC clients share only the ControlApi.
+pub(super) struct OwnerServices {
+    pub(super) router: Arc<IpcRouter>,
+    pub(super) control: Arc<ControlApi>,
+    #[cfg(feature = "cloud-auth")]
+    pub(super) web_account: super::web_account::WebAccount,
+}
+
 fn provider_error(
     error: tiktools_provider_registry::RegistryError,
 ) -> tiktools_control_api::ApiError {
@@ -212,10 +221,9 @@ pub(crate) fn classify_inbound_message(raw: &str) -> InboundRoute {
 /// Tokio-side inbound dispatch: parse once, classify on the value,
 /// execute. Control calls share the ControlApi with CLI/stdio/IPC;
 /// legacy messages keep the PageMessage path during migration.
-pub(crate) async fn handle_webview_ipc_message(
+pub(super) async fn handle_webview_ipc_message(
     raw: String,
-    router: &Arc<IpcRouter>,
-    control: &Arc<ControlApi>,
+    owner: &OwnerServices,
     proxy: &EventLoopProxy<DesktopEvent>,
     transport_failed: &AtomicBool,
     emitter: &crate::event::EventLoopEmitter,
@@ -261,6 +269,12 @@ pub(crate) async fn handle_webview_ipc_message(
                 ),
             );
         }
+        #[cfg(feature = "cloud-auth")]
+        InboundRoute::Control(value) if super::web_account::handles(&value) => {
+            drop(raw);
+            let response = owner.web_account.execute(value).await;
+            emit_rpc_response_for_generation(emitter, generation, &response);
+        }
         // Package selection is local to the main desktop WebView. Never accept
         // a package path or a public key supplied by a remote control client.
         InboundRoute::Control(value)
@@ -275,7 +289,7 @@ pub(crate) async fn handle_webview_ipc_message(
             ) =>
         {
             let id = tiktools_control_api::RpcId::extract(&value);
-            let state = control.core().db.paths().data.join("providers");
+            let state = owner.control.core().db.paths().data.join("providers");
             let result = tokio::task::spawn_blocking(move || manage_provider(state, &value)).await;
             use tiktools_control_api::{ApiError, RpcResponse};
             let response = match result {
@@ -296,7 +310,7 @@ pub(crate) async fn handle_webview_ipc_message(
             // irreversible operation or releases its permit early. The owned
             // task reconciles by waiting for completion, suppressing a second
             // reply. Authoritative reads determine the final state.
-            let execution = control.execute_value(&value);
+            let execution = owner.control.execute_value(&value);
             tokio::pin!(execution);
             let response = tokio::select! {
                 response = &mut execution => Some(response),
@@ -411,7 +425,7 @@ pub(crate) async fn handle_webview_ipc_message(
         InboundRoute::Legacy(value)
             if try_plugin_ui_command(&value, proxy, admission.clone()).is_some() => {}
         InboundRoute::Legacy(value) => {
-            if let Err(error) = router.dispatch_value(&value).await {
+            if let Err(error) = owner.router.dispatch_value(&value).await {
                 tracing::warn!(%error, "invalid WebView IPC message");
             }
         }

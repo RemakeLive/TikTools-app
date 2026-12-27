@@ -4,7 +4,7 @@
 use super::super::{
     ipc::{
         emit_rpc_response, handle_webview_ipc_message, is_frontend_ready_fast,
-        is_probably_control_rpc, parse_batch_ack, webview_request_too_large,
+        is_probably_control_rpc, parse_batch_ack, webview_request_too_large, OwnerServices,
     },
     DesktopApp,
 };
@@ -14,13 +14,10 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
     Arc,
 };
-use tiktools_control_api::ControlApi;
-use tiktools_core::ipc::IpcRouter;
 use tokio::runtime::Handle;
 
 pub(super) struct MainIpcBridge {
-    router: Arc<IpcRouter>,
-    control: Arc<ControlApi>,
+    owner: Arc<OwnerServices>,
     runtime: Handle,
     proxy: EventLoopProxy<DesktopEvent>,
     transport_failed: Arc<AtomicBool>,
@@ -31,8 +28,7 @@ pub(super) struct MainIpcBridge {
 impl MainIpcBridge {
     pub(super) fn new(app: &DesktopApp) -> Self {
         Self {
-            router: app.router.clone(),
-            control: app.control.clone(),
+            owner: app.owner.clone(),
             runtime: app.runtime.clone(),
             proxy: app.proxy.clone(),
             transport_failed: app.webview_failed.clone(),
@@ -103,16 +99,14 @@ impl MainIpcBridge {
             .fetch_add(1, Ordering::Relaxed)
             + 1;
         let emitter = self.emitter.clone();
-        let router = self.router.clone();
-        let control = self.control.clone();
+        let owner = self.owner.clone();
         let proxy = self.proxy.clone();
         let transport_failed = self.transport_failed.clone();
         self.runtime.spawn(async move {
             let permit = Arc::new(permit);
             handle_webview_ipc_message(
                 raw,
-                &router,
-                &control,
+                &owner,
                 &proxy,
                 &transport_failed,
                 &emitter,

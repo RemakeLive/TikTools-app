@@ -25,10 +25,11 @@ live-benchmark = ["tiktools-core/live-benchmark"]
 plugin-install = ["tiktools-core/plugin-install"]
 persistence = ["tiktools-core/persistence"]
 http = ["tiktools-core/http", "tiktools-control-api/http"]
-cloud-auth = ["tiktools-core/cloud-auth", "tiktools-control-api/cloud-auth"]
+cloud-auth = ["tiktools-core/cloud-auth", "tiktools-control-api/cloud-auth", "dep:tiktools-minimal-cloud"]
 os-keychain = ["cloud-auth", "tiktools-core/os-keychain"]
-# Test-only: release-profile builds may point Cloud at a loopback
-# RemakeBackend through TIKTOOLS_E2E_CLOUD_ORIGIN. Keep out of official builds.
+# Test-only: TIKTOOLS_E2E_CLOUD_ORIGIN selects a loopback Cloud server.
+# Web accounts require a separate 127.0.0.1 port (TIKTOOLS_E2E_WEB_ACCOUNT_PORT).
+# Keep out of official builds.
 e2e-cloud-origin = ["tiktools-core/e2e-cloud-origin"]
 
 [dependencies]
@@ -37,6 +38,7 @@ remakelive-webview.workspace = true
 tiktools-provider-registry = { path = "../tiktools-provider-registry" }
 tiktools-core = { path = "../tiktools-core", features = ["provider-runtime"] }
 tiktools-control-api = { path = "../tiktools-control-api", features = ["app-update"] }
+tiktools-minimal-cloud = { path = "../tiktools-minimal-cloud", optional = true }
 tiktools-plugin-api.workspace = true
 tiktools-tls = { path = "../tiktools-tls", default-features = false }
 reqwest.workspace = true

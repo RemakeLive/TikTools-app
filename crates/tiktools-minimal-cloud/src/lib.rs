@@ -56,6 +56,14 @@ pub struct Credentials {
     pub password: String,
 }
 
+/// Creating an account always requires an explicit request. A failed login
+/// never attempts registration.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Authentication {
+    Login,
+    Register,
+}
+
 #[derive(Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Session {
@@ -108,24 +116,50 @@ impl Client {
         backend: Backend,
         credentials: Option<Credentials>,
     ) -> Result<Self, Error> {
-        let mut client = Self::transport(backend.origin())?;
         match (backend.requires_login(), credentials) {
-            (false, None) => Ok(client),
-            (true, Some(login)) if Backend::authenticated(&login.origin)? == backend => {
-                let request = client
-                    .http
-                    .post(format!("{}/session", client.origin))
-                    .json(&serde_json::json!({"email":login.email,"password":login.password}));
-                let signed: SignedIn = client.json(request).await?;
-                if !signed.owner.starts_with("u-") || signed.expires_at == 0 {
-                    return Err(Error::Protocol);
-                }
-                client.authorization = Some(bearer(&signed.token)?);
-                client.owner = Some(signed.owner);
-                Ok(client)
-            }
+            (false, None) => Self::transport(backend.origin()),
+            (true, Some(login)) => Self::authenticate(backend, login, Authentication::Login)
+                .await
+                .map(|(client, _)| client),
             _ => Err(Error::Configuration),
         }
+    }
+
+    /// Return the server's initial session alongside the private bearer handle.
+    /// Later calls to `session` check that the server still recognizes this owner.
+    pub async fn authenticate(
+        backend: Backend,
+        credentials: Credentials,
+        action: Authentication,
+    ) -> Result<(Self, Session), Error> {
+        if Backend::authenticated(&credentials.origin)? != backend {
+            return Err(Error::Configuration);
+        }
+        let mut client = Self::transport(backend.origin())?;
+        let endpoint = match action {
+            Authentication::Login => "session",
+            Authentication::Register => "register",
+        };
+        let request = client
+            .http
+            .post(format!("{}/{endpoint}", client.origin))
+            .json(&serde_json::json!({"email":credentials.email,"password":credentials.password}));
+        let signed: SignedIn = client.json(request).await?;
+        if !signed.owner.starts_with("u-")
+            || signed.owner.contains(&signed.token)
+            || signed.expires_at == 0
+        {
+            return Err(Error::Protocol);
+        }
+        client.authorization = Some(bearer(&signed.token)?);
+        client.owner = Some(signed.owner.clone());
+        Ok((
+            client,
+            Session {
+                owner: signed.owner,
+                expires_at: signed.expires_at,
+            },
+        ))
     }
 
     pub async fn session(&self) -> Result<Session, Error> {
@@ -133,7 +167,7 @@ impl Client {
         let session: Session = self
             .json(self.http.get(format!("{}/session", self.origin)))
             .await?;
-        if &session.owner != owner {
+        if &session.owner != owner || session.expires_at == 0 {
             return Err(Error::Protocol);
         }
         Ok(session)
@@ -358,13 +392,17 @@ mod tests {
             Backend::authenticated("http://127.0.0.1:3001").unwrap(),
             Backend::single_owner(origin).unwrap(),
         ] {
-            let credentials = Credentials {
+            let credentials = || Credentials {
                 origin: origin.into(),
                 email: String::new(),
                 password: String::new(),
             };
             assert!(matches!(
-                Client::connect(target, Some(credentials)).await,
+                Client::connect(target.clone(), Some(credentials())).await,
+                Err(Error::Configuration)
+            ));
+            assert!(matches!(
+                Client::authenticate(target, credentials(), Authentication::Register).await,
                 Err(Error::Configuration)
             ));
         }

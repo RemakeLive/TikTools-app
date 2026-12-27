@@ -2825,6 +2825,7 @@ dependencies = [
  "tempfile",
  "tiktools-control-api",
  "tiktools-core",
+ "tiktools-minimal-cloud",
  "tiktools-plugin-api",
  "tiktools-plugin-loader",
  "tiktools-provider-registry",
