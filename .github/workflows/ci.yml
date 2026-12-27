@@ -455,6 +455,17 @@ jobs:
             -- --exact --ignored --test-threads=1 --nocapture 2>&1 | tee "$tmp/result"
           grep -F 'NATIVE_INLINE_BROKER_OK WebKitGTK' "$tmp/result"
 
+      - name: Verify event-driven native GTK wait and deadlines
+        if: needs.changes.outputs.desktop == 'true'
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          dbus-run-session -- xvfb-run -a node scripts/build/cargo-with-linker.mjs --forge test \
+            -p tiktools-desktop --bin tiktools-desktop --locked \
+            platform::tests::native_idle_wait_and_deadline_wake_without_polling \
+            -- --exact --ignored --test-threads=1 --nocapture
+
       - name: Finalize the Forge store
         uses: ./.github/actions/forge-store
         with:

@@ -8,21 +8,7 @@ use remakelive_webview::windowing::{
 };
 use remakelive_webview::{WebView, WebViewBuilder};
 
-#[cfg(target_os = "linux")]
-use std::time::Duration;
 use std::time::Instant;
-
-/// How often the Linux event loop wakes while idle. GTK has
-/// no source attached to native loop's loop, so both the steady-state wait and the
-/// WebView startup wait reuse this interval to keep GTK/WebKit progressing.
-/// The webview is a GTK child window: every keystroke, click and WebKit frame
-/// callback only advances inside these iterations, so the interval is also
-/// the worst-case input latency and the effective animation cadence. 16ms
-/// matches a 60Hz display; the idle cost is one non-blocking iteration per
-/// wake, while backlog batches chain immediate wakes regardless (see
-/// `flush_webview_batch`), so message throughput is not tied to this value.
-#[cfg(target_os = "linux")]
-const GTK_PUMP_INTERVAL: Duration = Duration::from_millis(100);
 
 pub fn initialize() -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "linux")]
@@ -124,51 +110,27 @@ pub fn configure_event_loop<T>(_builder: &mut EventLoopBuilder<T>) {
     // backend GTK picks is irrelevant to rendering or input.
 }
 
+#[cfg(test)]
 pub fn pump() {
     #[cfg(target_os = "linux")]
-    while gtk::events_pending() {
+    for _ in 0..64 {
+        if !gtk::events_pending() {
+            break;
+        }
         gtk::main_iteration_do(false);
     }
 }
 
-pub fn prepare_for_wait(event_loop: &ActiveEventLoop) {
-    #[cfg(target_os = "linux")]
-    {
-        // GTK has no source attached to native loop's event loop.
-        // Wake periodically so menu callbacks are dispatched even while no
-        // window/X11 event is pending. This keeps the UI responsive without
-        // switching the whole desktop loop to a busy Poll cycle.
-        event_loop.set_control_flow(ControlFlow::WaitUntil(Instant::now() + GTK_PUMP_INTERVAL));
-    }
-    #[cfg(not(target_os = "linux"))]
-    event_loop.set_control_flow(ControlFlow::Wait);
+/// The native host waits on GLib's main context on Linux (and the native
+/// event queue elsewhere). No fixed-rate GTK polling is required. A real
+/// application deadline is scheduled separately so watchdogs still fire
+/// even if the page, tray and producer are all idle.
+pub fn prepare_for_wait(event_loop: &ActiveEventLoop, deadline: Option<Instant>) {
+    event_loop.set_control_flow(deadline.map_or(ControlFlow::Wait, ControlFlow::WaitUntil));
 }
 
-/// Startup variant of [`prepare_for_wait`]. While the WebView is loading, the
-/// loop must still wake periodically on Linux so GTK/WebKit keeps progressing;
-/// sleeping until the whole startup deadline would starve the page load and
-/// the `frontend-ready` IPC behind it. Other platforms wait for the deadline
-/// directly.
-pub fn prepare_for_startup_wait(event_loop: &ActiveEventLoop, deadline: Instant) {
-    #[cfg(target_os = "linux")]
-    {
-        event_loop.set_control_flow(ControlFlow::WaitUntil(next_startup_wake(
-            Instant::now(),
-            deadline,
-            GTK_PUMP_INTERVAL,
-        )));
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        event_loop.set_control_flow(ControlFlow::WaitUntil(deadline));
-    }
-}
-
-/// Pure deadline helper behind [`prepare_for_startup_wait`]: wake at the next
-/// pump interval, but never past the startup deadline.
-#[allow(dead_code)]
-fn next_startup_wake(now: Instant, deadline: Instant, interval: std::time::Duration) -> Instant {
-    std::cmp::min(deadline, now + interval)
+pub fn earliest_deadline(candidates: impl IntoIterator<Item = Option<Instant>>) -> Option<Instant> {
+    candidates.into_iter().flatten().min()
 }
 
 /// Host action for an OS window focus transition. WebKitGTK child windows do
@@ -279,20 +241,90 @@ mod tests {
     use super::*;
 
     #[test]
-    fn startup_wake_prefers_the_pump_interval_before_the_deadline() {
+    fn wait_tracks_only_the_earliest_real_deadline() {
         let now = Instant::now();
-        let deadline = now + std::time::Duration::from_secs(10);
-        let wake = next_startup_wake(now, deadline, std::time::Duration::from_millis(50));
-        assert!(wake <= now + std::time::Duration::from_millis(50));
-        assert!(wake <= deadline);
+        let later = now + std::time::Duration::from_secs(10);
+        let sooner = now + std::time::Duration::from_secs(5);
+        assert_eq!(
+            earliest_deadline([None, Some(later), Some(sooner)]),
+            Some(sooner)
+        );
+        assert_eq!(earliest_deadline([None, None]), None);
+        assert_eq!(earliest_deadline([Some(now), Some(later)]), Some(now));
     }
 
+    #[cfg(target_os = "linux")]
     #[test]
-    fn startup_wake_never_passes_an_imminent_deadline() {
-        let now = Instant::now();
-        let deadline = now + std::time::Duration::from_millis(20);
-        let wake = next_startup_wake(now, deadline, std::time::Duration::from_millis(50));
-        assert_eq!(wake, deadline);
+    #[ignore = "requires an isolated X11 display"]
+    fn native_idle_wait_and_deadline_wake_without_polling() {
+        use remakelive_webview::windowing::{
+            application::ApplicationHandler,
+            event_loop::{EventLoop, EventLoopProxy},
+        };
+        use std::time::Duration;
+
+        struct App {
+            proxy: EventLoopProxy<u8>,
+            started: Instant,
+            deadline: Instant,
+            wake_count: usize,
+            got_native: bool,
+            got_worker: bool,
+            hit_deadline: bool,
+        }
+        impl ApplicationHandler<u8> for App {
+            fn resumed(&mut self, _: &ActiveEventLoop) {
+                let proxy = self.proxy.clone();
+                gtk::glib::timeout_add_local_once(Duration::from_millis(350), move || {
+                    proxy.send_event(1).unwrap();
+                });
+                let proxy = self.proxy.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(Duration::from_millis(700));
+                    proxy.send_event(2).unwrap();
+                });
+            }
+            fn user_event(&mut self, _: &ActiveEventLoop, e: u8) {
+                match e {
+                    1 => self.got_native = true,
+                    2 => self.got_worker = true,
+                    _ => unreachable!(),
+                }
+            }
+            fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+                self.wake_count += 1;
+                if Instant::now() >= self.deadline {
+                    self.hit_deadline = true;
+                    event_loop.exit();
+                } else {
+                    prepare_for_wait(event_loop, Some(self.deadline));
+                }
+            }
+        }
+        crate::platform::initialize().unwrap();
+        let loop_ = EventLoop::<u8>::with_user_event().build().unwrap();
+        let start = Instant::now();
+        let mut app = App {
+            proxy: loop_.create_proxy(),
+            started: start,
+            deadline: start + Duration::from_millis(1500),
+            wake_count: 0,
+            got_native: false,
+            got_worker: false,
+            hit_deadline: false,
+        };
+        loop_.run_app(&mut app).unwrap();
+        assert!(app.got_native && app.got_worker && app.hit_deadline);
+        assert!(app.started.elapsed() >= Duration::from_millis(1500));
+        // Old 100ms periodic dispatch adds ~15 turns; native callbacks and
+        // timeout should instead require only a handful. Leave room for GTK
+        // initialization sources on the runner.
+        assert!(
+            app.wake_count < 15,
+            "unexpected idle wake count: {}",
+            app.wake_count
+        );
+        eprintln!("NATIVE_EVENT_WAIT_OK turns={}", app.wake_count);
     }
 
     #[test]

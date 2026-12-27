@@ -276,7 +276,6 @@ impl ApplicationHandler<DesktopEvent> for DesktopApp {
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
-        platform::pump();
         // A disappeared tray watcher must never strand a hidden main window.
         if !self.shutting_down
             && !self.emitter.projection.host_visible()
@@ -339,17 +338,29 @@ impl ApplicationHandler<DesktopEvent> for DesktopApp {
                     );
                     return;
                 }
-                // On Linux this wakes at the next GTK pump interval (capped by
-                // the deadline) instead of sleeping through the whole startup
-                // timeout; other platforms wait for the deadline directly.
-                platform::prepare_for_startup_wait(event_loop, deadline);
-                return;
             }
         }
-        if let Some(batch) = self.pending_batch.as_ref() {
-            platform::prepare_for_startup_wait(event_loop, batch.deadline);
+        // Native events and background producers wake the loop directly.
+        // Schedule the earliest actual deadline instead of a 100 ms GTK timer.
+        // Keep diagnostics periodic (every 10 seconds), startup, reload,
+        // pop-out recovery and batch-ack watchdogs independently live.
+        let startup = if self.startup_state == StartupState::WebViewLoading {
+            self.startup_deadline
         } else {
-            platform::prepare_for_wait(event_loop);
-        }
+            None
+        };
+        let reload = if self.startup_state == StartupState::Ready {
+            self.reload.next_deadline()
+        } else {
+            None
+        };
+        let next = platform::earliest_deadline([
+            startup,
+            reload,
+            self.plugin_ui.next_recovery_deadline(),
+            self.pending_batch.as_ref().map(|batch| batch.deadline),
+            Some(self.diagnostics_at + std::time::Duration::from_secs(10)),
+        ]);
+        platform::prepare_for_wait(event_loop, next);
     }
 }
