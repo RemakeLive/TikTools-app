@@ -362,8 +362,9 @@ mod corpus_tests {
     /// (`src/automation/behavior/filter-corpus.test.ts`). This matcher is the
     /// contract: the corpus expectations are derived from it, and a case that
     /// changes here must change there in the same commit.
-    const CORPUS: &str =
-        include_str!("../../../../../tests/fixtures/automation-filters/filter-corpus.json");
+    const CORPUS: &str = include_str!(
+        "../../../../../tests/fixtures/migrations/v1/automation-filters/filter-corpus.json"
+    );
 
     fn corpus() -> Value {
         serde_json::from_str(CORPUS).expect("filter corpus is valid JSON")

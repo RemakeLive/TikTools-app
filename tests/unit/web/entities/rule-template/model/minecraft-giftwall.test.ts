@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import presetJson from '@tests/fixtures/profiles/minecraft-giftwall.tikprofile.json';
+import presetJson from '@tests/fixtures/migrations/v1/profiles/minecraft-giftwall.tikprofile.json';
 import { instantiateProfile, parseRuleProfile } from '@/entities/rule-template/model/rule-profiles-state.ts';
 import { EVENT_KIND } from '@tests/shared/index.ts';
 

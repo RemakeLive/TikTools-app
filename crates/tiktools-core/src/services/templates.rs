@@ -8,7 +8,7 @@
 //!
 //! This engine mirrors `src/web/views/behavior/rule-templates.ts` exactly:
 //! the same documents must validate (or fail) on both sides. Shared fixtures
-//! under `tests/fixtures/templates/` pin the agreement.
+//! under `tests/fixtures/migrations/v1/templates/` pin the agreement.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};

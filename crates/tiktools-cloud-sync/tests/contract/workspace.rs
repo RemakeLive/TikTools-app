@@ -31,7 +31,7 @@ fn snapshots_and_changes_refuse_duplicates_and_invalid_revisions() {
 #[test]
 fn v2_snapshot_round_trips_v1_template_and_optional_variables() {
     let template: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../tests/fixtures/templates/minecraft-gift-command.tiktemplate.json"
+        "../../../../tests/fixtures/migrations/v1/templates/minecraft-gift-command.tiktemplate.json"
     ))
     .unwrap();
     let mut wire = serde_json::json!({

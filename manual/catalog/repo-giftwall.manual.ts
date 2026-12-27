@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import profile from '../../tests/fixtures/profiles/repo-giftwall.tikprofile.json';
+import profile from '../../tests/fixtures/migrations/v1/profiles/repo-giftwall.tikprofile.json';
 import manifest from '@catalog/repo-game/plugin.json';
 import { instantiateProfile, parseRuleProfile } from '../../src/web/entities/rule-template/model/rule-profiles-state.ts';
 

@@ -154,16 +154,20 @@ fn profiles_validate_entries_and_share_params() {
 #[test]
 fn shared_fixtures_agree_with_the_web_engine() {
     let valid: Value = serde_json::from_str(include_str!(
-        "../../../../../tests/fixtures/templates/valid-minimal.json"
+        "../../../../../tests/fixtures/migrations/v1/templates/valid-minimal.json"
     ))
     .expect("fixture parses");
     assert!(parse_rule_template(&valid).is_ok());
     for name in ["invalid-version.json", "invalid-operator.json"] {
         let text = match name {
             "invalid-version.json" => {
-                include_str!("../../../../../tests/fixtures/templates/invalid-version.json")
+                include_str!(
+                    "../../../../../tests/fixtures/migrations/v1/templates/invalid-version.json"
+                )
             }
-            _ => include_str!("../../../../../tests/fixtures/templates/invalid-operator.json"),
+            _ => include_str!(
+                "../../../../../tests/fixtures/migrations/v1/templates/invalid-operator.json"
+            ),
         };
         let doc: Value = serde_json::from_str(text).expect("fixture parses");
         assert!(parse_rule_template(&doc).is_err(), "{name} must fail");
@@ -192,7 +196,7 @@ fn requirements_dedupe_action_types() {
 #[test]
 fn minecraft_giftwall_preset_parses_with_titles_on_every_rule() {
     let raw: Value = serde_json::from_str(include_str!(
-        "../../../../../tests/fixtures/profiles/minecraft-giftwall.tikprofile.json"
+        "../../../../../tests/fixtures/migrations/v1/profiles/minecraft-giftwall.tikprofile.json"
     ))
     .expect("preset must be valid JSON");
     let profile = parse_profile(&raw).expect("preset must parse");

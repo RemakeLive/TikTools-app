@@ -25,8 +25,9 @@
  * 7. Imports spanning four or more parent directories use the shared aliases.
  * 8. Legacy `tiktok.*` event identifiers are a ratchet for the canonical `live.*`
  *    migration (TikTools-app#276): the survivors are the permanent compatibility
- *    and migration layer plus its tests. Counts may shrink but never grow, and
- *    new files must use the canonical vocabulary — host-stamped provider identity
+ *    and migration layer plus its tests. JSON fixtures belong in migrations/v1.
+ *    Counts may shrink but never grow.
+ *    New files must use the canonical vocabulary — host-stamped provider identity
  *    (`org.remakelive.tiktok`) replaces source-specific event types.
 
  */
@@ -517,13 +518,20 @@ const LEGACY_EVENT_BASELINE: Record<string, number> = {
   'crates/tiktools-core/tests/condition_template_goals.rs': 2,
   'src/automation/contracts/migrations/v1/catalog.generated.ts': 21,
   'src/automation/contracts/migrations/v1/registry.generated.ts': 42,
-  'tests/shared/events.ts': 10,
-  'tests/unit/automation/event-registry.test.ts': 3,
-  'tests/unit/web/entities/automation/lib/automation-records.test.ts': 2,
+  'tests/fixtures/migrations/v1/automation-filters/filter-corpus.json': 52,
+  'tests/fixtures/migrations/v1/profiles/minecraft-gifts.tikprofile.json': 6,
+  'tests/fixtures/migrations/v1/profiles/minecraft-giftwall.tikprofile.json': 16,
+  'tests/fixtures/migrations/v1/profiles/peak-giftwall.tikprofile.json': 12,
+  'tests/fixtures/migrations/v1/profiles/repo-giftwall.tikprofile.json': 8,
+  'tests/fixtures/migrations/v1/templates/invalid-operator.json': 1,
+  'tests/fixtures/migrations/v1/templates/invalid-version.json': 1,
+  'tests/fixtures/migrations/v1/templates/minecraft-gift-command.tiktemplate.json': 1,
+  'tests/fixtures/migrations/v1/templates/valid-minimal.json': 1,
+  'tests/shared/migrations/v1/events.ts': 13,
 };
-for (const scope of ['src', 'crates', 'tests', 'scripts']) {
+for (const scope of ['src', 'crates', 'tests', 'scripts', 'manual', 'contracts', 'providers']) {
   for (const file of walk(join(root, scope))) {
-    if (!/\.(?:ts|vue|tsx|rs|mjs|js)$/.test(file) && !file.endsWith('automation-events.schema.json')) continue;
+    if (!/\.(?:ts|vue|tsx|rs|mjs|js|json)$/.test(file)) continue;
     const relative = file.slice(root.length + 1);
     const count = [...readFileSync(file, 'utf8').matchAll(LEGACY_EVENT_IDENTIFIER)].length;
     const allowed = LEGACY_EVENT_BASELINE[relative] ?? 0;
