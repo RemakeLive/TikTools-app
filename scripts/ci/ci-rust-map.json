@@ -90,6 +90,7 @@
     "tiktools-desktop"
   ],
   "crates/tiktools-minimal-cloud": [
+    "tiktools-desktop",
     "tiktools-minimal-cloud"
   ],
   "crates/tiktools-provider-host": [
