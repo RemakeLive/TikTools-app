@@ -18,6 +18,17 @@ test('light theme changes the document appearance', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
+test('sign-out clears the local session even when the server cannot confirm it', async ({ page }) => {
+  await signIn(page);
+  await page.route('**/v1/session', route => route.fulfill({ status: 503 }));
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeEnabled();
+  await expect(page.getByRole('status', { name: 'TikTools web' })).toContainText('Server sign-out could not be confirmed');
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeEnabled();
+  await expect(page.getByRole('status', { name: 'TikTools web' })).toBeEmpty();
+});
+
 test('clipboard failure keeps the overlay URL available for manual copy', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', {

@@ -176,8 +176,13 @@ async function signOut(): Promise<void> {
   busy.value = true;
   const logout = client.logout();
   resetWorkspace();
-  await logout.catch(() => undefined);
-  busy.value = false;
+  try {
+    await logout;
+  } catch (error) {
+    if (!(error instanceof WebBackendError && error.status === 401)) loginIssue.value = 'logoutUnconfirmed';
+  } finally {
+    busy.value = false;
+  }
 }
 
 async function savePreferences(): Promise<void> {

@@ -86,7 +86,7 @@ async function signIn(): Promise<void> {
       </template>
     </p>
     <BaseButton block variant="primary" type="submit" :disabled="busy">
-      {{ registering ? (busy ? t.registering : t.register) : (busy ? t.signingIn : t.signIn) }}
+      {{ registering ? (submitting ? t.registering : t.register) : (submitting ? t.signingIn : t.signIn) }}
     </BaseButton>
     <p class="web-login__switch">
       {{ registering ? t.hasAccount : t.newAccount }}

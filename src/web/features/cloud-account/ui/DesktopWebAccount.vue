@@ -39,6 +39,7 @@ async function refresh() {
     update(await client.call<Session>('ui.webAccount.status', {}));
     issue.value = undefined;
   } catch {
+    session.value = undefined;
     issue.value = 'backendUnavailable';
   } finally {
     busy.value = false;
@@ -98,6 +99,7 @@ onBeforeUnmount(() => {
       <div v-if="!session" class="cloud-account__actions" role="status">
         {{ issue ? copy[issue] : t('account.loading') }}
         <BaseButton v-if="issue" :disabled="busy" @click="refresh">{{ t('connections.explore.retry') }}</BaseButton>
+        <BaseButton v-if="issue" :disabled="busy" @click="signOut">{{ copy.signOut }}</BaseButton>
       </div>
       <div v-else-if="session.signedIn" class="cloud-account">
         <strong>{{ session.email }}</strong>

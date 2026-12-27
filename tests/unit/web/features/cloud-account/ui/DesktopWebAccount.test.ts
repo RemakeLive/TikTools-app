@@ -65,3 +65,17 @@ it('restores the native session on return and explains unconfirmed revocation', 
   expect(wrapper.get('[role=status]').text()).toContain('Server sign-out could not be confirmed');
   expect(wrapper.text()).not.toContain(email);
 });
+
+it('still lets the user sign out locally when the session check is offline', async () => {
+  const { wrapper, calls } = await setup(method => {
+    if (method === RPC.webAccountLogout) throw new ControlCallError('logout_unconfirmed', 'offline');
+    throw new ControlCallError('account_unavailable', 'offline');
+  });
+  const button = wrapper.findAll('button').find(item => item.text() === 'Sign out');
+  if (!button) throw new Error('Missing local sign-out option');
+  await button.trigger('click');
+  await flushPromises();
+  expect(calls.map(call => call.method)).toEqual([RPC.webAccountStatus, RPC.webAccountLogout]);
+  expect(wrapper.get('[role=status]').text()).toContain('Server sign-out could not be confirmed');
+  expect(wrapper.get<HTMLInputElement>('#login-password').element.value).toBe('');
+});
