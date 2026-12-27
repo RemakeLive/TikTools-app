@@ -61,6 +61,8 @@ pub(crate) enum NoContent {
 /// A failed build is reported and retried on the next call; it never falls back
 /// to a client with default (redirecting) policies.
 pub(crate) fn client() -> Result<&'static Client, OperationError> {
+    #[cfg(feature = "test-support")]
+    tiktools_tls::ensure_default_crypto_provider();
     static CLIENT: OnceLock<Client> = OnceLock::new();
     if let Some(client) = CLIENT.get() {
         return Ok(client);

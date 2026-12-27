@@ -39,7 +39,7 @@ tokio.workspace = true
 [dev-dependencies]
 # Pairing and app-path fixtures shared with the core's own tests.
 tiktools-core = { path = "../tiktools-core", features = ["test-support"] }
-tiktools-tls = { path = "../tiktools-tls", features = ["aws-lc-rs"] }
+tiktools-tls = { path = "../tiktools-tls", features = ["ring"] }
 rusqlite.workspace = true
 
 [target.'cfg(target_os = "windows")'.dependencies]

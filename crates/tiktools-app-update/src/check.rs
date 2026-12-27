@@ -130,6 +130,7 @@ mod tests {
 
     #[tokio::test]
     async fn bounds_both_declared_and_streamed_metadata() {
+        tiktools_tls::ensure_default_crypto_provider();
         let client = reqwest::Client::new();
         let partial = serve(
             b"HTTP/1.1 206 Partial Content\r\nContent-Length: 3\r\nConnection: close\r\n\r\n123",

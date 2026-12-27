@@ -146,23 +146,24 @@ For changes to the Rust TLS feature graph, run the opt-in provider check:
 node scripts/ci/verify-tls-providers.mjs
 ```
 
-This inspects normal (non-dev) dependency features for both CLI and desktop,
-using their production defaults and separately
-`--no-default-features --features tls-ring`. The HTTPS fixture then runs the
-shared startup/provider code in a fresh process for each provider, with a
-temporary loopback server and private trust roots, and rejects an untrusted CA
-and a wrong server name. It does not launch the desktop or alter system trust.
-Use `--graphs-only` for just the fast graph check, or `--check-apps` to also
+This checks production and test dependency graphs for both CLI and desktop,
+using production defaults and separately `--no-default-features --features tls-ring`.
+Ring is the sole TLS provider in both modes. The removed `tls-aws-lc` feature
+is replaced by `tls-ring` in custom build invocations.
+The HTTPS fixture uses a temporary loopback server and private trust roots,
+and rejects an untrusted CA and a wrong server name. It does not launch the
+desktop or alter system trust.
+Use `--graphs-only` for the fast graph check, or `--check-apps` to also
 type-check both app binary targets in each configuration on the current host.
 The latter needs the normal desktop build dependencies and does not establish
 native GUI acceptance. For a single opt-in binary check below the ten-minute
 diagnostic budget, run `node scripts/ci/verify-tls-providers.mjs --check-app cli ring`
-(or choose `desktop` and `default`). It checks only that graph and binary;
-run the default command separately for both HTTPS fixtures. The verifier stops
+(or choose `desktop` and `default`). It checks only those graphs and binary;
+run the default command separately for the HTTPS fixture. The verifier stops
 the build process tree on timeout and reports separately if cleanup could not
-be confirmed. To run all four binary checks and both HTTPS fixtures
-on Ubuntu 24.04, select `verify_tls` when dispatching CI. This opt-in job
-runs alongside the selected suite and is skipped on pull requests.
+be confirmed. To run all four binary checks and the HTTPS fixture on Ubuntu
+24.04, select `verify_tls` when dispatching CI. This opt-in job runs alongside
+the selected suite and is skipped on pull requests.
 
 ## Test text conventions
 

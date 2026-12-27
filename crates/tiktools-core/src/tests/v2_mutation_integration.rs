@@ -130,6 +130,7 @@ async fn reviewed_local_change_transfers_only_under_matching_session_and_barrier
         serde_json::to_vec(&json!({"origin":origin,"account_id":"alice"})).unwrap(),
     )
     .unwrap();
+    tiktools_tls::ensure_default_crypto_provider();
     let auth = CloudAuth::new(Some(origin.clone()), sidecar, Arc::new(Store));
     auth.restore().await.unwrap();
     let session = auth.session().await.unwrap();
@@ -1105,6 +1106,7 @@ async fn v2_without_identity_records_untracked_change_under_emission_fence() {
     let (mut core, _, root) = core_with_fake_plugins(Arc::clone(&runtime), &["acme.hotkeys"]);
     let paths = core.db.paths().clone();
     let origin = "https://cloud.example";
+    tiktools_tls::ensure_default_crypto_provider();
     let auth = CloudAuth::new(
         Some(origin.into()),
         paths.data.join("missing-account.json"),
@@ -1191,6 +1193,7 @@ async fn v2_native_mutations_stage_confirmed_sqlite_intents_and_reject_stale_run
         serde_json::to_vec(&serde_json::json!({"origin": origin, "account_id": account})).unwrap(),
     )
     .unwrap();
+    tiktools_tls::ensure_default_crypto_provider();
     let auth = CloudAuth::new(
         Some(origin.into()),
         sidecar,

@@ -17,10 +17,8 @@ ignored = ["winresource"]
 [features]
 # Remote control is owned by the installable `tiktools.remote-control`
 # plugin; no in-process remote feature is compiled into the desktop host.
-default = ["persistence", "plugin-install", "http", "devtools", "cloud-auth", "os-keychain", "tls-aws-lc"]
-# TLS provider for this binary: exactly one is installed at startup. Default
-# keeps aws-lc-rs; `--no-default-features --features tls-ring` selects ring.
-tls-aws-lc = ["tiktools-tls/aws-lc-rs"]
+default = ["persistence", "plugin-install", "http", "devtools", "cloud-auth", "os-keychain", "tls-ring"]
+# Ring is the sole TLS provider installed at startup.
 tls-ring = ["tiktools-tls/ring"]
 devtools = []
 live-benchmark = ["tiktools-core/live-benchmark"]
@@ -58,7 +56,7 @@ rustix = { version = "1", features = ["process"] }
 
 [dev-dependencies]
 # In-process tests also need a provider when application defaults are off.
-tiktools-tls = { path = "../tiktools-tls", features = ["aws-lc-rs"] }
+tiktools-tls = { path = "../tiktools-tls", features = ["ring"] }
 tempfile.workspace = true
 tiktools-plugin-loader = { workspace = true, features = ["native-plugins", "napi-vm-node-api"] }
 

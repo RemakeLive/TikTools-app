@@ -34,6 +34,7 @@ impl Fixture {
             br#"{"origin":"https://cloud.example","account_id":"alice"}"#,
         )
         .unwrap();
+        tiktools_tls::ensure_default_crypto_provider();
         let auth = CloudAuth::new(
             Some("https://cloud.example".into()),
             sidecar,

@@ -433,6 +433,7 @@ mod tests {
             serde_json::to_vec(&serde_json::json!({"origin":origin,"account_id":"alice"})).unwrap(),
         )
         .unwrap();
+        tiktools_tls::ensure_default_crypto_provider();
         let auth = CloudAuth::new(Some(origin), sidecar, Arc::new(Store));
         auth.restore().await.unwrap();
         let mut core = Arc::new(AppCore::with_paths(

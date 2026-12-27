@@ -25,8 +25,8 @@ tempfile.workspace = true
 windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_Registry"] }
 
 [dev-dependencies]
-# Tests build real clients; rustls gets its aws-lc-rs provider in test builds only.
-reqwest = { workspace = true, features = ["rustls"] }
+reqwest.workspace = true
+tiktools-tls = { path = "../tiktools-tls", features = ["ring"] }
 
 tokio.workspace = true
 

@@ -11,9 +11,8 @@ const ring = `tiktools-tls v4.7.0 (/app)|ring
 rustls v0.23.49|std,tls12,ring
 ring v0.17.14|`;
 
-test('checks isolated providers and ignores unrelated ring uses and duplicate tree rows', () => {
-  assert.doesNotThrow(() => verifyProviderGraph(aws, 'aws-lc-rs'));
-  assert.doesNotThrow(() => verifyProviderGraph(ring, 'ring'));
+test('checks Ring and ignores duplicate tree rows', () => {
+  assert.doesNotThrow(() => verifyProviderGraph(`${ring}\nrustls v0.23.49|std,tls12,ring (*)`, 'ring'));
 });
 
 test('rejects missing, mixed and multiple versions of the rustls provider', () => {
@@ -40,7 +39,7 @@ test('a bounded ring desktop check selects only one app configuration', () => {
 test('a bounded default CLI check retains production features', () => {
   assert.deepEqual(planProviderVerification(['--check-app', 'cli', 'default']), {
     applications: ['tiktools-cli'],
-    modes: [{ packageFeatures: [], provider: 'aws-lc-rs' }],
+    modes: [{ packageFeatures: [], provider: 'ring' }],
     appCheck: true,
     https: false,
   });

@@ -52,6 +52,7 @@ async fn unsafe_or_oversized_sidecar_cannot_block_offline_identity_or_logout() {
         br#"{"origin":"http://127.0.0.1:8471","account_id":"alice"}"#,
     )
     .unwrap();
+    tiktools_tls::ensure_default_crypto_provider();
     let auth = CloudAuth::new(
         Some("http://127.0.0.1:8471".into()),
         path.clone(),
@@ -99,6 +100,7 @@ async fn remembered_identity_permit_releases_mutex_and_fences_logout() {
         br#"{"origin":"http://127.0.0.1:8471","account_id":"alice"}"#,
     )
     .unwrap();
+    tiktools_tls::ensure_default_crypto_provider();
     let auth = CloudAuth::new(
         Some("http://127.0.0.1:8471".into()),
         path.clone(),
@@ -145,6 +147,7 @@ async fn remembered_identity_permit_releases_mutex_and_fences_logout() {
 
 #[tokio::test]
 async fn contended_account_is_distinct_from_signed_out() {
+    tiktools_tls::ensure_default_crypto_provider();
     let auth = CloudAuth::new(
         None,
         PathBuf::from("unused-test-sidecar"),
@@ -158,6 +161,7 @@ async fn contended_account_is_distinct_from_signed_out() {
 }
 
 fn configured() -> CloudAuth {
+    tiktools_tls::ensure_default_crypto_provider();
     CloudAuth::new(
         Some("http://127.0.0.1:8471".into()),
         PathBuf::from("unused-test-sidecar"),
@@ -167,6 +171,7 @@ fn configured() -> CloudAuth {
 
 #[tokio::test]
 async fn local_read_waits_for_mutex_but_rejects_pending_transition_and_same_account_replacement() {
+    tiktools_tls::ensure_default_crypto_provider();
     use tokio::io::AsyncWriteExt;
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let origin = format!("http://{}", listener.local_addr().unwrap());

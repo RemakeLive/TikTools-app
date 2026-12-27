@@ -11,7 +11,7 @@ description = "Framework-independent TikTools application core"
 
 [features]
 # Exposes `control::test_support` (fixtures for tests in other crates). Never enabled by an application build.
-test-support = []
+test-support = ["dep:tiktools-tls", "tiktools-tls/ring"]
 default = ["native-plugins", "napi-vm-node-api", "persistence"]
 native-plugins = ["tiktools-plugin-loader/native-plugins"]
 # In-process `.node` addons for napi-vm plugins. The loader dependency
@@ -57,6 +57,7 @@ live-benchmark = ["provider-runtime"]
 app-update = ["dep:tiktools-app-update"]
 
 [dependencies]
+tiktools-tls = { path = "../tiktools-tls", optional = true }
 tiktools-plugin-store.workspace = true
 tiktools-toolchain-contract.workspace = true
 tiktools-live.workspace = true
@@ -104,8 +105,7 @@ libc.workspace = true
 [dev-dependencies]
 # Integration tests use the same fixtures as the unit tests.
 tiktools-core = { path = ".", features = ["test-support"] }
-# Tests build real clients; rustls gets its aws-lc-rs provider in test builds only.
-reqwest = { workspace = true, features = ["rustls"] }
+reqwest.workspace = true
 
 tokio = { workspace = true, features = ["test-util"] }
 cloud-client = { workspace = true }

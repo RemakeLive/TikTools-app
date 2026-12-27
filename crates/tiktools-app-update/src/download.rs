@@ -232,6 +232,7 @@ mod tests {
 
     #[tokio::test]
     async fn rejects_oversize_and_interrupted_downloads_without_faking_progress() {
+        tiktools_tls::ensure_default_crypto_provider();
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
         async fn response(data: &'static [u8]) -> reqwest::Response {
             let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();

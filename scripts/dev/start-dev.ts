@@ -119,7 +119,7 @@ if (developmentPluginRoot) {
 const host = spawnOwned([
   'node', 'scripts/build/cargo-with-linker.mjs', 'run', '-p', 'tiktools-desktop',
   '--no-default-features', '--features',
-  'persistence,plugin-install,http,devtools,cloud-auth,os-keychain,tls-aws-lc',
+  'persistence,plugin-install,http,devtools,cloud-auth,os-keychain,tls-ring',
 ], {
   cwd: repositoryRoot,
   env: environment,

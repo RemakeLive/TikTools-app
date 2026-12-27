@@ -608,6 +608,7 @@ mod tests {
             serde_json::to_vec(&serde_json::json!({"origin":origin,"account_id":"alice"})).unwrap(),
         )
         .unwrap();
+        tiktools_tls::ensure_default_crypto_provider();
         let auth = CloudAuth::new(Some(origin.clone()), sidecar, Arc::new(Store));
         auth.restore().await.unwrap();
         let sync = SyncCoordinator::new(auth.clone(), paths.data.join("cloud-sync")).unwrap();

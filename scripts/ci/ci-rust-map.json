@@ -112,11 +112,16 @@
     "tiktools-provider-registry"
   ],
   "crates/tiktools-tls": [
+    "tiktools-app-update",
     "tiktools-cli",
     "tiktools-client",
+    "tiktools-cloud-auth",
+    "tiktools-cloud-sync",
     "tiktools-control-api",
+    "tiktools-core",
     "tiktools-desktop",
     "tiktools-minimal-cloud",
+    "tiktools-provider-mock",
     "tiktools-tls"
   ],
   "providers/mock": [

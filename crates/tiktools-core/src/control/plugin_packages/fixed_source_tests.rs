@@ -2,6 +2,7 @@ use super::*;
 
 #[tokio::test(start_paused = true)]
 async fn update_deadline_bounds_a_stalled_catalog_and_is_shared_by_later_queries() {
+    tiktools_tls::ensure_default_crypto_provider();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let catalog =
         cloud_client::CloudCatalog::new(&format!("http://{}", listener.local_addr().unwrap()))
@@ -263,6 +264,7 @@ fn current_cloud_status_must_match_exact_artifact_and_remain_approved() {
 
 #[tokio::test]
 async fn current_cloud_status_rejects_live_yank_without_generation_change() {
+    tiktools_tls::ensure_default_crypto_provider();
     use std::sync::atomic::{AtomicBool, Ordering};
     use tokio::io::AsyncWriteExt;
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();

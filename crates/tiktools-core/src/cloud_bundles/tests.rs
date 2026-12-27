@@ -120,6 +120,7 @@ where
         serde_json::to_vec(&json!({"origin": origin, "account_id": "alice"})).unwrap(),
     )
     .unwrap();
+    tiktools_tls::ensure_default_crypto_provider();
     let auth = CloudAuth::new(Some(origin), sidecar, Arc::new(Store));
     auth.restore().await.unwrap();
     (auth, seen, dir)

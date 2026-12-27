@@ -798,6 +798,7 @@ impl MockSync {
     }
 
     async fn start_seeded(account_id: &str, port: u16, tokens: HashSet<String>) -> Self {
+        tiktools_tls::ensure_default_crypto_provider();
         let listener = tokio::net::TcpListener::bind(format!("127.0.0.1:{port}"))
             .await
             .unwrap();

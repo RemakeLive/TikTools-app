@@ -128,6 +128,7 @@ fn base64_matches_standard_vectors() {
 
 #[tokio::test]
 async fn full_publisher_flow_against_mock_backend() {
+    tiktools_tls::ensure_default_crypto_provider();
     use std::collections::HashMap;
     use std::io::{Read, Write};
     use std::net::TcpListener;
@@ -331,6 +332,7 @@ async fn full_publisher_flow_against_mock_backend() {
             .await
             .unwrap();
     store.store(&origin, "user-1", &session).unwrap();
+    tiktools_tls::ensure_default_crypto_provider();
     let auth = CloudAuth::new(Some(origin.clone()), sidecar, store);
     let status = auth.restore().await.unwrap();
     assert_eq!(status.email.as_deref(), Some("user@example.com"));

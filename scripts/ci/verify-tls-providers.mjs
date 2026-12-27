@@ -6,7 +6,7 @@ const root = fileURLToPath(new URL('../..', import.meta.url));
 const cargoWrapper = fileURLToPath(new URL('../build/cargo-with-linker.mjs', import.meta.url));
 const applications = ['tiktools-cli', 'tiktools-desktop'];
 const modes = [
-  { packageFeatures: [], provider: 'aws-lc-rs' },
+  { packageFeatures: [], provider: 'ring' },
   { packageFeatures: ['--no-default-features', '--features', 'tls-ring'], provider: 'ring' },
 ];
 
@@ -26,7 +26,7 @@ export function verifyProviderGraph(graph, expected) {
     }
   }
   if (expected === 'ring' && rows.some(({ pkg }) => /^aws-lc-(rs|sys|fips-sys) v/.test(pkg))) {
-    throw new Error('The ring production graph still includes an AWS-LC package');
+    throw new Error('The ring graph still includes an AWS-LC package');
   }
 }
 
@@ -64,19 +64,23 @@ async function main(args, signal) {
         '-e', 'normal', '--prefix', 'none', '--format', '{p}|{f}',
       ], 45_000, true);
       verifyProviderGraph(graph, provider);
-      console.log(`Normal graph: ${app} uses ${provider}`);
+      const testGraph = await run('cargo', [
+        'tree', '--locked', '-p', app, ...packageFeatures,
+        '-e', 'normal,build,dev', '--prefix', 'none', '--format', '{p}|{f}',
+      ], 45_000, true);
+      verifyProviderGraph(testGraph, provider);
+      console.log(`Production and test graphs: ${app} uses ${provider}`);
       if (plan.appCheck) {
-        // Do not combine both applications or provider configurations in one Cargo invocation.
+        // Keep binary checks isolated so the feature sets cannot unify.
         await run(process.execPath, [cargoWrapper, 'check', '--locked', '--bin', app === 'tiktools-cli' ? 'tiktools' : app,
           '-p', app, ...packageFeatures], 8 * 60_000);
       }
     }
-    if (plan.https) {
-      // One process per provider: rustls installs a single process-wide default.
-      await run(process.execPath, [cargoWrapper, 'test', '--locked', '-p', 'tiktools-tls',
-        '--no-default-features', '--features', provider, '--test', 'crypto-provider',
-        '--test', 'verified-https'], 3 * 60_000);
-    }
+  }
+  if (plan.https) {
+    await run(process.execPath, [cargoWrapper, 'test', '--locked', '-p', 'tiktools-tls',
+      '--no-default-features', '--features', 'ring', '--test', 'crypto-provider',
+      '--test', 'verified-https'], 3 * 60_000);
   }
 }
 
