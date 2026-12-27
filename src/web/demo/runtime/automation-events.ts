@@ -20,7 +20,7 @@ export function matchDemoRule(rule: LiveEvent, input: AutomationEvent) {
 }
 
 /** The demo host resolves the trigger against the active snapshot before building any input. */
-export function customInput(trigger: string, input: unknown, id: string, timestamp: number): AutomationEvent {
+export function customInput(trigger: AutomationEvent['type'], input: unknown, id: string, timestamp: number): AutomationEvent {
   if (!isJsonObject(input) || input.data === undefined || new TextEncoder().encode(JSON.stringify(input)).length > 8192) {
     throw new DemoRpcError('invalid_params', 'Expected a bounded custom event with data.');
   }

@@ -182,7 +182,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     if (!extension && !EVENT_CATALOG.some(entry => entry.v1 && entry.id === type)) {
       throw new DemoRpcError('demo_unsupported', 'This trigger has no simulated event.');
     }
-    if (custom !== undefined) return { event: customInput(trigger, custom, id, timestamp), source: 'custom' };
+    if (custom !== undefined) return { event: customInput(sampleEventForType(trigger).type, custom, id, timestamp), source: 'custom' };
     const previous = lastActivity.get(type);
     if (previous && (!rule || matchDemoRule(rule, previous))) {
       return { event: { ...previous, id, timestamp }, source: 'live' };
