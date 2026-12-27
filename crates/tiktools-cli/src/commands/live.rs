@@ -54,7 +54,7 @@ pub(crate) const SPEC: DomainSpec = DomainSpec {
         VerbSpec::new(
             "channels",
             "live channels [--keyword text] [--offset N] [--limit N] [--session-cookie <cookie>]",
-            "discover live channels; works without a session",
+            "discover live channels; TikTok may require a session",
         ),
         VerbSpec::new(
             "disconnect",
@@ -92,7 +92,7 @@ pub fn parse(args: &[String]) -> Result<Command, CommandError> {
             keyword: flag_value(rest, "--keyword"),
             offset: flag_u32(rest, "--offset")?,
             limit: flag_u32(rest, "--limit")?,
-            // Discovery works without a session (guest bootstrap), so the
+            // Discovery tries guest access first when no session is supplied. The
             // cookie is optional here, unlike connect/pick.
             session_cookie: optional_session_cookie(rest),
         }),

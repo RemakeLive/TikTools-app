@@ -41,11 +41,13 @@ test('the manual Pages check sends only credential-free OPTIONS for the web clie
     call.headers.get('access-control-request-headers'),
     call.headers.get('origin') === pages,
   ])).toEqual([
+    ['POST', '/v1/register', 'content-type', true],
     ['POST', '/v1/session', 'content-type', true],
     ['GET', '/v1/documents', authorized, true],
     ['GET', '/v1/catalog', authorized, true],
     ['DELETE', '/v1/session', authorized, true],
     ['POST', '/v1/session', 'content-type', false],
+    ['POST', '/v1/register', 'content-type', false],
   ]);
 });
 
@@ -102,5 +104,5 @@ test('network and redirect failures omit upstream content', async () => {
   const failed = checkWebAppPreflight(local, async () => {
     throw new Error('private');
   });
-  await expect(failed).rejects.toThrow(/^POST \/v1\/session preflight failed \(network, timeout or redirect\)$/);
+  await expect(failed).rejects.toThrow(/^POST \/v1\/register preflight failed \(network, timeout or redirect\)$/);
 });

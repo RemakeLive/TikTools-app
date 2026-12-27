@@ -36,11 +36,13 @@ function allows(headers: Headers, name: string, token: string): boolean {
 export async function checkWebAppPreflight(args: string[], request: Transport): Promise<void> {
   const { backend, site } = origins(args);
   const checks = [
+    ['POST', '/v1/register', site],
     ['POST', '/v1/session', site],
     ['GET', '/v1/documents', site],
     ['GET', '/v1/catalog', site],
     ['DELETE', '/v1/session', site],
     ['POST', '/v1/session', deniedOrigin],
+    ['POST', '/v1/register', deniedOrigin],
   ] as const;
   for (const [method, path, origin] of checks) {
     const denied = origin === deniedOrigin;
@@ -86,7 +88,7 @@ export async function checkWebAppPreflight(args: string[], request: Transport): 
 if (import.meta.main) {
   try {
     await checkWebAppPreflight(process.argv.slice(2), fetch);
-    console.log('Web app preflights passed for sign-in, workspace loading, sign-out and unlisted origin rejection.');
+    console.log('Web app preflights passed for registration, sign-in, workspace loading, sign-out and unlisted origin rejection.');
   } catch (error) {
     console.error(error instanceof Error ? error.message : 'Web app preflight failed');
     process.exitCode = 1;
