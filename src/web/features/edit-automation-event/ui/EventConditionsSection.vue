@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { builtinConditionTemplatesFor } from '@automation/behavior/builtin-condition-templates.ts';
-import type { ConditionMatchMode, LiveEvent } from '@automation/behavior/types.ts';
+import { MAX_EVENT_FILTERS } from '@automation/behavior/schema.ts';
+import { editableConditions, keepLiveScope, liveRuleScope, type RuleConditions } from '@/entities/automation/lib/live-rule-scope.ts';
+import type { EventFilter, LiveEvent } from '@automation/behavior/types.ts';
 import type { HotkeyStatusData } from '@shared/messages.ts';
 import { rawHotkeyInputHint, requiresRawHotkeyInput } from '@/entities/automation/lib/hotkey-status.ts';
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
@@ -19,9 +21,33 @@ const props = defineProps<{
   hotkeyStatus?: HotkeyStatusData | null;
 }>();
 const emit = defineEmits<{
-  change: [patch: { filters: LiveEvent['filters']; anyOf?: LiveEvent['anyOf']; matchMode?: ConditionMatchMode }];
+  change: [patch: RuleConditions];
 }>();
 const { t } = useAutomationText();
+const conditions = computed(() => editableConditions(props.event));
+const groupedScope = computed(() => liveRuleScope(props.event) === 'group');
+// A positional capture restarts at zero in every group. Only flatten a
+// simple OR when later rows carry aliases that survive reindexing.
+const flatOr = computed(() => {
+  const { filters, matchMode, anyOf } = conditions.value;
+  return !groupedScope.value && matchMode === 'or' && !filters.length && anyOf?.length
+    && anyOf.every((group, index) => group.length === 1 && (!index || group[0]?.as));
+});
+const groups = computed(() => flatOr.value ? undefined : conditions.value.anyOf);
+const main = computed(() => flatOr.value ? conditions.value.anyOf?.flat() ?? [] : conditions.value.filters);
+
+function apply(next: RuleConditions): void {
+  emit('change', keepLiveScope(props.event, next));
+}
+
+function editGroup(index: number, filters: EventFilter[]): void {
+  const anyOf = [...(groups.value ?? [])];
+  if (!anyOf[index]) return;
+  if (filters.length) anyOf[index] = filters;
+  else anyOf.splice(index, 1);
+  apply({ ...conditions.value, anyOf: anyOf.length ? anyOf : undefined });
+}
+
 const templatesOpen = ref(false);
 const templates = computed(() => builtinConditionTemplatesFor(props.event.trigger));
 const rawHotkey = computed(
@@ -52,15 +78,36 @@ const rawHotkey = computed(
       </BaseIconButton>
     </template>
     <ConditionsEditor
-      :filters="event.filters"
-      :any-of="event.anyOf"
+      :filters="main"
       :match-mode="event.matchMode"
-      @change="emit('change', $event)"
+      @change="apply({ ...$event, anyOf: groups })"
       :trigger="event.trigger"
       :samples="samples"
       :gifts="gifts"
       :viewers="viewers"
     />
+    <template v-if="groups?.length">
+      <p class="event-editor__muted">{{ t('automations.event.groupsHint') }}</p>
+      <div
+        v-for="(group, index) in groups"
+        :key="index"
+        class="conditions__group"
+        role="group"
+        :aria-label="t('automations.event.group', { number: index + 1 })"
+      >
+        <span class="conditions__modelabel">{{ t('automations.event.group', { number: index + 1 }) }}</span>
+        <ConditionsEditor
+          group
+          :limit="groupedScope ? MAX_EVENT_FILTERS - 1 : MAX_EVENT_FILTERS"
+          :filters="group"
+          :trigger="event.trigger"
+          :samples="samples"
+          :gifts="gifts"
+          :viewers="viewers"
+          @change="editGroup(index, $event.filters)"
+        />
+      </div>
+    </template>
   </BaseSection>
   <ConditionTemplateDialog
     v-model:open="templatesOpen"
@@ -69,6 +116,6 @@ const rawHotkey = computed(
     :templates="templates"
     :gifts="gifts"
     :viewers="viewers"
-    @apply="emit('change', $event)"
+    @apply="apply"
   />
 </template>

@@ -13,7 +13,7 @@
 /* Two columns that wrap on narrow widths: what triggers it | what it runs. */
 .event-editor__columns {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
   gap: var(--space-4);
   align-items: start;
 }
@@ -127,3 +127,16 @@
   margin-top: var(--space-2);
 }
 
+
+.event-editor__provider {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.event-editor__provider > span {
+  margin-inline-end: auto;
+}

@@ -167,7 +167,8 @@ watch(packs, (entries) => {
 }, { immediate: true });
 function onSheetKeydown(event: KeyboardEvent): void {
   if (event.key !== 'Escape' || event.defaultPrevented) return;
-  if (!isNarrow.value || !editing.value) return;
+  // Nested native dialogs own Escape until the browser dispatches cancel.
+  if (!isNarrow.value || !editing.value || document.querySelector('dialog[open]')) return;
   if (discardOpen.value || deleteDialogOpen.value || pickerOpen.value || templatesOpen.value || profileImportOpen.value || reviewOpen.value || toggle.open.value) return;
   closeEditor();
 }

@@ -1,5 +1,6 @@
 import { computed, type Ref } from 'vue';
 import { actionNames, actionTypeOf, describeAction, lastRunByAction, matchesQuery, sortRecords, type RecordSort } from '@/entities/automation/lib/automation-records.ts';
+import { editableConditions, liveRuleScope } from '@/entities/automation/lib/live-rule-scope.ts';
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
 import { formatClockTime } from '@/entities/analytics/lib/analytics-range.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
@@ -35,15 +36,21 @@ export function useAutomationLibraryRows(props: Readonly<AutomationLibraryProps>
 
   const eventRows = computed(() =>
     sortRecords(props.events, eventSort.value)
-      .map((event) => ({
-        id: event.id,
-        name: event.name,
-        enabled: event.enabled,
-        trigger: triggerName(event.trigger, props.eventTypes),
-        conditions: t('automations.library.conditionCount', event.filters.length),
-        actions: actionNames(event, props.actions),
-      }))
-      .filter((row) => matchesQuery(eventQuery.value, row.name, row.trigger, ...row.actions)),
+      .map((event) => {
+        const scope = liveRuleScope(event);
+        const { filters, anyOf } = editableConditions(event);
+        const count = filters.length + (anyOf?.reduce((total, group) => total + group.length, 0) ?? 0);
+        return {
+          id: event.id,
+          name: event.name,
+          enabled: event.enabled,
+          trigger: triggerName(event.trigger, props.eventTypes),
+          conditions: scope === 'legacy' ? t('automations.event.oldScope')
+            : [scope && t('automations.event.nativeScope'), t('automations.library.conditionCount', count)].filter(Boolean).join(' · '),
+          actions: actionNames(event, props.actions),
+        };
+      })
+      .filter((row) => matchesQuery(eventQuery.value, row.name, row.trigger, row.conditions, ...row.actions)),
   );
 
   const lastRuns = computed(() => lastRunByAction(props.runs));

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { MAX_EVENT_FILTERS } from '@automation/behavior/schema.ts';
 import { ConditionBuilder, type ConditionRule } from '@remakelive/ui/advanced';
 import { computed, onBeforeUnmount, ref, toRaw, toRef, useId, watch } from 'vue';
 import type { ConditionMatchMode, EventFilter } from '@automation/behavior/types.ts';
@@ -32,17 +33,18 @@ const props = withDefaults(defineProps<{
   gifts: readonly SearchOption[];
   viewers: readonly SearchOption[];
   filters: EventFilter[];
-  anyOf?: EventFilter[][];
+  group?: boolean;
+  limit?: number;
   matchMode?: ConditionMatchMode;
-}>(), { anyOf: () => [], matchMode: 'and' });
+}>(), { group: false, limit: MAX_EVENT_FILTERS, matchMode: 'and' });
 
 const emit = defineEmits<{
-  change: [patch: { filters: EventFilter[]; anyOf: undefined; matchMode?: ConditionMatchMode }];
+  change: [patch: { filters: EventFilter[]; matchMode: ConditionMatchMode }];
 }>();
 
 const { t } = useAutomationText();
 const { choices, conditions, rows, rules, captureToken, conditionLabel } = useConditionRows(
-  () => props.trigger, () => props.samples ?? [], toRef(props, 'filters'), toRef(props, 'anyOf'), toRef(props, 'matchMode'),
+  () => props.trigger, () => props.samples ?? [], toRef(props, 'filters'),
 );
 const id = useId();
 const recording = ref<number | null>(null);
@@ -60,7 +62,7 @@ const modeOptions = computed(() => [
 ]);
 /** One action list for the kebab, right-click and touch long-press. */
 const rowMenu = computed<MenuEntry[]>(() => [
-  { id: 'duplicate', label: t('automations.conditions.duplicate'), icon: IconCopy },
+  { id: 'duplicate', label: t('automations.conditions.duplicate'), icon: IconCopy, disabled: rows.value.length >= props.limit },
   { id: 'remove', label: t('automations.conditions.remove'), icon: IconTrash },
 ]);
 
@@ -88,10 +90,11 @@ function normalizeRow(filter: EventFilter): EventFilter {
   return normalized;
 }
 
-// Clear legacy groups and publish the edited rows together. Two successive model
-// events could otherwise reintroduce the old filters before the parent re-renders.
+// Preserve untouched lists, quantifiers and aliases when another row changes.
 function write(next: readonly EventFilter[], matchMode = props.matchMode): void {
-  emit('change', { filters: next.map(normalizeRow), anyOf: undefined, matchMode });
+  if (next.length > props.limit) return;
+  const filters = next.map(filter => conditions.value.includes(filter) ? filter : normalizeRow(filter));
+  emit('change', { filters, matchMode });
 }
 
 function replace(index: number, next: EventFilter): void {
@@ -325,6 +328,7 @@ onBeforeUnmount(stopRecording);
   <div class="conditions__foot">
     <BaseIconButton
       class="conditions__add"
+      :disabled="rows.length >= limit"
       :label="t('automations.conditions.add')"
       variant="default"
       size="sm"
@@ -341,7 +345,7 @@ onBeforeUnmount(stopRecording);
       <IconFlow />
     </BaseIconButton>
     <div
-      v-if="rows.length > 1"
+      v-if="!group && rows.length > 1"
       class="conditions__mode"
     >
       <span class="conditions__modelabel">{{ t('automations.conditions.matchMode') }}</span>

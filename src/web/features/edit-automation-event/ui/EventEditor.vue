@@ -9,7 +9,7 @@ import { blankEventForType } from '@automation/event-registry.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import RecordEditorActions from '@/features/edit-automation-record/ui/RecordEditorActions.vue';
-import BaseSearchSelect from '@/shared/ui/search-select/BaseSearchSelect.vue';
+import EventTriggerField from './EventTriggerField.vue';
 import BaseConfirmDialog from '@/shared/ui/dialog/BaseConfirmDialog.vue';
 import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
 import IconCode from '@/shared/ui/icon/icons/IconCode.vue';
@@ -55,7 +55,7 @@ const emit = defineEmits<{
 
 const dirty = defineModel<boolean>('dirty', { default: false });
 
-const { t, triggers, triggerName } = useAutomationText();
+const { t } = useAutomationText();
 const id = useId();
 const draft = ref<LiveEvent>(normalizeEventDraft(cloneRecord(props.event)));
 const deleteOpen = ref(false);
@@ -86,18 +86,6 @@ const conditionSamples = computed(() => props.testRuns
   .filter(run => run.eventId === draft.value.id && automationTriggerMatches(draft.value.trigger, run.eventName))
   .map(run => run.eventData));
 const lastTestData = computed(() => conditionSamples.value.findLast(data => data !== undefined));
-const triggerOptions = computed(() => {
-  const options: SearchOption[] = triggers(props.eventTypes).map((option) => ({
-    value: option.value,
-    label: option.plugin ? `${option.label} (${option.plugin})` : option.label,
-  }));
-  // Legacy provider triggers remain readable without offering them for new rules.
-  const value = draft.value.trigger;
-  if (value && !options.some(option => option.value === value)) {
-    options.unshift({ value, label: triggerName(value, props.eventTypes), disabled: true });
-  }
-  return options;
-});
 
 watch(
   () => props.event,
@@ -215,15 +203,13 @@ function runCustom(kind: 'test' | 'fire'): void {
               :aria-label="t('automations.editor.name')"
               @update:model-value="update({ name: $event })"
             />
-            <BaseSearchSelect
+            <EventTriggerField
               :id="`${id}-trigger`"
-              data-guide="event-editor-trigger"
-              :model-value="draft.trigger"
-              :options="triggerOptions"
-              :title="draft.trigger"
-              :aria-description="draft.trigger"
-              :aria-label="t('automations.event.trigger')"
-              @update:model-value="$event && update({ trigger: $event })"
+              :event="draft"
+              :event-types="eventTypes"
+              :actions="actions"
+              :busy="busy"
+              @change="update"
             />
           </BaseSection>
 

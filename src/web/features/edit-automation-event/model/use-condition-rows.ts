@@ -1,7 +1,7 @@
 import { computed, type Ref } from 'vue';
 import type { ConditionField, ConditionOperator, ConditionRule } from '@remakelive/ui/advanced';
 import { operatorsFor, operatorsForPath } from '@automation/behavior/fields.ts';
-import type { ConditionMatchMode, EventFilter, FilterOperator } from '@automation/behavior/types.ts';
+import type { EventFilter, FilterOperator } from '@automation/behavior/types.ts';
 import {
   captureAlias,
   conditionFields,
@@ -65,20 +65,11 @@ export function conditionSuggestions(path: string, samples: readonly unknown[]):
 export function useConditionRows(
   trigger: () => string,
   samples: () => readonly unknown[],
-  filters: Readonly<Ref<EventFilter[]>>,
-  anyOf: Readonly<Ref<EventFilter[][]>>,
-  matchMode: Readonly<Ref<ConditionMatchMode>>,
+  conditions: Readonly<Ref<EventFilter[]>>,
 ) {
   const { locale, operatorName, t } = useAutomationText();
   const fields = computed(() => conditionFields(trigger(), locale.value));
   const byPath = computed(() => new Map(fields.value.map(field => [field.path, field])));
-
-  /** A legacy record with only anyOf is shown as a flat OR list. */
-  const conditions = computed(() =>
-    matchMode.value === 'or' && filters.value.length === 0 && anyOf.value.length > 0
-      ? anyOf.value.flat()
-      : filters.value,
-  );
 
   function operator(value: FilterOperator): ConditionOperator {
     return {

@@ -1,0 +1,80 @@
+import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
+import { afterEach, expect, it } from 'vitest';
+import { TIKTOK_PROVIDER_ID } from '@automation/live-topics.ts';
+import type { EventFilter, LiveAction, LiveEvent } from '@automation/behavior/types.ts';
+import { createEvent } from '@/entities/automation/lib/automation-records.ts';
+import { editableConditions, keepLiveScope, liveRuleScope } from '@/entities/automation/lib/live-rule-scope.ts';
+import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
+import { createFakeControlClient, storePlugins } from '@/shared/lib/testing/fake-control-client.ts';
+import { i18n } from '@/shared/i18n/i18n.ts';
+import EventTriggerField from '@/features/edit-automation-event/ui/EventTriggerField.vue';
+import { ACTION_TYPE, EVENT_KIND, RPC } from '@tests/shared/index.ts';
+
+enableAutoUnmount(afterEach);
+const provider: EventFilter = { path: 'event.platform', operator: 'eq', value: TIKTOK_PROVIDER_ID };
+const chat: EventFilter = { path: 'event.data.comment', operator: 'eq', value: 'hello' };
+const event: LiveEvent = { ...createEvent('Old'), trigger: EVENT_KIND.tiktokChat, filters: [chat], actionIds: ['b', 'a'] };
+const actions: LiveAction[] = ['a', 'b'].map(id => ({
+  schemaVersion: 2, id, name: id, enabled: false, typeId: ACTION_TYPE.coreLog, config: { message: id },
+}));
+const migrated = { ...event, trigger: EVENT_KIND.liveChat, filters: [chat, provider] };
+const response = { version: 1, entries: [{ event: migrated, actions }], statuses: ['canonical-tiktok-scoped'] };
+
+function setup(reply: () => unknown) {
+  const { client, calls } = createFakeControlClient(reply);
+  const wrapper = mountWithPlugins(EventTriggerField, {
+    global: { plugins: storePlugins(client) },
+    props: { id: 'trigger', event, actions, eventTypes: [] },
+  });
+  const review = () => wrapper.get('.event-editor__provider button').trigger('click');
+  return { calls, wrapper, review };
+}
+
+it('asks for a scoped draft with the linked actions in execution order and never saves it', async () => {
+  const { wrapper, calls, review } = setup(() => response);
+  await review();
+  await flushPromises();
+  expect(calls).toEqual([{
+    method: RPC.automationLibraryPreviewLiveImport,
+    params: { version: 1, entries: [{ event, actions: [...actions].reverse() }] },
+  }]);
+  expect(wrapper.emitted('change')).toEqual([[{ trigger: EVENT_KIND.liveChat, filters: [chat, provider], anyOf: undefined }]]);
+  expect(event.trigger).toBe(EVENT_KIND.tiktokChat);
+});
+
+it.each([
+  { reason: 'ambiguous', reply: () => ({ version: 1, entries: [{ event, actions }], statuses: ['legacy-review-required'] }) },
+  { reason: 'missing provider guard', reply: () => ({ ...response, entries: [{ event: { ...migrated, filters: [] } }] }) },
+  { reason: 'unavailable host', reply: () => { throw new Error('Offline'); } },
+])('keeps the original for $reason', async ({ reply }) => {
+  const { wrapper, review } = setup(reply);
+  await review();
+  await flushPromises();
+  expect(wrapper.emitted('change')).toBeUndefined();
+  expect(wrapper.text()).toContain(i18n.global.t('automations.event.retained'));
+});
+
+it('discards the conversion if the draft changed while the host was checking it', async () => {
+  const pending = Promise.withResolvers<typeof response>();
+  const { wrapper, review } = setup(() => pending.promise);
+  await review();
+  await wrapper.setProps({ event: { ...event, filters: [] } });
+  pending.resolve(response);
+  await flushPromises();
+  expect(wrapper.emitted('change')).toBeUndefined();
+});
+
+it('only treats a mandatory provider check as a scope', () => {
+  expect(liveRuleScope({ ...migrated, matchMode: 'or' })).toBeUndefined();
+  expect(liveRuleScope({ ...migrated, filters: [], anyOf: [[provider], [chat]] })).toBeUndefined();
+  expect(liveRuleScope({ ...migrated, filters: [{ ...provider, values: ['other'] }] })).toBeUndefined();
+  expect(editableConditions(migrated).filters).toEqual([chat]);
+});
+
+it('keeps the provider mandatory through presets, OR edits and a full row list', () => {
+  const filters = Array.from({ length: 12 }, () => chat);
+  expect(keepLiveScope(migrated, { filters })).toEqual({ filters, anyOf: [[provider]] });
+  const next = { matchMode: 'or' as const, filters: [chat, chat] };
+  expect(keepLiveScope(migrated, next)).toEqual({ ...next, anyOf: [[provider]] });
+  expect(keepLiveScope(migrated, { filters: [] })).toEqual({ filters: [provider] });
+});
