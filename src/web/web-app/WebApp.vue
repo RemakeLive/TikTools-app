@@ -12,7 +12,8 @@ import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import { useI18n } from 'vue-i18n';
 import { isLocale } from '@/shared/i18n/supported-locales.ts';
 import { webAppCopy } from './copy.ts';
-import { DESKTOP_DOWNLOAD_URL, overlayRelayOrigin } from './origins.ts';
+import DesktopDownloadLink from './DesktopDownloadLink.vue';
+import { overlayRelayOrigin } from './origins.ts';
 import { overlayPlayerUrl, WebBackendClient, type CloudRecord, type OverlayToken } from './api/backend-client.ts';
 import { connectWebLive } from './api/live-client.ts';
 import { copyText } from './clipboard.ts';
@@ -359,10 +360,10 @@ onBeforeUnmount(() => {
       </form>
       <footer class="web-login__desktop">
         <p>{{ t.desktopAccess }}</p>
-        <a :href="DESKTOP_DOWNLOAD_URL" target="_blank" rel="noopener noreferrer">
+        <DesktopDownloadLink>
           <IconDownload aria-hidden="true" />
           {{ t.downloadDesktop }}
-        </a>
+        </DesktopDownloadLink>
       </footer>
     </section>
 
@@ -430,7 +431,7 @@ onBeforeUnmount(() => {
           </template>
           <template v-else>
             <p>{{ t.desktopOnly }}</p>
-            <a :href="DESKTOP_DOWNLOAD_URL">{{ t.downloadDesktop }}</a>
+            <DesktopDownloadLink>{{ t.downloadDesktop }}</DesktopDownloadLink>
             <BaseButton disabled>{{ t.install }}</BaseButton>
           </template>
         </article>

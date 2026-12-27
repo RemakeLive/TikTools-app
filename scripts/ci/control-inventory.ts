@@ -20,7 +20,7 @@ const exceptions = new Map([
   ['shared/diagnostics/DiagnosticsLog.vue#textarea:1', 'Selectable diagnostic text'],
   ['features/app-updater/ui/AppUpdater.vue#a:1', 'External update link'],
   ['web-app/WebApp.vue#a:1', 'Link from the real web app to the fictional demo'],
-  ['web-app/WebApp.vue#a:2', 'Desktop download link for locked native plugins'],
+  ['web-app/DesktopDownloadLink.vue#a:1', 'External download for desktop access before sign-in and locked native plugins'],
   ['widgets/plugin-remote-details/ui/RemotePluginDetails.vue#a:1', 'External plugin homepage'],
   ['widgets/plugin-remote-details/ui/RemotePluginDetails.vue#a:2', 'External plugin repository'],
   // The development-only integrated fixture intentionally exercises native DOM controls.
