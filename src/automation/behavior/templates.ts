@@ -3,8 +3,8 @@ import type { AutomationEvent, JsonObject, JsonValue } from '../types.ts';
 
 const PLACEHOLDER = /\{\{\s*([^}]+?)\s*\}\}/g;
 
-export function renderTemplate(template: string, event: AutomationEvent): string {
-  return template.replace(PLACEHOLDER, (_match, rawExpression: string) => resolveExpression(event, rawExpression.trim()));
+export function renderTemplate(template: string, event: AutomationEvent, captures?: Record<string, string>): string {
+  return template.replace(PLACEHOLDER, (_match, rawExpression: string) => resolveExpression(event, rawExpression.trim(), captures));
 }
 
 /** Resolves one template expression with `||` fallback chaining:
@@ -14,7 +14,7 @@ export function renderTemplate(template: string, event: AutomationEvent): string
  * be installed — so automations always need that tail instead of hoping one
  * provider ran. When nothing resolves the span renders empty, exactly as an
  * unknown path did before. */
-export function resolveExpression(event: AutomationEvent, expression: string): string {
+export function resolveExpression(event: AutomationEvent, expression: string, captures?: Record<string, string>): string {
   for (const segment of splitFallbacks(expression)) {
     const trimmed = segment.trim();
     if (!trimmed) continue;
@@ -23,7 +23,7 @@ export function resolveExpression(event: AutomationEvent, expression: string): s
       if (literal !== '') return literal;
       continue;
     }
-    const value = readEventPath(event, trimmed);
+    const value = readEventPath(event, trimmed, captures);
     if (value === undefined || value === null) continue;
     if (typeof value === 'string') {
       if (value !== '') return value;
@@ -98,8 +98,8 @@ export function renderJsonTemplate(template: string, event: AutomationEvent): Js
   }
 }
 
-export function readEventPath(event: AutomationEvent, path: string): JsonValue | undefined {
-  const root: JsonObject = { event, data: event.data, user: event.user ?? null };
+export function readEventPath(event: AutomationEvent, path: string, captures?: Record<string, string>): JsonValue | undefined {
+  const root: JsonObject = { event, data: event.data, user: event.user ?? null, match: captures };
   let current: JsonValue | undefined = root;
   for (const part of path.split('.').map((entry) => entry.trim()).filter(Boolean)) {
     if (current === null || current === undefined || typeof current !== 'object') return undefined;

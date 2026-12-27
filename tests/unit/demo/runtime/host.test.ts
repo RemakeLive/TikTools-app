@@ -413,9 +413,9 @@ describe('public demo host', () => {
     const client = createControlClient({ transport: host.transport });
     client.attach();
     const record = { schemaVersion: 1, id: 'overlay-test', name: 'Show alert', enabled: true,
-      typeId: 'overlay.show-alert', config: { text: '{{ event.user.uniqueId }} followed!',
+      typeId: ACTION_TYPE.overlayShowAlert, config: { text: '{{ event.user.uniqueId }} followed!',
         document: 'demo-overlay', durationMs: '5000' } };
-    const testAction = () => client.call('automation.test', { kind: 'action', record });
+    const testAction = () => client.call(RPC.automationTest, { kind: 'action', record });
     const templateIds = async () => {
       const snapshot = await client.call<BehaviorSnapshot>(RPC.automationSnapshot, {});
       return snapshotRuleTemplates(snapshot).map(template => template.id)
@@ -437,12 +437,12 @@ describe('public demo host', () => {
         document: 'demo-overlay', text: 'luna followed!', durationMs: 5000, eventId: expect.any(String),
       }));
       const named = { ...record, config: { ...record.config, text: '{{ event.user.nickname }} followed!' } };
-      await expect(client.call('automation.test', { kind: 'action', record: named })).resolves.toMatchObject({
+      await expect(client.call(RPC.automationTest, { kind: 'action', record: named })).resolves.toMatchObject({
         status: 'ok', summary: 'Luna followed!',
       });
       const globalRecord = { ...record, config: { ...record.config, document: '',
         text: '{{ globals.greeting }} {{ event.user.uniqueId }}' } };
-      await expect(client.call('automation.test', { kind: 'action', record: globalRecord })).resolves.toMatchObject({
+      await expect(client.call(RPC.automationTest, { kind: 'action', record: globalRecord })).resolves.toMatchObject({
         status: 'ok', summary: 'Hello luna',
       });
       expect(onOverlayAlert).toHaveBeenLastCalledWith(expect.objectContaining({
@@ -450,7 +450,7 @@ describe('public demo host', () => {
       }));
       for (const invalid of [{ text: '🎁'.repeat(129) }, { durationMs: 60001 }, { document: '*' }]) {
         const bad = { ...record, config: { ...record.config, ...invalid } };
-        await expect(client.call('automation.test', { kind: 'action', record: bad })).resolves.toMatchObject({ status: 'error' });
+        await expect(client.call(RPC.automationTest, { kind: 'action', record: bad })).resolves.toMatchObject({ status: 'error' });
       }
       await client.call(RPC.pluginsToggle, { pluginId: overlayPreviewId, enabled: false });
       expect(host.overlayInstalled()).toBe(false);
@@ -470,7 +470,7 @@ describe('public demo host', () => {
       };
       await client.call(RPC.automationCreate, { kind: 'action', record: winner });
       await client.call(RPC.automationCreate, { kind: 'event', record: event });
-      await expect(client.call('automation.fire', { record: event })).resolves.toMatchObject({
+      await expect(client.call(RPC.automationFire, { record: event })).resolves.toMatchObject({
         status: 'ok', summary: 'Luna · 42',
       });
       onOverlayAlert.mockClear();

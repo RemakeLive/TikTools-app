@@ -7,9 +7,12 @@ import { version } from '@repo/package.json';
 import type { BehaviorRun, LiveAction, LiveEvent } from '../../../automation/behavior/types.ts';
 import type { AccountPlan } from '@/entities/cloud-account/api/account-types.ts';
 import type { AutomationEvent } from '../../../automation/types.ts';
-import { matchesAllFilters } from '../../../automation/behavior/filter-simulation.ts';
+import { EVENT_CATALOG } from '@automation/contracts/events.ts';
+import { sampleEventForType } from '@automation/event-registry.ts';
+import { MAX_ANYOF_GROUP_FILTERS, MAX_ANYOF_GROUPS } from '@automation/behavior/filter-simulation.ts';
+import { customInput, liveTopic, matchDemoRule, pinSample } from './automation-events.ts';
 import { renderTemplate } from '../../../automation/behavior/templates.ts';
-import { automationTriggerMatches } from '@/entities/automation/lib/automation-records.ts';
+import { TIKTOK_PROVIDER_ID } from '@/entities/connection/model/provider-manager.ts';
 import type { AnalyticsTotals, UiEvent } from '../../../shared/messages.ts';
 import type { RequestMetadata, ResourceVersion } from '@/shared/api/control-contracts.ts';
 import type { RuntimeVariable } from '@/entities/runtime-global/lib/runtime-variable.ts';
@@ -18,7 +21,7 @@ import type { ScenarioId, DemoLocale } from '../scenarios.ts';
 import { scenarioState, DEMO_AT } from '../fixtures/scenario-state.ts';
 import { archiveDigest, demoCatalogPlugins, catalogWireItem, matchesCatalogQuery, overlayPreviewId } from '../fixtures/catalog.ts';
 import { demoManagerProfile } from '../fixtures/manager-profile.ts';
-import { demoActivity, demoRooms, DEMO_ACTIVITY_LENGTH } from '../fixtures/audience.ts';
+import { demoActivity, demoRooms, firstActivityData, DEMO_ACTIVITY_LENGTH } from '../fixtures/audience.ts';
 import { createDemoTransport, demoMethod, DemoRpcError, objectParams, stringParam, type DemoMethod } from './transport.ts';
 import { openLiveRelay, LIVE_RELAY_API_URL, type LiveRelaySession } from './live-relay.ts';
 import { fetchLiveDiscoveryPage } from './live-discovery.ts';
@@ -36,11 +39,17 @@ const isObject = (value: unknown): value is Record<string, unknown> => value !==
 const isLiveAction = (value: unknown): value is LiveAction =>
   isObject(value) && (value.schemaVersion === 1 || value.schemaVersion === 2) && typeof value.id === 'string' &&
   typeof value.name === 'string' && typeof value.typeId === 'string' && typeof value.enabled === 'boolean' && isObject(value.config);
+type DemoMatch = NonNullable<ReturnType<typeof matchDemoRule>>;
+type EventSource = NonNullable<BehaviorRun['eventSource']>;
+const isFilters = (value: unknown) => Array.isArray(value) && value.length <= MAX_ANYOF_GROUP_FILTERS
+  && value.every(filter => isObject(filter) && typeof filter.path === 'string' && filter.path.trim());
 const isLiveEvent = (value: unknown): value is LiveEvent =>
   isObject(value) && value.schemaVersion === 1 && typeof value.id === 'string' && typeof value.name === 'string' &&
-  typeof value.enabled === 'boolean' && typeof value.trigger === 'string' && Array.isArray(value.filters) &&
+  typeof value.enabled === 'boolean' && typeof value.trigger === 'string' && isFilters(value.filters) &&
+  (value.anyOf === undefined || (Array.isArray(value.anyOf) && value.anyOf.length <= MAX_ANYOF_GROUPS &&
+    value.anyOf.every(group => Array.isArray(group) && group.length > 0 && isFilters(group)))) &&
   typeof value.cooldownMs === 'number' && (value.cooldownScope === 'global' || value.cooldownScope === 'user') &&
-  Array.isArray(value.actionIds) && value.actionIds.every((id) => typeof id === 'string') && (value.runMode === 'all' || value.runMode === 'random');
+  Array.isArray(value.actionIds) && value.actionIds.length <= 16 && value.actionIds.every((id) => typeof id === 'string') && (value.runMode === 'all' || value.runMode === 'random');
 const asLiveRecord = (record: unknown, kind: 'action' | 'event'): LiveAction | LiveEvent => {
   if (isObject(record)) {
     if (kind === 'action') {
@@ -74,6 +83,8 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   let logError = false;
   let connectionExample: { kind: ConnectionCase; message: string } = { kind: 'normal', message: '' };
   let runSequence = 0;
+  let manualSequence = 0;
+  const lastActivity = new Map<string, AutomationEvent>();
   let syntheticConnection = state.liveStatus.connected;
   let connectionSequence = 0;
   let syntheticCreator = state.liveStatus.uniqueId ?? 'demo_creator';
@@ -162,21 +173,41 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       },
     };
   }
-  function eventSample(trigger: string) {
-    if (trigger === winnerType) return winnerEvent('Luna', 42);
-    if (trigger === 'live.gift' || trigger === 'live.follow') return sample(trigger);
-    return sample();
+  function manualInput(trigger: string, custom: unknown, rule?: LiveEvent): { event: AutomationEvent; source: EventSource } {
+    const id = `demo-test-${++manualSequence}`;
+    const timestamp = DEMO_AT + ticks * demoTiming.tickMs;
+    if (custom !== undefined) return { event: customInput(trigger, custom, id, timestamp), source: 'custom' };
+    const topic = liveTopic(trigger);
+    const type = topic?.id ?? trigger;
+    const previous = lastActivity.get(type);
+    if (previous && (!rule || matchDemoRule(rule, previous))) {
+      return { event: { ...previous, id, timestamp }, source: 'live' };
+    }
+    if (type === winnerType) return { event: { ...winnerEvent('Luna', 42), id }, source: 'sample' };
+    if (!EVENT_CATALOG.some(entry => entry.v1 && entry.id === type) && !snapshot.eventTypes?.some(item => item.type === type)) {
+      throw new DemoRpcError('demo_unsupported', 'This trigger has no simulated event.');
+    }
+    const sample = sampleEventForType(type);
+    const data = firstActivityData(type, locale);
+    const event: AutomationEvent = {
+      id, timestamp, type: sample.type,
+      user: sample.user ? { ...sample.user, uniqueId: 'luna', nickname: 'Luna' } : null,
+      data: data ? { ...data, msgId: id } : sample.data,
+      creator: creatorIdentity(), connectionId: syntheticConnection ? state.liveStatus.connectionId : null,
+      ...(topic ? { platform: TIKTOK_PROVIDER_ID } : {}),
+    };
+    return { event, source: 'sample' };
   }
-  function sample(type: AutomationEvent['type'] = 'live.chat'): AutomationEvent {
-    return { id: `demo-message-${ticks}`, type, timestamp: DEMO_AT + ticks * demoTiming.tickMs, user: { uniqueId: 'luna', nickname: 'Luna', secUid: 'demo', userId: '1', avatarUrl: null, isSubscriber: true, isModerator: false }, data: { comment: ticks % 2 ? '!hello' : 'Hello TikTools!', giftName: 'Rose', repeatCount: 1, diamondCount: 1 }, creator: creatorIdentity(), connectionId: syntheticConnection ? state.liveStatus.connectionId : null };
-  }
-  function runAction(action: LiveAction, eventId?: string, test = true, event = sample()): BehaviorRun {
+  function runAction(
+    action: LiveAction, eventId: string | undefined, test: boolean, event: AutomationEvent,
+    source: EventSource, captures?: Record<string, string>,
+  ): BehaviorRun {
     if (runSequence >= 10000) fail('Demo execution limit reached; reset the scenario.');
     const overlay = overlayInstalled() && action.typeId === overlayAction;
     const renderDemoText = (template: string) => template.replace(/\{\{\s*([^}]+?)\s*\}\}/g, (placeholder, rawPath: string) => {
       const path = rawPath.trim();
       if (overlay && path === 'event.user.nickname') return event.user?.nickname?.trim() || event.user?.uniqueId || '';
-      if (!path.startsWith('globals.')) return renderTemplate(placeholder, event);
+      if (!path.startsWith('globals.')) return renderTemplate(placeholder, event, captures);
       const name = path.slice(8); const value = Object.hasOwn(state.typedGlobals, name) ? state.typedGlobals[name] : undefined;
       return value ? value.type === 'secret' ? '••••••••' : variableText(value) : '';
     });
@@ -191,34 +222,71 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     // The demo monitor can display any selected document, including legacy
     // broadcasts. It never opens an external target or invokes the guest.
     const settings = savedAlerts ?? initialAlerts;
-    const kind = event.type === winnerType ? 'winner' : event.type === 'live.gift' ? 'gift' : event.type === 'live.follow' ? 'follow' : 'chat';
+    const topic = liveTopic(event.type)?.id ?? event.type;
+    const kind = topic === winnerType ? 'winner' : topic === 'live.gift' ? 'gift' : topic === 'live.follow' ? 'follow' : 'chat';
     const styled = alert && fromAction({ ...settings, document }, { ...alert, kind });
     const overlayOk = styled !== undefined;
     if (styled) options.onOverlayAlert?.(styled);
     const ok = (action.typeId === 'core.log' && !logError) || overlayOk;
     const summary = action.typeId === overlayAction && !overlay ? 'Enable Stage Alerts in Plugins to run this action.'
       : overlayOk ? text : ok ? renderDemoText(bounded(action.config.message ?? 'Demo log', 'message', 2000)) : logError && action.typeId === 'core.log' ? 'Demo: simulated action failure. Disable the failure simulation to retry.' : 'Demo: external effects and scripts are unavailable.';
-    const run: BehaviorRun = { id: `demo-run-${++runSequence}`, at: DEMO_AT + ticks * demoTiming.tickMs, status: ok ? 'ok' : 'error', actionId: action.id, actionName: action.name, eventId, summary, durationMs: 1, test, logs: [summary], ...(ok ? {} : { error: summary }), eventSource: test ? 'sample' : 'live' };
+    const run: BehaviorRun = { id: `demo-run-${++runSequence}`, at: DEMO_AT + ticks * demoTiming.tickMs, status: ok ? 'ok' : 'error', actionId: action.id, actionName: action.name, eventId, summary, durationMs: 1, test, logs: [summary], ...(ok ? {} : { error: summary }), eventSource: source, eventName: event.type, eventData: event.data };
     state.automationRuns.push({ ...run }); if (state.automationRuns.length > 60) state.automationRuns.shift(); return run;
+  }
+  function runRule(rule: LiveEvent, match: DemoMatch, source: EventSource, test: boolean) {
+    const actions = rule.actionIds.flatMap(id => {
+      const action = snapshot.actions.find(item => item.id === id && item.enabled);
+      return action ? [action] : [];
+    });
+    const index = ticks % Math.max(1, actions.length);
+    const selected = rule.runMode === 'random' ? actions.slice(index, index + 1) : actions;
+    return selected.map(action => {
+      const run = runAction(action, rule.id, test, match.event, source, match.captures);
+      if (!test) wire.emitTopic('automation.run.completed', { run });
+      return run;
+    });
+  }
+  function manualRule(record: LiveEvent, custom: unknown, fire: boolean) {
+    const { event, source } = manualInput(record.trigger, custom, record);
+    const pinned = source === 'sample' ? pinSample(record, event) : [];
+    const draft = matchDemoRule(record, event);
+    const matches: { rule: LiveEvent; match: DemoMatch }[] = [];
+    if (fire) {
+      for (const saved of snapshot.events) {
+        if (!saved.enabled || saved.id === record.id) continue;
+        const match = matchDemoRule(saved, event);
+        if (match) matches.push({ rule: saved, match });
+      }
+    }
+    if (draft) matches.push({ rule: record, match: draft });
+    const runs = matches.flatMap(({ rule, match }) => runRule(rule, match, source, true));
+    const error = !matches.length ? 'No event matched these filters.'
+      : !runs.length ? 'Choose an enabled action.' : runs.find(run => run.error)?.error;
+    const summary = error ?? runs.map(run => run.summary).join(' · ').slice(0, 2000);
+    const result = {
+      status: error ? 'error' : 'ok', summary, eventSource: source, eventData: event.data,
+      durationMs: runs.length, pinned, ...(error ? { error } : {}),
+    };
+    if (fire) return { ...result, trigger: record.trigger, matched: matches.length, draftMatched: !!draft };
+    return {
+      ...result, id: event.id, at: event.timestamp, eventName: record.trigger, actionName: record.name,
+      test: true, logs: runs.flatMap(run => run.logs),
+    };
   }
   add('automation.test', (p) => {
     const record = objectParams(p.record);
     if (p.kind === 'action') {
       if (!isLiveAction(record)) throw new DemoRpcError('invalid_params', 'Invalid action record.');
-      return runAction(record);
+      const { event, source } = manualInput(typeof p.trigger === 'string' ? p.trigger : 'live.chat', p.event);
+      return runAction(record, undefined, true, event, source);
     }
     if (!isLiveEvent(record)) throw new DemoRpcError('invalid_params', 'Invalid event record.');
-    const action = snapshot.actions.find((r) => record.actionIds.includes(r.id));
-    if (!action) throw new DemoRpcError('invalid_params', 'Choose a configured log action first.');
-    return runAction(action, record.id, true, eventSample(record.trigger));
+    return manualRule(record, p.event, false);
   });
   add('automation.fire', (p) => {
-    const event = objectParams(p.record);
-    if (!isLiveEvent(event)) return fail('Invalid event record.');
-    const action = snapshot.actions.find((r) => event.actionIds.includes(r.id));
-    if (!action) return fail('Choose an action.');
-    const run = runAction(action, event.id, true, eventSample(event.trigger));
-    return { trigger: event.trigger, eventSource: 'sample', pinned: true, matched: 1, draftMatched: 1, status: run.status, summary: run.summary, durationMs: 1 };
+    const record = objectParams(p.record);
+    if (!isLiveEvent(record)) return fail('Invalid event record.');
+    return manualRule(record, p.event, true);
   });
   add('automation.script.analyze', () => fail('Visitor code is never analyzed or executed in this demo.'));
   let relaySession: LiveRelaySession | null = null;
@@ -323,6 +391,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   add('live.status', () => state.liveStatus);
   addAsync('live.connect', async (p) => {
     const uniqueId = bounded(p.uniqueId ?? 'demo_creator', 'uniqueId', 64);
+    lastActivity.clear();
     if (connectionExample.kind !== 'normal') {
       closeRelaySession();
       syntheticConnection = false;
@@ -391,7 +460,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     }
     return state.liveStatus;
   });
-  add('live.disconnect', () => { closeRelaySession(); syntheticConnection = false; state.liveStatus.connected = false; wire.emitTopic('live.disconnected', {}); return state.liveStatus; });
+  add('live.disconnect', () => { lastActivity.clear(); closeRelaySession(); syntheticConnection = false; state.liveStatus.connected = false; wire.emitTopic('live.disconnected', {}); return state.liveStatus; });
   // Explore panel pagination threads the worker's opaque server cursor through
   // the numeric offset contract: the offset's value is only a key the client
   // echoes back, never an arithmetic position.
@@ -803,7 +872,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       const user = state.leaderboard.find((user) => user.uniqueId === uniqueId);
       return user ? [{ rank: index + 1, score, uniqueId, nickname: user.nickname, userId: user.userId }] : [];
     }) });
-    const envelope: AutomationEvent = { id: event.msgId ?? '', type, timestamp: Number(viewer.lastSeen), data, user: { uniqueId: event.author, nickname: event.nickname ?? '', secUid: `demo-${event.author}`, userId: String(viewer.userId), avatarUrl: null, isSubscriber: event.isSubscriber ?? null, isModerator: event.isModerator ?? null }, points: { delta, total: event.points, level: event.level }, creator: creatorIdentity(), connectionId: state.liveStatus.connectionId };
+    const envelope: AutomationEvent = { id: event.msgId ?? '', type, platform: TIKTOK_PROVIDER_ID, timestamp: Number(viewer.lastSeen), data, user: { uniqueId: event.author, nickname: event.nickname ?? '', secUid: `demo-${event.author}`, userId: String(viewer.userId), avatarUrl: null, isSubscriber: event.isSubscriber ?? null, isModerator: event.isModerator ?? null }, points: { delta, total: event.points, level: event.level }, creator: creatorIdentity(), connectionId: state.liveStatus.connectionId };
     if (stopOverlay) {
       const detail = { topic: 'live.event', data: { event: envelope } };
       overlayTarget.dispatchEvent(new CustomEvent(overlayEvent, { detail }));
@@ -825,12 +894,16 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     return true;
   }
   function runRules(envelope: AutomationEvent) {
-    for (const trigger of snapshot.events) {
-      const now = DEMO_AT + ticks * demoTiming.tickMs;
-      if (!trigger.enabled || !automationTriggerMatches(trigger.trigger, envelope.type) || !matchesAllFilters(trigger.filters, envelope) || now - (cooldowns.get(trigger.id) ?? 0) < trigger.cooldownMs) continue;
-      cooldowns.set(trigger.id, now);
-      const ids = trigger.runMode === 'random' ? trigger.actionIds.slice(ticks % Math.max(1, trigger.actionIds.length), ticks % Math.max(1, trigger.actionIds.length) + 1) : trigger.actionIds;
-      for (const id of ids) { const action = snapshot.actions.find((a) => a.id === id && a.enabled); if (action) wire.emitTopic('automation.run.completed', { run: runAction(action, trigger.id, false, envelope) }); }
+    lastActivity.set(envelope.type, envelope);
+    for (const rule of snapshot.events) {
+      if (!rule.enabled) continue;
+      const match = matchDemoRule(rule, envelope);
+      if (!match) continue;
+      const viewer = rule.cooldownScope === 'user' ? envelope.user?.uniqueId : undefined;
+      const key = JSON.stringify([rule.id, viewer]);
+      if (envelope.timestamp - (cooldowns.get(key) ?? 0) < rule.cooldownMs) continue;
+      cooldowns.set(key, envelope.timestamp);
+      runRule(rule, match, 'live', false);
     }
   }
   return { ...wire, state, step, scriptedPlaybackAllowed: !options.liveRelay, get paused() { return paused; }, setPaused(value: boolean) { paused = value; }, tick() { return !paused && step(); }, simulateError(value: boolean) { logError = value; },
@@ -841,6 +914,6 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     overlayInstalled,
     stageSettings: () => savedAlerts ?? initialAlerts,
     stagePresent: () => Boolean(stageEntry),
-    dispose() { disposed = true; stopOverlay?.(); closeRelaySession(); paused = true; wire.transport.detach(); committed.clear(); versions.clear(); cooldowns.clear(); sessionLikes.clear(); state.calls = []; state.feedJournal = []; state.automationRuns = []; },
+    dispose() { disposed = true; stopOverlay?.(); closeRelaySession(); paused = true; wire.transport.detach(); committed.clear(); versions.clear(); cooldowns.clear(); lastActivity.clear(); sessionLikes.clear(); state.calls = []; state.feedJournal = []; state.automationRuns = []; },
   };
 }

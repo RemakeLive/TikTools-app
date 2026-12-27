@@ -1,6 +1,7 @@
 /** Automation action type ids. */
 export const ACTION_TYPE = {
   coreLog: 'core.log',
+  overlayShowAlert: 'overlay.show-alert',
   coreDelay: 'core.delay',
   corePoints: 'core.points',
   corePointsSubtract: 'core.points.subtract',

@@ -126,7 +126,8 @@ for (const locale of ['en', 'es'] as const) {
       const final = await readHostState(page);
       expect(final.calls.find((r) => r.method === RPC.automationCreate)?.meta?.['expectedRevision']).toBe('4');
       expect(final.automationVersions?.['action:same']).toBe('1');
-      expect(final.calls.some((r) => ['automation.fire', RPC.automationEnable, RPC.liveConnect, RPC.pointsAdjust].includes(r.method))).toBe(false);
+      const effects: readonly string[] = [RPC.automationFire, RPC.automationEnable, RPC.liveConnect, RPC.pointsAdjust];
+      expect(final.calls.some((r) => effects.includes(r.method))).toBe(false);
       await assertNoUnhandledCalls(page);
       capture.assertClean();
     });
