@@ -152,11 +152,14 @@ test('both platforms restore before building and save the same primary key only 
     assert.match(phases[0], /id: forge-store\s+$/u);
     assert.match(phases[1], /with:\s+phase: restore/u);
     assert.ok(phases[1].includes(build));
+    const skipExact = "if: steps.forge-store.outputs.cache-hit != 'true'";
+    assert.equal(phases[1].includes(skipExact), lane === 'desktop');
     assert.match(phases[2], /phase: save\s+cache-key: \$\{\{ steps\.forge-store\.outputs\.cache-key \}\}/u);
   }
   assert.ok(storeAction.includes('value: ${{ steps.restore.outputs.cache-primary-key }}'));
   assert.match(storeAction, /inputs.phase == 'restore' && steps.store.outputs.prefix != ''\s+uses: actions\/cache\/restore@/u);
-  assert.match(storeAction, /key: .*outputs.prefix.*hashFiles\('Cargo.lock'\).*github\.run_id.*github\.run_attempt/u);
+  assert.ok(storeAction.includes('value: ${{ steps.restore.outputs.cache-hit }}'));
+  assert.ok(storeAction.includes("key: ${{ steps.store.outputs.prefix }}${{ hashFiles('Cargo.lock') }}-${{ steps.store.outputs.snapshot }}"));
   assert.ok(storeAction.includes('restore-keys: ${{ steps.store.outputs.prefix }}'));
   assert.match(storeAction, /inputs.phase == 'save' && github.event_name == 'push' && github.ref == 'refs\/heads\/remake'/u);
   assert.ok(storeAction.includes('startsWith(inputs.cache-key, steps.store.outputs.prefix)'));
@@ -172,11 +175,12 @@ test('Forge cache keys preserve Linux paths and require a valid Windows image', 
   const directory = mkdtempSync(join(tmpdir(), 'forge-store-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const output = join(directory, 'output');
-  const settings = (os, image = '', version = '') => {
+  const settings = (os, image = '', version = '', day = '20261231', run = '42') => {
     writeFileSync(output, '');
-    const result = spawnSync('bash', ['-c', script], {
+    const clock = 'date() { [[ "$*" == "-u +day-%Y%m%d" ]] && echo "day-$DAY"; }';
+    const result = spawnSync('bash', ['-c', clock + '\n' + script], {
       env: {
-        ...process.env, GITHUB_OUTPUT: output, PHASE: 'restore', RUNNER_OS: os,
+        GITHUB_RUN_ID: run, GITHUB_RUN_ATTEMPT: '2', DAY: day, GITHUB_OUTPUT: output, PHASE: 'restore', RUNNER_OS: os,
         RUNNER_ARCH: 'X64', ImageOS: image, ImageVersion: version, RUSTUP_TOOLCHAIN: FORGE_TOOLCHAIN,
       },
       encoding: 'utf8',
@@ -184,8 +188,12 @@ test('Forge cache keys preserve Linux paths and require a valid Windows image', 
     assert.equal(result.status, 0, result.stderr);
     return readFileSync(output, 'utf8').trim();
   };
-  assert.equal(settings('Linux'), `home=${FORGE_OUTPUT_ROOT}/home\nprefix=${prefix}ubuntu24-X64-`);
-  assert.equal(settings('Windows', 'win25', '1.0'), `home=C:/fw-forge-home\nprefix=${prefix}msvc-X64-win25-1.0-`);
+  assert.equal(settings('Linux'), `snapshot=42-2\nhome=${FORGE_OUTPUT_ROOT}/home\nprefix=${prefix}ubuntu24-X64-`);
+  const windows = `home=C:/fw-forge-home\nprefix=${prefix}msvc-X64-win25-1.0-`;
+  const initial = settings('Windows', 'win25', '1.0');
+  assert.equal(initial, `snapshot=day-20261231\n${windows}`);
+  assert.equal(settings('Windows', 'win25', '1.0', '20261231', '43'), initial);
+  assert.equal(settings('Windows', 'win25', '1.0', '20270101'), `snapshot=day-20270101\n${windows}`);
   assert.equal(settings('Windows'), '');
   assert.equal(settings('Windows', 'win25', 'bad\nversion'), '');
 });

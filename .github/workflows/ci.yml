@@ -751,6 +751,7 @@ jobs:
           key: ${{ steps.windows-cargo-inputs.outputs.cache-primary-key }}
 
       - name: Finalize the Forge store
+        if: steps.forge-store.outputs.cache-hit != 'true'
         uses: ./.github/actions/forge-store
         with:
           phase: save
