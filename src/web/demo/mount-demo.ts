@@ -16,14 +16,13 @@ import StageWorkspace from './alerts/StageWorkspace.vue';
 import TemplateEditor from './alerts/TemplateEditor.vue';
 import { pluginPreviewKey, pluginWorkspaceKey, automationPreviewKey } from '@/entities/plugin/lib/plugin-preview.ts';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
-import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts';
+import { menuAccessoryKey } from '@/shared/ui/menu/accessory.ts';
 import { startupLoginKey } from '@/features/cloud-account/model/startup-login.ts';
 import { providerGuideKey } from '@/entities/connection/lib/provider-guide.ts';
 import DemoProviderGuide from './DemoProviderGuide.vue';
-import DemoLoginDialog from './DemoLoginDialog.vue';
 import { loginCopy } from './login-copy.ts';
 import DemoPluginPreview from './DemoPluginPreview.vue';
-import { createApp, h, defineComponent, reactive, ref, shallowRef, watch } from 'vue';
+import { createApp, h, defineComponent, reactive, ref, watch } from 'vue';
 import { alertEditorKey, type StyledAlert } from './alerts/settings.ts';
 import { overlayPreviewId } from './fixtures/catalog.ts';
 import type { Router } from 'vue-router';
@@ -63,8 +62,8 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   const preferenceKey = DEMO_STORAGE_PREFIX + 'startup-login';
   let choice: string | null = null;
   try { choice = preferences?.getItem(preferenceKey) ?? null; } catch { /* Storage may be blocked. */ }
-  const promptEnabled = ref(choice !== 'guest' && choice !== 'demo');
-  const login = shallowRef<ReturnType<typeof useAccountStore>>();
+  const promptEnabled = ref(!['hidden', 'guest', 'demo'].includes(choice ?? ''));
+  const login = ref(false);
   const query = new URLSearchParams(location.search);
   const entry = !!preferences && !options.tour && !query.has(demoParam.scenario) && !query.has(demoParam.route)
     && (!location.hash || location.hash === '#' + demoRoute.connections);
@@ -124,7 +123,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     alertTimer = setTimeout(() => { overlayPreview.alert = null; }, alert.durationMs);
   }
   const host = createDemoHost(welcome ? 'connection' : options.scenario, options.locale, {
-    startSignedOut: choice === 'guest' || (entry && promptEnabled.value),
+    startSignedOut: !!preferences,
     liveRelay: options.live, onOverlayAlert: showOverlayAlert, onPlaybackAlert, onSignal: projects.signal,
   });
   if (welcome) host.state.recentCreators = [];
@@ -177,7 +176,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     overlayPreview.installed = true;
     void workspaceRouter?.push({ name: pluginPageRouteName, params: { pluginId: overlayPreviewId, pageId } });
   }
-  const toolbarApp = createApp({ setup: () => () => [h(DemoToolbar, {
+  const controls = () => h(DemoToolbar, {
     onConfigureAlerts: openEditor,
     onReplay: replay,
     onEnableSound: () => {
@@ -200,28 +199,33 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     onGuide: (id: string, trigger?: HTMLElement) => tourActions.start?.(id, trigger),
     onCancelGuide: () => tourActions.stop?.(),
     onConnectionCase: changeConnectionCase,
-  }), login.value ? h(DemoLoginDialog, {
-    account: login.value, locale: options.locale,
-    onFinish(skip: boolean) {
+    welcome: login.value,
+    onDismissWelcome(skip: boolean) {
       promptEnabled.value = !skip;
-      login.value = undefined;
+      login.value = false;
     },
-  }) : null] });
-  toolbarApp.use(i18n);
-  toolbarApp.use(installRemakeLocale);
-  toolbarApp.config.idPrefix = 'demo-tools';
-  toolbarApp.mount(toolbar);
+  });
+  const integrated = document.documentElement.dataset.demoStandalone === 'true';
+  const toolbarApp = integrated ? undefined : createApp({ render: controls });
+  if (toolbarApp) {
+    toolbarApp.use(i18n);
+    toolbarApp.use(installRemakeLocale);
+    toolbarApp.config.idPrefix = 'demo-tools';
+    toolbarApp.mount(toolbar);
+  } else toolbar.remove();
   let workspaceRouter: Router | undefined;
   const app = await mountWorkspace({ client, locale: options.locale, configure(app) {
+    if (integrated) app.provide(menuAccessoryKey, defineComponent({
+      render: () => h('div', { id: 'demo-controls' }, [controls()]),
+    }));
     app.provide(pluginPreviewKey, DemoPluginPreview);
     app.provide(providerGuideKey, DemoProviderGuide);
     if (preferences) {
       app.provide(startupLoginKey, { enabled: promptEnabled, label: loginCopy[options.locale].setting });
-      const account = app.runWithContext(() => useAccountStore());
       const stop = watch(promptEnabled, enabled => {
         try {
           if (enabled) preferences.removeItem(preferenceKey);
-          else preferences.setItem(preferenceKey, account.status?.state === 'signed-in' ? 'demo' : 'guest');
+          else preferences.setItem(preferenceKey, 'hidden');
         } catch { /* Keep the current session usable without durable storage. */ }
       }, { flush: 'sync' });
       app.onUnmount(stop);
@@ -258,7 +262,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
       const stop = watch(() => navigation.activeTab, (tab) => { if (tab !== target) navigation.open(target); }, { flush: 'sync' });
       app.onUnmount(stop);
     }
-  } }).catch((error: unknown) => { playback.dispose(); toolbarApp.unmount(); client.detach(); host.dispose(); configureAppClock(undefined); throw error; });
+  } }).catch((error: unknown) => { playback.dispose(); toolbarApp?.unmount(); client.detach(); host.dispose(); configureAppClock(undefined); throw error; });
   if (workspaceRouter) {
     const refreshRecommendation = () => {
       const router = workspaceRouter;
@@ -456,7 +460,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   };
   tourActions.stop = () => { tour?.stop('dismissed'); tour = undefined; toolbarState.guideState = 'idle'; };
 
-  if (entry && promptEnabled.value) login.value = app.runWithContext(() => useAccountStore());
+  if (entry && promptEnabled.value) login.value = true;
   toolbarState.ready = true;
   if (options.embed === 'feed') for (let index = 0; index < options.initialEvents; index += 1) await playback.step();
   // A direct inspector lesson needs a selectable event before the tour pauses playback.
@@ -545,7 +549,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   publishMetrics();
   const metricsTimer = setInterval(publishMetrics, demoTiming.metricsMs);
   let disposed = false;
-  function cleanup() { if (disposed) return; disposed = true; appearance.dispose(); guide?.dispose(); projection.close(); audio.dispose(); stopInstallListener(); projects.reset(); clearTimeout(playbackTimer); clearTimeout(alertTimer); showcase?.dispose(); tour?.stop('disposed'); stopTour(); playback.dispose(); clearInterval(timer); clearInterval(metricsTimer); toolbarApp.unmount(); client.detach(); host.dispose(); configureAppClock(undefined); window.removeEventListener('message', onFrameCommand); window.removeEventListener('pagehide', onPageHide); window.removeEventListener('pageshow', restore); }
+  function cleanup() { if (disposed) return; disposed = true; appearance.dispose(); guide?.dispose(); projection.close(); audio.dispose(); stopInstallListener(); projects.reset(); clearTimeout(playbackTimer); clearTimeout(alertTimer); showcase?.dispose(); tour?.stop('disposed'); stopTour(); playback.dispose(); clearInterval(timer); clearInterval(metricsTimer); toolbarApp?.unmount(); client.detach(); host.dispose(); configureAppClock(undefined); window.removeEventListener('message', onFrameCommand); window.removeEventListener('pagehide', onPageHide); window.removeEventListener('pageshow', restore); }
   function dispose() { if (disposed) return; cleanup(); app.unmount(); }
   function resetDemo() {
     // Stop pending preference writes before clearing this instance's storage.

@@ -13,6 +13,9 @@ import { tutorialCard } from '@/features/guided-help/model/tutorial-catalog.ts';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
+import { demoParam } from './contract.ts';
+import { loginCopy } from './login-copy.ts';
+import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BaseMenu from '@/shared/ui/menu/BaseMenu.vue';
@@ -38,6 +41,7 @@ const relayAvailable = Boolean(import.meta.env.VITE_TIKTOOLS_DEMO_RELAY);
 const props = defineProps<{
   locale: DemoLocale;
   overlayPreview?: { installed: boolean; blocked?: boolean; received?: StyledAlert | null; reveal?: number; alert: DemoOverlayAlert | null; playback?: StyledAlert | null };
+  welcome?: boolean;
   paused: boolean;
   busy: boolean;
   events: number;
@@ -63,6 +67,7 @@ const props = defineProps<{
   liveMode?: boolean;
 }>();
 const emit = defineEmits<{
+  dismissWelcome: [skip: boolean];
   locale: [value: DemoLocale];
   play: [];
   step: [];
@@ -94,7 +99,17 @@ const playbackDisabled = computed(() => !props.ready || props.busy || props.stat
 const compact = useMediaQuery('(max-width: 600px)');
 const standalone = document.documentElement.dataset.demoStandalone === 'true';
 const canOpenApp = standalone && window === window.top;
+const welcomeCopy = computed(() => loginCopy[props.locale]);
+const skipWelcome = ref(false);
 const accessOpen = ref(false);
+function dismissWelcome(signIn = false) {
+  emit('dismissWelcome', skipWelcome.value);
+  if (signIn) {
+    loginTheme.value = currentAppTheme();
+    accessButton.value = document.querySelector('.demo-toolbar__open-app');
+    accessOpen.value = true;
+  }
+}
 const accessFrame = ref<HTMLIFrameElement>();
 const loginHeight = ref(440);
 const accessButton = shallowRef<HTMLElement | null>(null);
@@ -128,7 +143,7 @@ watch(accessOpen, open => {
 onBeforeUnmount(() => window.removeEventListener('message', onLoginMessage));
 
 const compactStandalone = computed(() => compact.value && standalone);
-const controlsOpen = ref(!compact.value);
+const controlsOpen = ref(!compact.value && (!standalone || new URLSearchParams(location.search).has(demoParam.scenario)));
 watch(compact, (small) => {
   const focused = document.activeElement;
   const ownedFocus = Boolean(focused?.closest('.demo-dock, .demo-dock__trigger'));
@@ -197,6 +212,7 @@ function demoPreviewUrl(id: string): string {
     >
       <div class="demo-toolbar__identity">
         <a
+          v-if="!standalone"
           class="demo-toolbar__brand"
           :href="docsUrl"
         >TikTools<span
@@ -259,6 +275,17 @@ function demoPreviewUrl(id: string): string {
       >{{ t.openApp }}</BaseButton>
     </div>
 
+    <BaseDialog v-if="welcome && canOpenApp" :open="true" :title="welcomeCopy.title" :width="420"
+      @update:open="open => { if (!open) dismissWelcome() }">
+      <div class="demo-welcome">
+        <p>{{ welcomeCopy.detail }}</p>
+        <BaseButton block variant="primary" @click="dismissWelcome()">
+          <template #icon><IconPlay /></template>{{ welcomeCopy.tryDemo }}
+        </BaseButton>
+        <BaseButton block @click="dismissWelcome(true)">{{ welcomeCopy.signIn }}</BaseButton>
+        <BaseCheckbox v-model="skipWelcome">{{ welcomeCopy.skip }}</BaseCheckbox>
+      </div>
+    </BaseDialog>
     <BaseDialog v-if="accessOpen" v-model:open="accessOpen" :title="t.webTitle" :width="432">
       <iframe
         ref="accessFrame"
@@ -271,9 +298,9 @@ function demoPreviewUrl(id: string): string {
     </BaseDialog>
 
     <BaseButton
-      v-if="!controlsOpen || compactStandalone"
+      v-if="standalone || !controlsOpen"
       class="demo-dock__trigger"
-      :variant="compactStandalone ? 'ghost' : 'primary'"
+      :variant="standalone ? 'ghost' : 'primary'"
       :data-testid="demoTestId.openControls"
       data-demo-alert-return
       :aria-label="t.openControls"
@@ -282,7 +309,7 @@ function demoPreviewUrl(id: string): string {
     >
       <template #icon>
         <IconGear />
-      </template><span v-if="!compactStandalone">{{ t.controls }}</span>
+      </template><span v-if="!standalone">{{ t.controls }}</span>
     </BaseButton>
 
     <!-- Standalone teleports need a stable destination across viewport changes. -->

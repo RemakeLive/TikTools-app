@@ -111,3 +111,24 @@ test('a workspace outage keeps the login in the demo and a retry opens the app',
   await expect(page).toHaveURL(/\/TikTools-app\/app\/\?locale=es$/);
   await expect(page.locator('[data-live-empty]')).toBeVisible();
 });
+
+test('registration from the welcome starts a real session without copying demo state', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 700 });
+  await page.goto('/TikTools-app/demo/?locale=es');
+  await page.getByRole('button', { name: 'Iniciar sesión o crear cuenta' }).click();
+  const auth = page.frameLocator('iframe.demo-app-access');
+  await auth.getByRole('button', { name: 'Crear cuenta' }).click();
+  await auth.locator('input[type=email]').fill('new-visitor@example.test');
+  const secret = auth.locator('input[type=password]');
+  await expect(secret).toHaveAttribute('autocomplete', 'new-password');
+  await secret.fill('short');
+  await auth.locator('button[type=submit]').click();
+  await expect(auth.getByRole('status')).toContainText('12');
+  await secret.fill('web-test-password');
+  await auth.locator('button[type=submit]').click();
+  await expect(page).toHaveURL(/\/TikTools-app\/app\/\?locale=es$/);
+  await expect(page.locator('[data-live-empty]')).toBeVisible();
+  await expect(page.locator('#demo-controls')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(page.getByRole('button', { name: 'Crear cuenta' })).toBeVisible();
+});

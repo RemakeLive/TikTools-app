@@ -36,3 +36,13 @@ test('resizing from desktop keeps the phone controls interactive', async ({ page
   await expect(more).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('the integrated menu fits the longer French labels on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('/TikTools-app/demo/?scenario=connection&locale=fr');
+  const header = page.locator('.app-menu-bar');
+  await expect(header.getByTestId(demoTestId.openControls)).toBeInViewport({ ratio: 1 });
+  await expect(header.locator('.demo-toolbar__open-app')).toBeInViewport({ ratio: 1 });
+  await page.evaluate(() => document.fonts.ready);
+  expect(await header.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+});

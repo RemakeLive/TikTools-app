@@ -81,8 +81,8 @@ export class WebBackendClient {
     return readJson(response);
   }
 
-  async login(email: string, password: string): Promise<WebSession> {
-    const payload = await this.#request('/v1/session', {
+  async login(email: string, password: string, mode: 'login' | 'register' = 'login'): Promise<WebSession> {
+    const payload = await this.#request(mode === 'register' ? '/v1/register' : '/v1/session', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     }, 200);

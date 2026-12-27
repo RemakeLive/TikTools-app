@@ -67,3 +67,24 @@ for (const { failure, message } of [
     expect(await page.locator('#app').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   });
 }
+
+for (const { failure, message } of [
+  { failure: 404, message: 'Registration is disabled' },
+  { failure: 503, message: 'Registration could not be confirmed' },
+] as const) {
+  test(`registration explains ${failure} without opening a workspace`, async ({ page }) => {
+    await page.route('**/v1/register', route => route.fulfill({ status: failure, json: {} }));
+    await page.goto(entry);
+    await page.getByRole('button', { name: 'Create account' }).click();
+    await page.getByLabel('Email').fill('visitor@example.test');
+    await page.locator('#login-password').fill('web-test-password');
+    await page.locator('button[type=submit]').click();
+    await expect(page.getByRole('status', { name: 'TikTools web' })).toContainText(message);
+    await expect(page.locator('[data-live-empty]')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Download the desktop app' })).toBeVisible();
+    if (failure === 503) {
+      await expect(page.locator('button[type=submit]')).toHaveText('Sign in');
+      await expect(page.locator('#login-password')).toHaveValue('');
+    }
+  });
+}

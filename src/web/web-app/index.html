@@ -127,7 +127,10 @@
         height: 44px;
         margin-right: calc(-1 * var(--control-padding-x));
       }
-      .web-login .base-button { margin-top: var(--space-2); }
+      .web-login__form .web-login__switch { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: var(--space-2); }
+      .web-login__switch .base-button { padding-inline: var(--space-3); min-height: var(--control-height-touch); color: var(--color-text-accent); }
+      .web-login__form { padding-bottom: var(--space-4); }
+      .web-login__form .web-field p { font-size: var(--font-size-sm); }
       .web-login .web-status:not(:empty) {
         display: flex;
         align-items: flex-start;

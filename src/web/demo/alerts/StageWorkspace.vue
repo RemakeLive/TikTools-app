@@ -6,6 +6,10 @@ import IconGift from '@/shared/ui/icon/icons/IconGift.vue';
 import IconHeart from '@/shared/ui/icon/icons/IconHeart.vue';
 import IconChat from '@/shared/ui/icon/icons/IconChat.vue';
 import IconTrophy from '@/shared/ui/icon/icons/IconTrophy.vue';
+import IconResize from '@/shared/ui/icon/icons/IconResize.vue';
+import IconCheck from '@/shared/ui/icon/icons/IconCheck.vue';
+import IconCopy from '@/shared/ui/icon/icons/IconCopy.vue';
+import IconLink from '@/shared/ui/icon/icons/IconLink.vue';
 import IconPlay from '@/shared/ui/icon/icons/IconPlay.vue';
 import type { DemoLocale } from '../scenarios.ts';
 import { alertCopy } from './copy.ts';
@@ -59,6 +63,10 @@ const source = computed(() => {
   const item = current.value?.item;
   return item?.document?.components[item.component]?.source ?? '';
 });
+const expanded = ref(false);
+const expandLabel = computed(() => ({
+  en: 'Expand editor', es: 'Ampliar editor', pt: 'Ampliar editor', fr: 'Agrandir l’éditeur', ja: 'エディターを拡大', zh: '展开编辑器',
+})[props.locale]);
 const fallback = ref('');
 const copied = ref('');
 const field = useTemplateRef<HTMLTextAreaElement>('field');
@@ -119,12 +127,15 @@ async function copyText(value: string, type: string) {
 }
 </script>
 <template>
-  <section class="stage-workspace">
+  <section class="stage-workspace" :class="{ 'stage-expanded': expanded }" @keydown.esc="expanded = false">
     <nav :aria-label="t.projects">
-      <BaseButton size="sm" :pressed="!current" @click="projects.state.selected = -1">{{ t.projects }}</BaseButton>
-      <BaseButton v-for="(entry, index) in projects.list" :key="entry.item.id" size="sm" :pressed="entry === current"
-        @click="projects.state.selected = index">
+      <button type="button" class="stage-tab" :aria-pressed="!current" @click="projects.state.selected = -1">{{ t.projects }}</button>
+      <button v-for="(entry, index) in projects.list" :key="entry.item.id" type="button" class="stage-tab"
+        :aria-pressed="entry === current" @click="projects.state.selected = index">
         <i v-if="entry.item.listening" />{{ entry.item.document?.name || entry.item.label }} · {{ entry.item.id }}
+      </button>
+      <BaseButton class="stage-expand" variant="ghost" :pressed="expanded" :aria-label="expandLabel" :title="expandLabel" @click="expanded = !expanded">
+        <template #icon><IconResize /></template>
       </BaseButton>
     </nav>
     <div v-if="!current" class="stage-picker">
@@ -166,9 +177,12 @@ async function copyText(value: string, type: string) {
         <BaseButton size="sm" :pressed="current.item.listening" :disabled="!current.item.ready" @click="listen">
           <i v-if="current.item.listening" />{{ t.listen }}
         </BaseButton>
-        <BaseButton size="sm" :disabled="!source" @click="copyText(source, 'source')">{{ copied === 'source' ? t.copied : t.component }}</BaseButton>
-        <BaseButton v-if="standalone" size="sm" :disabled="!current.item.ready" @click="copyText(current.url(), 'url')">
-          {{ copied === 'url' ? t.copied : t.url }}
+        <BaseButton class="stage-copy" :disabled="!source" :aria-label="copied === 'source' ? t.copied : t.component"
+          :title="t.component" @click="copyText(source, 'source')">
+          <template #icon><IconCheck v-if="copied === 'source'" /><IconCopy v-else /></template><span class="stage-copy-label">{{ copied === 'source' ? t.copied : t.component }}</span>
+        </BaseButton>
+        <BaseButton v-if="standalone" class="stage-url" :aria-label="copied === 'url' ? t.copied : t.url" :title="t.url" :disabled="!current.item.ready" @click="copyText(current.url(), 'url')">
+          <template #icon><IconCheck v-if="copied === 'url'" /><IconLink v-else /></template><span class="stage-copy-label">{{ copied === 'url' ? t.copied : t.url }}</span>
         </BaseButton>
         <small v-if="!current.item.ready" role="status">{{ current.item.error || guideCopy[locale].running }}</small>
       </div>
