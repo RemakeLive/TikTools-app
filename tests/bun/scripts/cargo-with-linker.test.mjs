@@ -47,35 +47,36 @@ test('quiet mode suppresses repeated toolchain notices but keeps the default', (
   }
 });
 
-test('uses lld-link for unconfigured Windows MSVC targets when available', () => {
+test('uses mold-link for unconfigured Windows x86-64 MSVC targets when available', () => {
   const resolved = resolveCargoEnvironment({
     environment: { PATH: 'test' },
     platform: 'win32',
     hasCommand: () => true,
   });
 
-  assert.equal(resolved.environment[X64_LINKER], 'lld-link');
-  assert.equal(resolved.environment[ARM64_LINKER], 'lld-link');
+  assert.equal(resolved.environment[X64_LINKER], 'mold-link');
+  assert.equal(Object.hasOwn(resolved.environment, ARM64_LINKER), false);
   assert.equal(resolved.environment.RUSTC_WRAPPER, 'kache');
-  assert.equal(resolved.linker, 'lld-link');
+  assert.equal(resolved.linker, 'mold-link');
   assert.equal(resolved.kache, 'enabled');
 });
 
-test('leaves Windows MSVC targets unset when lld-link is unavailable', () => {
+test('requires mold-link for Windows x86-64 when it is unavailable', () => {
   const resolved = resolveCargoEnvironment({
     environment: { PATH: 'test' },
     platform: 'win32',
     hasCommand: () => false,
   });
 
-  assert.equal(Object.hasOwn(resolved.environment, X64_LINKER), false);
+  assert.equal(resolved.environment[X64_LINKER], 'mold-link');
   assert.equal(Object.hasOwn(resolved.environment, ARM64_LINKER), false);
   assert.equal(Object.hasOwn(resolved.environment, 'RUSTC_WRAPPER'), false);
-  assert.equal(resolved.linker, 'default');
+  assert.equal(resolved.linker, 'mold-link');
+  assert.equal(resolved.linkerMissing, true);
   assert.equal(resolved.kache, 'unavailable');
 });
 
-test('preserves user linker overrides ahead of detected lld-link', () => {
+test('preserves user linker overrides ahead of detected mold-link', () => {
   const resolved = resolveCargoEnvironment({
     environment: { [X64_LINKER]: 'custom-linker' },
     platform: 'win32',
@@ -83,8 +84,9 @@ test('preserves user linker overrides ahead of detected lld-link', () => {
   });
 
   assert.equal(resolved.environment[X64_LINKER], 'custom-linker');
-  assert.equal(resolved.environment[ARM64_LINKER], 'lld-link');
+  assert.equal(Object.hasOwn(resolved.environment, ARM64_LINKER), false);
   assert.equal(resolved.environment.RUSTC_WRAPPER, 'kache');
+  assert.equal(resolved.linker, 'default');
 });
 
 test('does not run linker detection when users configured both Windows targets', () => {
@@ -93,7 +95,7 @@ test('does not run linker detection when users configured both Windows targets',
     environment: { [X64_LINKER]: 'x64-linker', [ARM64_LINKER]: 'arm64-linker' },
     platform: 'win32',
     hasCommand: (command) => {
-      if (command === 'lld-link.exe') {
+      if (command === 'mold-link.exe') {
         linkerDetectionAttempted = true;
       }
       return true;
@@ -250,17 +252,17 @@ test('preserves an existing rustc wrapper ahead of kache', () => {
   assert.equal(resolved.kache, 'preserved');
 });
 
-test('combines kache with lld-link on Windows', () => {
+test('combines kache with mold-link on Windows', () => {
   const resolved = resolveCargoEnvironment({
     environment: { PATH: 'test', TIKTOOLS_KACHE: '1' },
     platform: 'win32',
     hasCommand: () => true,
   });
 
-  assert.equal(resolved.environment[X64_LINKER], 'lld-link');
-  assert.equal(resolved.environment[ARM64_LINKER], 'lld-link');
+  assert.equal(resolved.environment[X64_LINKER], 'mold-link');
+  assert.equal(Object.hasOwn(resolved.environment, ARM64_LINKER), false);
   assert.equal(resolved.environment.RUSTC_WRAPPER, 'kache');
-  assert.equal(resolved.linker, 'lld-link');
+  assert.equal(resolved.linker, 'mold-link');
   assert.equal(resolved.kache, 'enabled');
 });
 
@@ -511,15 +513,15 @@ test('detects optional tools using the prepared MSVC environment passed to Cargo
     platform: 'win32',
     hasCommand: (command, platform, childEnvironment) => {
       assert.equal(platform, 'win32');
-      assert.deepEqual(childEnvironment, { ...environment, ...(command === 'lld-link.exe' ? { RUSTC_WRAPPER: 'kache' } : {}) });
+      assert.deepEqual(childEnvironment, { ...environment, ...(command === 'mold-link.exe' ? { RUSTC_WRAPPER: 'kache' } : {}) });
       calls.push(command);
       return true;
     },
   });
 
-  assert.deepEqual(calls, ['kache', 'lld-link.exe']);
+  assert.deepEqual(calls, ['kache', 'mold-link.exe']);
   assert.equal(resolved.environment.OPENSSL_SRC_PERL, environment.OPENSSL_SRC_PERL);
-  assert.equal(resolved.linker, 'lld-link');
+  assert.equal(resolved.linker, 'mold-link');
 });
 
 test('discovers native Windows Perl with the real process probe and no Perl on PATH', {

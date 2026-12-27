@@ -192,11 +192,13 @@ test('Forge cache keys preserve Linux paths and require a valid Windows image', 
   assert.equal(settings('Linux'), `snapshot=day-20261231\nhome=${FORGE_OUTPUT_ROOT}/home\nprefix=${prefix}ubuntu24-X64-`);
   assert.equal(settings('Linux', '', '', '20261231', '43'), `snapshot=day-20261231\nhome=${FORGE_OUTPUT_ROOT}/home\nprefix=${prefix}ubuntu24-X64-`);
   assert.equal(settings('Linux', '', '', '20270101'), `snapshot=day-20270101\nhome=${FORGE_OUTPUT_ROOT}/home\nprefix=${prefix}ubuntu24-X64-`);
-  const windows = `home=C:/fw-forge-home\nprefix=${prefix}msvc-X64-win25-1.0-`;
+  const windows = `home=C:/fw-forge-home\nprefix=${prefix}msvc-X64-win25-1.0-mold3.1.0-`;
   const initial = settings('Windows', 'win25', '1.0');
   assert.equal(initial, `snapshot=day-20261231\n${windows}`);
   assert.equal(settings('Windows', 'win25', '1.0', '20261231', '43'), initial);
   assert.equal(settings('Windows', 'win25', '1.0', '20270101'), `snapshot=day-20270101\n${windows}`);
+  assert.match(storeAction, /platform="msvc-\$RUNNER_ARCH-\$ImageOS-\$ImageVersion-mold3\.1\.0"/u);
+  assert.doesNotMatch(storeAction, /platform="msvc-\$RUNNER_ARCH-\$ImageOS-\$ImageVersion"$/mu);
   assert.equal(settings('Windows'), '');
   assert.equal(settings('Windows', 'win25', 'bad\nversion'), '');
 });
@@ -271,10 +273,40 @@ test('desktop jobs use strict Forge while the MSRV stays native', () => {
   assert.doesNotMatch(desktop, /WebKitGTK|--forge/u);
   assert.match(runnerLabel(desktop), windowsRunner);
   assert.match(desktop, /forge-windows-pilot\.ps1 -Mode Desktop/u);
+  assert.match(desktop, /Install mold Windows linker[\s\S]*install-windows-mold\.ps1/u);
+  assert.doesNotMatch(desktop, /choco install llvm|lld-link/u);
   const windows = readFileSync('scripts/ci/forge-windows-pilot.ps1', 'utf8');
   assert.match(windows, /Run-Native \$forge \(@\('build'\) \+ \$strict/u);
   assert.match(windows, /check-windows-pe\.ts.*CARGO_TARGET_DIR\/release\/tiktools-desktop\.exe/u);
+  assert.match(windows, /CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER = 'mold-link'/u);
   assert.doesNotMatch(job(ci, 'msrv'), /--forge|uses: \.\/\.github\/actions\/forge/u);
+  const mold = readFileSync('scripts/ci/install-windows-mold.ps1', 'utf8');
+  assert.match(mold, /\$Version = '3\.1\.0'/u);
+  assert.match(mold, /mold-\$Version-x86_64-windows\.zip/u);
+  assert.match(mold, /7809959a179e9d8f466e840656c92db50d6b7ad31fc02db66bb747d058c8ca82/u);
+  assert.match(mold, /mold-link\.exe/u);
+  assert.match(mold, /mold-lib\.exe/u);
+  assert.match(mold, /rui314\/mold\/releases\/download\/v\$Version/u);
+});
+
+test('Windows recovery installs mold from the workflow revision for historical tags', () => {
+  const recovery = job(workflow('release-recover'), 'build');
+  const checkout = recovery.split('      - name: Check out mold installer at the workflow revision\n')[1]
+    ?.split('\n      - name:')[0];
+  assert.ok(checkout, 'recovery must check out the current mold installer');
+  assert.match(checkout, /ref: \$\{\{ github\.sha \}\}/u);
+  assert.match(checkout, /path: recovery-mold-tools/u);
+  assert.match(checkout, /sparse-checkout: scripts\/ci\/install-windows-mold\.ps1/u);
+  const install = recovery.split('      - name: Install mold Windows linker\n')[1]
+    ?.split('\n      - name:')[0];
+  assert.ok(install, 'recovery must install mold');
+  assert.match(install, /Move-Item recovery-mold-tools \$tooling/u);
+  assert.match(install, /Join-Path \$tooling 'scripts\/ci\/install-windows-mold\.ps1'/u);
+  assert.doesNotMatch(install, /\.\/scripts\/ci\/install-windows-mold\.ps1/u);
+  assert.ok(recovery.indexOf('Check out mold installer') < recovery.indexOf('Install mold Windows linker'));
+  assert.ok(recovery.indexOf('Install mold Windows linker') < recovery.indexOf('Build release desktop binary'));
+  const cargo = readFileSync('.cargo/config.toml', 'utf8');
+  assert.match(cargo, /\[target\.x86_64-pc-windows-msvc\]\s+linker = "mold-link"/u);
 });
 
 test('Windows pilots can run exact parity and matched workspace controls', () => {
@@ -295,10 +327,18 @@ test('required Windows Forge builds share a host-image-specific store', () => {
     return [name, body.join('\n')];
   }));
   assert.match(desktop.split('\n    steps:')[0], /TIKTOOLS_FORGE_STORE: '1'/u);
-  assert.match(steps['Restore Windows Cargo dependency inputs'], /C:\/c\/registry\s+C:\/c\/git/u);
-  assert.doesNotMatch(steps['Restore Windows Cargo dependency inputs'], /^\s+target\s*$/mu);
+  const restoreInputs = steps['Restore Windows Cargo dependency inputs'];
+  assert.match(restoreInputs, /C:\/c\/registry\/index\s+C:\/c\/registry\/cache\s+C:\/c\/git\/db/u);
+  assert.doesNotMatch(restoreInputs, /C:\/c\/registry\/src|C:\/c\/git\/checkouts/u);
+  assert.doesNotMatch(restoreInputs, /^\s+target\s*$/mu);
+  assert.match(restoreInputs, /cargo-inputs-windows-v2-\$\{\{ runner\.arch \}\}-\$\{\{ hashFiles\('Cargo\.lock'\) \}\}/u);
+  assert.doesNotMatch(restoreInputs, /cargo-inputs-windows-v1-/u);
+  const saveInputs = steps['Save Windows Cargo dependency inputs'];
   const trusted = "github.event_name == 'push' && github.ref == 'refs/heads/remake'";
-  assert.ok(steps['Save Windows Cargo dependency inputs'].includes(trusted));
+  assert.ok(saveInputs.includes(trusted));
+  assert.ok(saveInputs.includes("steps.windows-cargo-inputs.outputs.cache-hit != 'true'"));
+  assert.match(saveInputs, /C:\/c\/registry\/index\s+C:\/c\/registry\/cache\s+C:\/c\/git\/db/u);
+  assert.doesNotMatch(saveInputs, /C:\/c\/registry\/src|C:\/c\/git\/checkouts/u);
   const windows = readFileSync('scripts/ci/forge-windows-pilot.ps1', 'utf8');
   assert.match(windows, /\$useStore = \$env:TIKTOOLS_FORGE_STORE -eq '1' -and \$Mode -in @\('Desktop', 'WebView'\)/u);
   assert.match(windows, /\$env:FORGE_HOME = if \(\$useStore\) \{ 'C:\\fw-forge-home' \}/u);
@@ -334,13 +374,15 @@ test('Ubuntu 22.04 is confined to release packaging with an isolated AppImage sm
 test('Windows release packaging uses verified Forge output instead of restored stock artifacts', () => {
   const release = job(workflow('release'), 'build');
   assert.match(release, /Build Windows release desktop binary with verified Forge/u);
+  assert.match(release, /Install mold Windows linker[\s\S]*install-windows-mold\.ps1/u);
   assert.match(release, /RUSTUP_TOOLCHAIN: 1\.100\.1-x86_64-pc-windows-msvc\s+run: \.\/scripts\/ci\/forge-windows-pilot\.ps1 -Mode Release/u);
   assert.match(release, /Build Linux release desktop binary\s+if: runner\.os != 'Windows'\s+run: node scripts\/build\/cargo-with-linker\.mjs build -p tiktools-desktop --release --locked/u);
   const windowsCache = release.split('      - name: Cache Cargo dependency inputs (Windows)\n')[1]
     ?.split('\n      - name:')[0];
   assert.ok(windowsCache, 'Windows dependency-input cache must exist');
-  assert.match(windowsCache, /C:\/c\/registry/u);
-  assert.match(windowsCache, /C:\/c\/git/u);
+  assert.match(windowsCache, /C:\/c\/registry\/index\s+C:\/c\/registry\/cache\s+C:\/c\/git\/db/u);
+  assert.match(windowsCache, /cargo-release-v3-/u);
+  assert.doesNotMatch(windowsCache, /C:\/c\/registry\/src|C:\/c\/git\/checkouts/u);
   assert.doesNotMatch(windowsCache, /^\s+target\s*$/mu);
 
   const script = readFileSync('scripts/ci/forge-windows-pilot.ps1', 'utf8');

@@ -31,13 +31,15 @@ runs:
             platform="ubuntu24-$RUNNER_ARCH"
             ;;
           Windows)
-            # Native MSVC units are specific to the hosted image.
+            # Native MSVC units are specific to the hosted image and linker.
             if [[ ! ${ImageOS:-} =~ ^[a-zA-Z0-9._-]+$ || ! ${ImageVersion:-} =~ ^[a-zA-Z0-9._-]+$ ]]; then
               echo "Missing Windows image identity, skipping Forge cache."
               exit 0
             fi
             store_home=C:/fw-forge-home
-            platform="msvc-$RUNNER_ARCH-$ImageOS-$ImageVersion"
+            # mold 3.1.0 owns Windows x86-64 linking; keep its stores separate
+            # from older lld-link / link.exe snapshots.
+            platform="msvc-$RUNNER_ARCH-$ImageOS-$ImageVersion-mold3.1.0"
             ;;
           *) exit 2 ;;
         esac

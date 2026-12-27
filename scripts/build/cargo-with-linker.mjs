@@ -4,10 +4,15 @@ import { existsSync } from 'node:fs';
 import { join, resolve, win32 } from 'node:path';
 import { runForge } from '../lib/forge-compiler.mjs';
 
+const WINDOWS_X64_LINKER = 'CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER';
+const WINDOWS_ARM64_LINKER = 'CARGO_TARGET_AARCH64_PC_WINDOWS_MSVC_LINKER';
 const WINDOWS_LINKER_ENVIRONMENTS = [
-  'CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER',
-  'CARGO_TARGET_AARCH64_PC_WINDOWS_MSVC_LINKER',
+  WINDOWS_X64_LINKER,
+  WINDOWS_ARM64_LINKER,
 ];
+// mold 3.x ships Windows x86-64 PE/COFF support as mold-link.exe (not ARM64).
+const WINDOWS_MOLD_LINKER_COMMAND = 'mold-link.exe';
+const WINDOWS_MOLD_LINKER = 'mold-link';
 const KACHE_ENVIRONMENT = 'TIKTOOLS_KACHE';
 const QUIET_ENVIRONMENT = 'TIKTOOLS_CARGO_WRAPPER_QUIET';
 const RUSTC_WRAPPER_ENVIRONMENT = 'RUSTC_WRAPPER';
@@ -72,21 +77,35 @@ export function resolveCargoEnvironment({
     return { environment: cargoEnvironment, linker: 'unchanged', configuredTargets: [], kache };
   }
 
-  const unconfiguredTargets = WINDOWS_LINKER_ENVIRONMENTS.filter(
-    (name) => !Object.prototype.hasOwnProperty.call(environment, name),
-  );
   const configuredTargets = WINDOWS_LINKER_ENVIRONMENTS.filter(
-    (name) => !unconfiguredTargets.includes(name),
+    (name) => Object.prototype.hasOwnProperty.call(environment, name),
   );
+  const x64Configured = configuredTargets.includes(WINDOWS_X64_LINKER);
 
-  if (unconfiguredTargets.length === 0 || !hasCommand('lld-link.exe', platform, cargoEnvironment)) {
-    return { environment: cargoEnvironment, linker: 'default', configuredTargets, kache };
+  // Windows x86-64 always uses mold-link. ARM64 keeps its own toolchain because
+  // mold's PE/COFF frontend supports x86-64 only.
+  if (!x64Configured) {
+    let available = hasCommand(WINDOWS_MOLD_LINKER_COMMAND, platform, cargoEnvironment);
+    cargoEnvironment[WINDOWS_X64_LINKER] = WINDOWS_MOLD_LINKER;
+    if (!available) {
+      const localAppData = environmentValue(cargoEnvironment, 'LOCALAPPDATA');
+      const localBin = localAppData ? win32.join(localAppData, 'TikTools', 'mold-3.1.0', 'bin') : undefined;
+      if (localBin && existsSync(win32.join(localBin, WINDOWS_MOLD_LINKER_COMMAND))) {
+        const pathKey = Object.keys(cargoEnvironment).find((key) => key.toLowerCase() === 'path') ?? 'PATH';
+        cargoEnvironment[pathKey] = [localBin, cargoEnvironment[pathKey]].filter(Boolean).join(';');
+        available = true;
+      }
+    }
+    return {
+      environment: cargoEnvironment,
+      linker: WINDOWS_MOLD_LINKER,
+      ...(available ? {} : { linkerMissing: true }),
+      configuredTargets,
+      kache,
+    };
   }
 
-  for (const name of unconfiguredTargets) {
-    cargoEnvironment[name] = 'lld-link';
-  }
-  return { environment: cargoEnvironment, linker: 'lld-link', configuredTargets, kache };
+  return { environment: cargoEnvironment, linker: 'default', configuredTargets, kache };
 }
 
 function findVsDevCmd() {
@@ -310,12 +329,12 @@ async function main() {
     const preserved = resolved.configuredTargets.length > 0
       ? `; preserved ${resolved.configuredTargets.join(', ')}`
       : '';
-    if (resolved.linker === 'lld-link') {
-      console.error(`[cargo-with-linker] using lld-link${preserved}`);
+    if (resolved.linkerMissing) {
+      console.error('[cargo-with-linker] mold-link is required for Windows x86-64; install it with scripts/ci/install-windows-mold.ps1');
+    } else if (resolved.linker === WINDOWS_MOLD_LINKER) {
+      console.error(`[cargo-with-linker] using mold-link${preserved}`);
     } else if (resolved.configuredTargets.length > 0) {
       console.error(`[cargo-with-linker] preserving user linker configuration${preserved}`);
-    } else {
-      console.error('[cargo-with-linker] lld-link unavailable; using default MSVC linker');
     }
   }
 

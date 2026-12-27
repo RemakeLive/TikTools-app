@@ -16,8 +16,16 @@ owners' work. User installation belongs in the
   Vite toolchain.
 - Rust 1.100.0 or newer. Native CI uses Rust 1.100.1 and checks MSRV 1.100.0.
 - Windows: MSVC Build Tools, WebView2 and native Strawberry Perl for vendored
-  OpenSSL. LLVM `lld-link` is optional; the Cargo wrapper discovers it when
-  available. MSYS/Cygwin Perl is unsuitable for this MSVC build path.
+  OpenSSL. Windows x86-64 builds require mold 3.1.0 (`mold-link.exe`) for
+  linking in both local builds and CI. `.cargo/config.toml` and the Cargo
+  wrapper select it. Run `./scripts/ci/install-windows-mold.ps1` in PowerShell
+  to install the verified release under `%LOCALAPPDATA%\TikTools\mold-3.1.0`,
+  where the Cargo wrapper discovers it automatically. For direct `cargo`
+  commands, add that directory's `bin` folder to PATH. You can also install
+  from [rui314/mold v3.1.0](https://github.com/rui314/mold/releases/tag/v3.1.0)
+  (`mold-3.1.0-x86_64-windows.zip`), which includes `mold-lib.exe` for creating
+  static libraries consumed by `mold-link`.
+  MSYS/Cygwin Perl is unsuitable for this MSVC build path.
 - Linux desktop development: GTK 3, WebKitGTK 4.1, ALSA, libxdo
   and `pkg-config` development packages. Use the current CI dependency list
   and [platform setup](https://remakelive.github.io/TikTools-app/en/developer/setup.html).

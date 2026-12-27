@@ -94,6 +94,7 @@ export function shouldCheckNativeDevBroker({ eventName, forceFull = false, suite
       'scripts/build-plugin-ui-host-resources.ts',
       'scripts/ci/forge-windows-pilot.ps1',
       'scripts/forge-windows-pilot.ps1',
+      'scripts/ci/install-windows-mold.ps1',
     ].includes(path));
 }
 

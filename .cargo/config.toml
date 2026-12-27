@@ -1,0 +1,3 @@
+# Windows x86-64 links exclusively with mold. See CONTRIBUTING.md for installation.
+[target.x86_64-pc-windows-msvc]
+linker = "mold-link"
