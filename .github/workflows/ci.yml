@@ -410,6 +410,10 @@ jobs:
         if: needs.changes.outputs.desktop == 'true'
         run: node scripts/build/cargo-with-linker.mjs --forge build -p tiktools-desktop --locked
 
+      - name: Verify three starts on shared Xorg in an isolated Ubuntu desktop
+        if: needs.changes.outputs.desktop == 'true'
+        run: bash tests/shell/xorg-deb.sh .tiktools-forge/v0.2.3/target/debug/tiktools-desktop dist/web
+
       - name: Check native inline broker on WebKitGTK
         if: needs.changes.outputs.desktop == 'true' && needs.changes.outputs.checkNativeDevBroker == 'true'
         timeout-minutes: 10

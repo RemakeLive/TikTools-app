@@ -1,0 +1,57 @@
+name: Verify stable update trust
+
+on:
+  workflow_dispatch:
+    inputs:
+      check_signer:
+        description: Test the configured signing key on a disposable challenge
+        type: boolean
+        default: false
+  pull_request:
+    branches: [remake]
+    paths:
+      - '.github/workflows/update-preflight.yml'
+      - 'scripts/ci/verify-stable-update.sh'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      RUSTUP_TOOLCHAIN: 1.100.1
+      TIKTOOLS_UPDATE_PUBLIC_KEY: ${{ vars.TIKTOOLS_UPDATE_PUBLIC_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+      - name: Verify the signed feed and both released installers
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          cargo build --locked -p tiktools-app-update --bin verify-update
+          bash scripts/ci/verify-stable-update.sh
+      - name: Install the release signer for an explicit probe
+        if: github.event_name == 'workflow_dispatch' && inputs.check_signer
+        run: |
+          test "$GITHUB_REF" = refs/heads/remake
+          test "$GITHUB_REPOSITORY" = RemakeLive/TikTools-app
+          node scripts/release/ensure-cargo-packager.mjs
+      - name: Prove possession without creating a release signature
+        if: github.event_name == 'workflow_dispatch' && inputs.check_signer && github.ref == 'refs/heads/remake' && github.repository == 'RemakeLive/TikTools-app'
+        env:
+          CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
+          CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$CARGO_PACKAGER_SIGN_PRIVATE_KEY" && test -n "$CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD" || exit 1
+          probe=$(mktemp)
+          trap 'rm -f -- "$probe" "$probe.sig"' EXIT
+          printf 'TikTools updater preflight %s %s\n' "$GITHUB_RUN_ID" "$RANDOM" > "$probe"
+          cargo packager signer sign "$probe" >/dev/null 2>&1
+          unset CARGO_PACKAGER_SIGN_PRIVATE_KEY CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD
+          target/debug/verify-update package "$probe" "$probe.sig"

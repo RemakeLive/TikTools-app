@@ -27,6 +27,18 @@ const GTK_PUMP_INTERVAL: Duration = Duration::from_millis(16);
 pub fn initialize() -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "linux")]
     {
+        // Winit calls XInitThreads when opening its X display, after GTK has
+        // already read X resources. Initialize before either toolkit can open
+        // the shared desktop display, including XWayland child windows.
+        if std::env::var_os("DISPLAY").is_some_and(|name| !name.is_empty()) {
+            let xlib = x11_dl::xlib::Xlib::open()?;
+            // SAFETY: startup owns the GUI thread and has not entered GTK or
+            // constructed the Winit event loop. XInitThreads takes no pointers.
+            if unsafe { (xlib.XInitThreads)() } == 0 {
+                return Err("Xlib could not initialize thread support".into());
+            }
+        }
+
         // WebKitGTK/GLX can emit GLXBadWindow while Winit is processing a
         // focus transition. Winit otherwise reports that queued Xlib error at
         // the next IME operation and panics. This is the supported Winit hook
