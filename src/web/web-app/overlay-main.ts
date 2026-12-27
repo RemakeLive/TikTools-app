@@ -29,6 +29,7 @@ async function boot(): Promise<void> {
     clear = stagePreview(node, alert.text, alert.name, appearance(settings, alert.name));
     node.firstElementChild?.setAttribute('data-overlay-alert', 'true');
   }, lifecycle.signal, document => {
+    settings = defaults();
     if (typeof document.local_id !== 'string') return;
     try {
       settings = restoreStageDocument(document, document.local_id);

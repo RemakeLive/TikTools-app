@@ -171,6 +171,14 @@ test('saving two Stage projects preserves their URLs and routes only to the sele
   const other = await isolated.newPage();
   await other.goto(second);
   await expect(other.locator('body')).toHaveAttribute('data-ready', 'true');
+  // Simulate a desktop edit after the browser source has connected.
+  await other.route('**/v1/overlay-access/*', async route => {
+    const response = await route.fetch();
+    const json = await response.json();
+    const layer = json.document.stage.scenes[0].layers[1];
+    layer.text = JSON.stringify({ ...JSON.parse(layer.text), accent: 'pink' });
+    await route.fulfill({ response, json });
+  });
   await stage.getByRole('button', { name: /^stage-alerts ·/ }).click();
   await expect(message).toHaveValue('Draft for {name}');
   await expect(url).toHaveValue(first);
@@ -191,6 +199,7 @@ test('saving two Stage projects preserves their URLs and routes only to the sele
     expect(await stage.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     await stage.locator('[data-overlay-test] button').click();
     await expect(other.locator('[data-stage="follow"] strong')).toHaveText('Welcome back, Luna');
+    await expect(other.locator('[data-stage="follow"]')).toHaveAttribute('data-accent', 'pink');
     await expect(original.locator('[data-overlay-alert]')).toHaveCount(0);
   });
 
@@ -224,6 +233,20 @@ test('a stale save keeps the draft until the user explicitly reloads the current
   await second.getByLabel('Alert message').fill('Published {name}');
   await second.getByRole('button', { name: 'Save overlay' }).click();
   await expect(second.getByText('Overlay saved.')).toBeVisible();
+
+  await test.step('concurrent creation preserves both projects and the old base revision', async () => {
+    const created = second.getByRole('button', { pressed: true, name: /^stage-alerts-\d+ ·/ });
+    const published = await created.innerText();
+    await second.getByRole('button', { name: 'New overlay' }).click();
+    await expect(created).not.toHaveText(published);
+    const competing = (await created.innerText()).trim();
+    await stage.getByRole('button', { name: 'New overlay' }).click();
+    await expect(stage.getByRole('button', { name: competing, exact: true })).toHaveAttribute('aria-pressed', 'false');
+    await expect(selected).not.toHaveText(name);
+    await stage.getByRole('button', { name, exact: true }).click();
+    await expect(message).toHaveValue('My draft');
+  });
+
   await stage.getByRole('button', { name: 'Save overlay' }).click();
   await expect(stage.getByRole('alert')).toContainText('newer version');
   await expect(message).toHaveValue('My draft');

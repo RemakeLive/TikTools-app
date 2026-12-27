@@ -4,7 +4,7 @@ import { defaultAlerts } from '@demo/alerts/settings.ts';
 import type { Locale } from '@/shared/i18n/supported-locales.ts';
 import { isPlainRecord } from '@/shared/api/control-wire.ts';
 import { triggers, type Trigger } from './stage-live.ts';
-import type { CloudRecord, WebBackendClient } from './api/backend-client.ts';
+import { WebBackendError, type CloudRecord, type WebBackendClient } from './api/backend-client.ts';
 
 export const firstProject = 'stage-alerts';
 const webProject = /^stage-alerts(?:-[1-9][0-9]*)?$/;
@@ -76,13 +76,25 @@ export function useStageProjects(
     conflict.value = draft?.conflict ?? false;
   }
 
-  async function create() {
+  async function create(retry = true): Promise<CloudRecord> {
     let name = firstProject;
     for (let suffix = 2; records.value.some(record => record.id === name); suffix++) name = firstProject + '-' + suffix;
     const document = stageDocument({ ...defaultAlerts(locale.value), document: name });
-    const record = await client.putDocument(name, 0, document);
-    update(record);
-    return record;
+    try {
+      const record = await client.putDocument(name, 0, document);
+      update(record);
+      return record;
+    } catch (error) {
+      if (!(error instanceof WebBackendError && error.status === 409)) throw error;
+      // Discover competing creations without advancing the base revision of
+      // an existing draft. Only a confirmed collision permits one fresh PUT.
+      const existing = new Set(records.value.map(record => record.id));
+      for (const record of await client.listDocuments()) {
+        if (webProject.test(record.id) && !existing.has(record.id)) update(record);
+      }
+      if (!retry || !records.value.some(record => record.id === name)) throw error;
+      return create(false);
+    }
   }
 
   async function save() {
