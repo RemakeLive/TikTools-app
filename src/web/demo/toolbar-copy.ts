@@ -2,6 +2,7 @@ import type { DemoLocale } from "./scenarios.ts";
 export const toolbarCopy = {
   en: {
     openApp: "Open app",
+    webTitle: "TikTools web",
     openOverlayPreview: "Open overlay preview",
     hideOverlayPreview: "Hide overlay preview",
     overlayPreview: "Simulated overlay preview",
@@ -47,6 +48,7 @@ export const toolbarCopy = {
   },
   es: {
     openApp: "Ir a la app",
+    webTitle: "TikTools web",
     openOverlayPreview: "Abrir vista previa de overlays",
     hideOverlayPreview: "Ocultar vista previa de overlays",
     overlayPreview: "Vista previa simulada del overlay",
@@ -93,6 +95,7 @@ export const toolbarCopy = {
   },
   pt: {
     openApp: "Abrir app",
+    webTitle: "TikTools web",
     openOverlayPreview: "Abrir prévia de overlays",
     hideOverlayPreview: "Ocultar prévia de overlays",
     overlayPreview: "Prévia simulada de overlay",
@@ -139,6 +142,7 @@ export const toolbarCopy = {
   },
   fr: {
     openApp: "Ouvrir l’app",
+    webTitle: "TikTools web",
     openOverlayPreview: "Ouvrir l’aperçu de l’overlay",
     hideOverlayPreview: "Masquer l’aperçu de l’overlay",
     overlayPreview: "Aperçu simulé de l’overlay",
@@ -185,6 +189,7 @@ export const toolbarCopy = {
   },
   zh: {
     openApp: "进入应用",
+    webTitle: "TikTools 网页版",
     openOverlayPreview: "打开叠加层预览",
     hideOverlayPreview: "隐藏叠加层预览",
     overlayPreview: "模拟叠加层预览",
@@ -229,6 +234,7 @@ export const toolbarCopy = {
   },
   ja: {
     openApp: "アプリを開く",
+    webTitle: "TikTools ウェブ",
     openOverlayPreview: "オーバーレイのプレビューを開く",
     hideOverlayPreview: "オーバーレイのプレビューを閉じる",
     overlayPreview: "オーバーレイのシミュレーションプレビュー",

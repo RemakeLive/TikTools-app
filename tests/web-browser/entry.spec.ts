@@ -27,3 +27,20 @@ test('signed-in preferences persist and LIVE shows an honest empty state', async
   await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked();
   await expect(page.getByText('preferences · r')).toBeVisible();
 });
+
+test('a failed login keeps the desktop download accessible without exposing the workspace', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 560 });
+  await page.route('**/v1/session', route => route.fulfill({ status: 401, json: {} }));
+  await page.goto(entry);
+  await page.getByLabel('Email').fill('visitor@example.test');
+  await page.getByLabel('Password').fill('wrong-password');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('status', { name: 'TikTools web' })).toContainText('Sign-in failed');
+  await expect(page.getByLabel('Email')).toHaveValue('visitor@example.test');
+  await expect(page.getByRole('heading', { name: 'Preferences' })).toHaveCount(0);
+  const download = page.getByRole('link', { name: 'Download the desktop app' });
+  await expect(download).toHaveAttribute('href', 'https://github.com/RemakeLive/TikTools-app/releases');
+  await download.scrollIntoViewIfNeeded();
+  await expect(download).toBeInViewport();
+  expect(await page.locator('#app').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+});

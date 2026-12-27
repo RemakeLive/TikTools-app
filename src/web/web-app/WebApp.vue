@@ -5,6 +5,9 @@ import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
+import IconDownload from '@/shared/ui/icon/icons/IconDownload.vue';
+import IconLock from '@/shared/ui/icon/icons/IconLock.vue';
+import IconUser from '@/shared/ui/icon/icons/IconUser.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import { useI18n } from 'vue-i18n';
 import { isLocale } from '@/shared/i18n/supported-locales.ts';
@@ -27,6 +30,7 @@ import {
 const { locale: activeLocale } = useI18n();
 const locale = computed(() => isLocale(activeLocale.value) ? activeLocale.value : 'en');
 const loginOnly = parent !== window && new URLSearchParams(location.search).get('entry') === 'login';
+const loginTheme = new URLSearchParams(location.search).get('theme');
 const t = computed(() => webAppCopy[locale.value]);
 const client = new WebBackendClient();
 let account = 0;
@@ -95,12 +99,12 @@ async function loadWorkspace(owner: number): Promise<void> {
 }
 
 async function signIn(): Promise<void> {
-  if (busy.value) return;
+  if (busy.value || !email.value.trim() || !password.value) return;
   const owner = ++account;
   busy.value = true;
   status.value = t.value.signingIn;
   try {
-    const session = await client.login(email.value, password.value);
+    const session = await client.login(email.value.trim(), password.value);
     password.value = '';
     sessionStorage.setItem(sessionKey, session.token);
     await loadWorkspace(owner);
@@ -273,8 +277,22 @@ function onPluginMessage(event: MessageEvent): void {
   if (frame && event.source === frame.contentWindow) pluginReady.value = true;
 }
 
+const workspace = ref<HTMLElement>();
+let loginSize: ResizeObserver | undefined;
+function closeLogin(event: KeyboardEvent) {
+  if (event.key === 'Escape') parent.postMessage('tiktools:login-close', location.origin);
+}
+
 window.addEventListener('message', onPluginMessage);
 onMounted(() => {
+  if (loginOnly && workspace.value) {
+    const panel = workspace.value;
+    loginSize = new ResizeObserver(() => {
+      parent.postMessage({ type: 'tiktools:login-size', height: panel.offsetHeight }, location.origin);
+    });
+    loginSize.observe(panel);
+    window.addEventListener('keydown', closeLogin);
+  }
   const saved = sessionStorage.getItem(sessionKey);
   if (!saved) return;
   busy.value = true;
@@ -291,37 +309,65 @@ function syncMotion(): void {
   }
 }
 watch(reducedMotion, syncMotion, { immediate: true });
-watch(theme, (value) => applyWebTheme(value), { immediate: true });
+watch(theme, (value) => {
+  applyWebTheme(loginOnly && isWebThemePreference(loginTheme) ? loginTheme : value);
+}, { immediate: true });
 onBeforeUnmount(() => {
+  loginSize?.disconnect();
+  window.removeEventListener('keydown', closeLogin);
   window.removeEventListener('message', onPluginMessage);
   live.disconnect();
 });
 </script>
 
 <template>
-  <div class="web-app" :class="{ 'web-app--login': !signedIn, 'web-app--embedded': loginOnly }" data-web-app="true">
+  <div ref="workspace" class="web-app" :class="{ 'web-app--login': !signedIn, 'web-app--embedded': loginOnly }" data-web-app="true">
     <header v-if="!loginOnly" class="web-row web-heading">
       <h1>{{ t.title }}</h1>
       <BaseButton v-if="signedIn" :disabled="overlayBusy" @click="signOut">{{ t.signOut }}</BaseButton>
       <a v-else :href="demoHref()">{{ t.demoLink }}</a>
     </header>
-    <p class="web-status" role="status" :aria-label="t.title">{{ status }}</p>
 
-    <section v-if="!signedIn" class="web-login">
-      <h2>{{ t.signIn }}</h2>
-      <p>{{ t.subtitle }}</p>
-      <form class="web-login__form" @submit.prevent="signIn">
-        <label class="web-field">{{ t.email }}
-          <BaseTextField v-model="email" type="email" autocomplete="username" :aria-label="t.email" />
-        </label>
-        <label class="web-field">{{ t.password }}
-          <BaseTextField v-model="password" type="password" autocomplete="current-password" :aria-label="t.password" />
-        </label>
-        <BaseButton block variant="primary" type="submit" :disabled="busy">{{ t.signIn }}</BaseButton>
+    <section v-if="!signedIn" class="web-login" aria-labelledby="sign-in-title">
+      <form class="web-login__form" :aria-busy="busy" @submit.prevent="signIn">
+        <div>
+          <h2 id="sign-in-title">{{ t.signIn }}</h2>
+          <p>{{ t.subtitle }}</p>
+        </div>
+        <div class="web-field">
+          <label for="login-email">{{ t.email }}</label>
+          <BaseTextField
+            id="login-email" v-model="email" name="email" type="email" autocomplete="username"
+            required :aria-label="t.email" :readonly="busy" autocapitalize="none" spellcheck="false"
+          >
+            <template #prefix><IconUser aria-hidden="true" /></template>
+          </BaseTextField>
+        </div>
+        <div class="web-field">
+          <label for="login-password">{{ t.password }}</label>
+          <BaseTextField
+            id="login-password" v-model="password" name="password" type="password" autocomplete="current-password"
+            required revealable :aria-label="t.password" :readonly="busy"
+          >
+            <template #prefix><IconLock aria-hidden="true" /></template>
+          </BaseTextField>
+        </div>
+        <p class="web-status" role="status" :aria-label="t.title">{{ busy ? '' : status }}</p>
+        <BaseButton block variant="primary" type="submit" :disabled="busy">
+          {{ busy && status ? t.signingIn : t.signIn }}
+        </BaseButton>
       </form>
+      <footer class="web-login__desktop">
+        <p>{{ t.desktopAccess }}</p>
+        <a :href="DESKTOP_DOWNLOAD_URL" target="_blank" rel="noopener noreferrer">
+          <IconDownload aria-hidden="true" />
+          {{ t.downloadDesktop }}
+        </a>
+      </footer>
     </section>
 
     <template v-else>
+      <p class="web-status" role="status" :aria-label="t.title">{{ status }}</p>
       <LiveConnectionFrame
         class="web-live"
         :platform="{ name: t.live }"
