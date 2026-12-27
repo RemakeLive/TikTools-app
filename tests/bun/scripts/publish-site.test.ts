@@ -485,7 +485,7 @@ test('only the authorized manual alpha opts out of updates and is published as a
   expect(release).toContain('test "$PRERELEASE" = "true"');
   expect(release).toContain('--latest=false --notes "Unsigned manual alpha');
   expect(release).toContain('sha256sum --check SHA256SUMS.txt');
-  expect(release).toContain('stage-alerts-v0.4.0');
+  expect(release).toContain('stage-alerts-v0.5.0');
   expect(release).toContain('smoke-manual-windows.ps1');
   expect(release).toContain("Publish verified draft\n        if: needs.version.outputs.manual_download == 'false'");
 });

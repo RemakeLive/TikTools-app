@@ -1,5 +1,6 @@
 import { h, render } from 'vue';
-import { defaults, fromAction } from '@tiktools/stage-alerts';
+import { fromAction } from '@tiktools/stage-alerts';
+import { appearance, previewSettings } from './stage-appearance.ts';
 import AlertCard from '@demo/alerts/AlertCard.vue';
 import styles from '@demo/alerts/card.css?inline';
 import { normalizeLocale } from '@/shared/i18n/supported-locales.ts';
@@ -17,10 +18,13 @@ window.addEventListener('message', event => {
 });
 
 /** The sandbox and the independent browser source mount the same reviewed card. */
-export function stagePreview(node: HTMLElement, text: string, kind: unknown = 'gift'): () => void {
-  const settings = defaults();
+export function stagePreview(node: HTMLElement, text: string, kind: unknown = 'gift', style?: unknown): () => void {
+  const settings = previewSettings(kind, style);
+  if (!settings) return () => undefined;
+  const rule = appearance(settings, kind);
+  if (!rule) return () => undefined;
   const alert = fromAction(settings, {
-    document: settings.document, kind, eventId: crypto.randomUUID(), text, durationMs: 5000,
+    document: settings.document, kind, eventId: crypto.randomUUID(), text, durationMs: rule.seconds * 1000,
   });
   if (!alert) return () => undefined;
   const still = document.documentElement.hasAttribute('data-reduced-motion');

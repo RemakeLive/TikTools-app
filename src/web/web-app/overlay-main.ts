@@ -1,3 +1,5 @@
+import { defaults, restoreStageDocument } from '@tiktools/stage-alerts';
+import { appearance } from './stage-appearance.ts';
 import { connectOverlayPlayer } from './api/overlay-player.ts';
 import { stagePreview } from './stage-preview.ts';
 
@@ -9,6 +11,7 @@ const lifecycle = new AbortController();
 
 async function boot(): Promise<void> {
   if (!token || !relay) return;
+  let settings = defaults();
   const handle = await connectOverlayPlayer(token, relay, (alert) => {
     if (lifecycle.signal.aborted) return;
     if (alert.type === 'ready' || alert.type === 'stop') {
@@ -23,9 +26,17 @@ async function boot(): Promise<void> {
     const node = document.createElement('div');
     node.className = 'overlay-alert';
     document.body.append(node);
-    clear = stagePreview(node, alert.text, alert.name);
+    clear = stagePreview(node, alert.text, alert.name, appearance(settings, alert.name));
     node.firstElementChild?.setAttribute('data-overlay-alert', 'true');
-  }, lifecycle.signal);
+  }, lifecycle.signal, document => {
+    settings = defaults();
+    if (typeof document.local_id !== 'string') return;
+    try {
+      settings = restoreStageDocument(document, document.local_id);
+    } catch {
+      // Existing browser sources can still show plain alerts from the legacy relay.
+    }
+  });
   if (lifecycle.signal.aborted) handle?.close();
   else window.addEventListener('pagehide', () => handle?.close(), { once: true });
 }

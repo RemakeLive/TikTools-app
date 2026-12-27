@@ -26,7 +26,7 @@ function waitToRetry(delay: number, signal: AbortSignal): Promise<void> {
   });
 }
 
-async function readOverlay(path: string, signal: AbortSignal): Promise<unknown> {
+async function readOverlay(path: string, signal: AbortSignal, retry = true): Promise<unknown> {
   let delay = initialRetryMs;
   while (!signal.aborted) {
     const attempt = new AbortController();
@@ -35,7 +35,7 @@ async function readOverlay(path: string, signal: AbortSignal): Promise<unknown> 
     signal.addEventListener('abort', abort, { once: true });
     try {
       const response = await fetch(path, {
-        redirect: 'error', credentials: 'omit', signal: attempt.signal,
+        redirect: 'error', credentials: 'omit', cache: 'no-store', signal: attempt.signal,
       });
       if (response.ok) return await response.json();
       if (response.status < 500 && response.status !== 408 && response.status !== 429) return null;
@@ -45,7 +45,7 @@ async function readOverlay(path: string, signal: AbortSignal): Promise<unknown> 
       clearTimeout(timer);
       signal.removeEventListener('abort', abort);
     }
-    if (signal.aborted) break;
+    if (!retry || signal.aborted) break;
     await waitToRetry(delay, signal);
     delay = Math.min(maxRetryMs, delay * 2);
   }
@@ -59,6 +59,7 @@ export async function connectOverlayPlayer(
   relay: string,
   onAlert: (alert: OverlayAlertMessage) => void,
   signal = new AbortController().signal,
+  onDocument?: (document: Record<string, unknown>) => void,
 ): Promise<OverlayPlayerHandle | null> {
   if (!/^[0-9a-f]{64}$/.test(token)) return null;
   const path = `${overlayRelayOrigin(relay)}/v1/overlay-access/${token}`;
@@ -67,6 +68,24 @@ export async function connectOverlayPlayer(
   if (!isPlainRecord(record) || typeof record.id !== 'string' || !isPlainRecord(record.document)
     || record.document.schema !== 'overlay/v1') return null;
 
+  // A browser source may outlive several edits. Refresh just before display
+  // and cancel stale reads on replacement, disconnect or page teardown.
+  let pending: AbortController | undefined;
+  async function display(alert: OverlayAlertMessage) {
+    if (onDocument) {
+      pending?.abort();
+      const read = new AbortController();
+      pending = read;
+      const latest = await readOverlay(path, AbortSignal.any([signal, read.signal]), false);
+      if (read.signal.aborted || signal.aborted) return;
+      pending = undefined;
+      if (!isPlainRecord(latest) || latest.id !== recordId || !isPlainRecord(latest.document)
+        || latest.document.schema !== 'overlay/v1') return;
+      onDocument(latest.document);
+    }
+    onAlert(alert);
+  }
+  const recordId = record.id;
   const source = new EventSource(path + '/events?live=1');
   let closed = false;
   let reconnecting = false;
@@ -88,14 +107,16 @@ export async function connectOverlayPlayer(
     if (!isPlainRecord(data) || data.overlay_id !== record.id || typeof data.text !== 'string'
       || (data.kind !== 'alert' && data.kind !== 'test')) return;
     if (data.signal !== undefined && typeof data.signal !== 'string') return;
-    onAlert({ type: data.kind === 'alert' ? 'signal' : 'test', text: data.text, name: data.signal });
+    void display({ type: data.kind === 'alert' ? 'signal' : 'test', text: data.text, name: data.signal });
   });
   source.onerror = () => {
+    pending?.abort();
     reconnecting = true;
     if (!closed) onAlert({ type: 'stop' });
   };
   return {
     close() {
+      pending?.abort();
       closed = true;
       source.close();
     },

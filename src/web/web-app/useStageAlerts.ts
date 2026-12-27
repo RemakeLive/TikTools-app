@@ -3,6 +3,7 @@ import type { LiveEvent } from '@remakelive/ttl-live-events/types';
 import type { Locale } from '@/shared/i18n/supported-locales.ts';
 import { alertCopy } from '@demo/alerts/copy.ts';
 import { defaultAlerts } from '@demo/alerts/settings.ts';
+import { appearance } from './stage-appearance.ts';
 import { createStageFeed, stageSignal, triggers, type StageSignal, type Trigger } from './stage-live.ts';
 
 export function useStageAlerts(
@@ -26,7 +27,9 @@ export function useStageAlerts(
 
   function show(value?: StageSignal) {
     const frame = document.querySelector<HTMLIFrameElement>('iframe[data-plugin-frame]');
-    frame?.contentWindow?.postMessage({ type: 'stage-alerts:preview', text: value?.text, signal: value?.signal }, '*');
+    frame?.contentWindow?.postMessage({
+      type: 'stage-alerts:preview', text: value?.text, signal: value?.signal, style: appearance(settings.value, value?.signal),
+    }, '*');
   }
 
   let feed: ReturnType<typeof createStageFeed> | undefined;
@@ -87,5 +90,5 @@ export function useStageAlerts(
   watch([trigger, message, connected], () => { listening.value = false; }, { flush: 'sync' });
   watch(preview, value => show(value));
   onScopeDispose(reset);
-  return { trigger, choices, message, variables, listening, preview, show, observe, reset };
+  return { settings, trigger, choices, message, variables, listening, preview, show, observe, reset };
 }
