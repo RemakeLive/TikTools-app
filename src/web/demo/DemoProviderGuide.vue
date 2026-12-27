@@ -7,8 +7,8 @@ const { t, locale } = useI18n();
 
 <template>
   <div class="flex flex-wrap items-center gap-[var(--space-2)] text-[length:var(--font-size-sm)]">
-    <span class="text-[color:var(--color-text-muted)]">{{ t('providers.demoHint') }}</span>
     <a
+      :title="t('providers.demoHint')"
       class="inline-flex items-center gap-[var(--space-1)] underline"
       :href="`../${locale}/user/live/connections.html#providers`"
       target="_blank"

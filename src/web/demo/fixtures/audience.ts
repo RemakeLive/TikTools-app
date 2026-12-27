@@ -12,6 +12,14 @@ const audience = [
   { uniqueId: 'nora', nickname: 'Nora', points: 28, totalChats: 6, totalCoins: 2, totalLikes: 10, totalShares: 0, isSubscriber: false },
   { uniqueId: 'leo', nickname: 'Leo', points: 15, totalChats: 3, totalCoins: 1, totalLikes: 8, totalShares: 0, isSubscriber: false },
 ] as const;
+// Fictional creators reuse the same handles and room IDs as simulated connections.
+export function demoRooms(keyword: string) {
+  const search = keyword.trim().replace(/^@/, '').toLowerCase();
+  return audience.slice(0, 4).map(({ uniqueId, nickname }, index) => ({
+    uniqueId, nickname, roomId: `demo-room-${uniqueId}`, title: `${nickname} LIVE`, viewers: 96 - index * 23,
+  })).filter(room => room.uniqueId.includes(search) || room.title.toLowerCase().includes(search));
+}
+
 type ViewerId = typeof audience[number]['uniqueId'];
 const moderators = new Set<ViewerId>(['milo']);
 export function demoViewers(at: number): ViewerRecord[] {

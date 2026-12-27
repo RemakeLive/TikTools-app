@@ -49,7 +49,7 @@ test('a revoked or invalid overlay token renders nothing and exposes no data', a
   await signInAndInstall(page);
   const overlayUrl = await page.locator('[data-overlay-url] input').inputValue();
   await page.locator('[data-overlay-revoke]').getByRole('button').click();
-  await expect(page.getByRole('status')).toHaveText('Overlay token revoked.');
+  await expect(page.getByRole('status', { name: 'TikTools web' })).toHaveText('Overlay token revoked.');
 
   const isolated = await browser.newContext();
   const overlay = await isolated.newPage();

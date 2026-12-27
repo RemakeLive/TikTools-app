@@ -21,6 +21,7 @@ import type { ConnectionStatus } from '@/types.ts';
 const props = defineProps<{
   options?: ReturnType<ProviderManager['connectionOptions']>;
   packageError?: string;
+  platform?: { name: string; manage?: () => void };
   status: ConnectionStatus;
   recents: readonly string[];
   error: string;
@@ -81,6 +82,7 @@ useGuideTaskState(() => ({ 'connection.connected': props.status === 'connected' 
 
 <template>
   <LiveConnectionFrame
+    :platform="platform"
     :status="status"
     :reconnect-attempt="reconnectAttempt"
     :reconnect-delay-ms="reconnectDelayMs"

@@ -104,7 +104,7 @@ test('finds a panel by its visible title and keeps visual edits across component
   const search = inspector.getByRole('searchbox');
   const live = page.locator('.connections-page__live');
   const title = live.locator('h2');
-  const original = t('providers.connection');
+  const original = t('connections.live.title');
 
   await test.step('filter repeated panel instances and preview the matching instance', async () => {
     await search.fill('BasePanel.vue');
@@ -236,7 +236,7 @@ test('keeps the editor in place and shows code only in the Changes tab', async (
   await openApp(page, ROUTE.connections);
   await page.getByRole('button', { name: t('designDevtools.title'), exact: true }).click();
   const inspector = page.locator('.design-pane');
-  await inspector.getByRole('searchbox').fill('BasePanel ' + t('providers.connection'));
+  await inspector.getByRole('searchbox').fill('BasePanel ' + t('connections.live.title'));
   await inspector.getByRole('searchbox').press('Enter');
   const changes = inspector.getByRole('tab', { name: t('designDevtools.changes') });
   const title = inspector.getByRole('textbox', { name: t('designDevtools.fields.title'), exact: true });
@@ -265,7 +265,7 @@ test('resizes a real panel with one undo step per drag and cancels the next drag
   await openApp(page, ROUTE.connections);
   await page.getByRole('button', { name: t('designDevtools.title'), exact: true }).click();
   const inspector = page.locator('.design-pane');
-  await inspector.getByRole('searchbox').fill('BasePanel ' + t('providers.connection'));
+  await inspector.getByRole('searchbox').fill('BasePanel ' + t('connections.live.title'));
   await inspector.getByRole('searchbox').press('Enter');
   await inspector.getByRole('tab', { name: t('designDevtools.groups.size') }).click();
   const panel = page.locator('.connections-page__live');

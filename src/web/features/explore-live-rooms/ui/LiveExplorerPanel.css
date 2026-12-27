@@ -1,6 +1,33 @@
 /* src/web/features/explore-live-rooms/ui/LiveExplorerPanel.vue. */
+.live-explorer__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
 .live-explorer__search {
-  width: 200px;
+  flex: 1;
+  width: 12rem;
+  min-width: 0;
+}
+
+.live-explorer:has(.live-explorer__tools) {
+  min-height: 16rem;
+}
+
+.live-explorer__tools + .base-button {
+  flex: none;
+}
+
+@media (width < 600px) {
+  .live-explorer__tools { flex-basis: 8rem; }
+  .live-explorer .base-panel__actions { flex: 1 1 100%; }
+  .live-explorer__random { flex-wrap: wrap; }
+  .live-explorer__table :is(th, td):nth-child(2) { display: none; }
+  .live-explorer__table :is(th, td) { padding-inline: var(--space-2); }
+  .live-explorer__table .base-table__header { white-space: normal; overflow-wrap: anywhere; }
 }
 
 .live-explorer__random {
@@ -34,7 +61,8 @@
   align-items: center;
   justify-content: center;
   height: 100%;
-  min-height: 160px;
+  min-height: var(--control-height-touch);
+  padding: var(--space-3);
 }
 
 .live-explorer__table {

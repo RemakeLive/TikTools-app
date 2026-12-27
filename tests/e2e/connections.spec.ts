@@ -426,7 +426,7 @@ test('legacy Twitch bookmark waits for the native provider without an installed 
 
   await releaseLiveProviderList(page);
   await expect(page).toHaveURL(/\/connections\?provider=org\.remakelive\.twitch$/);
-  await expect(page.locator('.connections-page__platforms strong')).toHaveText('Twitch');
+  await expect(page.locator('.connections-page__live .base-panel__title')).toHaveText('Twitch');
   await expect(page.getByRole('navigation', { name: t('providers.title') })).toHaveCount(0);
   await assertNoUnhandledCalls(page);
   capture.assertClean();

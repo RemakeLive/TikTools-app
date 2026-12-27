@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import LiveConnectionFrame from '@/entities/connection/ui/LiveConnectionFrame.vue';
+import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
-import { detectLocale } from '@/shared/i18n/locale-preference.ts';
-import { isLocale, type Locale } from '@/shared/i18n/supported-locales.ts';
+import { useI18n } from 'vue-i18n';
+import { isLocale } from '@/shared/i18n/supported-locales.ts';
 import { webAppCopy } from './copy.ts';
 import { DESKTOP_DOWNLOAD_URL, overlayRelayOrigin } from './origins.ts';
 import { overlayPlayerUrl, WebBackendClient, type CloudRecord, type OverlayToken } from './api/backend-client.ts';
@@ -22,10 +24,9 @@ import {
   type WebPluginListing,
 } from './plugins.ts';
 
-const locale = computed<Locale>(() => {
-  const requested = new URLSearchParams(location.search).get('locale');
-  return isLocale(requested) ? requested : detectLocale();
-});
+const { locale: activeLocale } = useI18n();
+const locale = computed(() => isLocale(activeLocale.value) ? activeLocale.value : 'en');
+const loginOnly = parent !== window && new URLSearchParams(location.search).get('entry') === 'login';
 const t = computed(() => webAppCopy[locale.value]);
 const client = new WebBackendClient();
 let account = 0;
@@ -62,7 +63,7 @@ const themeOptions = computed(() => [
 ]);
 
 function demoHref(): string {
-  return new URL('../demo/', document.baseURI).href;
+  return new URL(`../demo/?locale=${locale.value}`, document.baseURI).href;
 }
 
 async function refreshDocuments(owner: number): Promise<void> {
@@ -85,6 +86,10 @@ async function loadWorkspace(owner: number): Promise<void> {
   const [, listings] = await Promise.all([refreshDocuments(owner), client.listWebPlugins()]);
   if (owner !== account) return;
   catalog.value = mergeCatalogTargets(WEB_PLUGIN_CATALOG, listings);
+  if (loginOnly) {
+    parent.postMessage('tiktools:workspace-ready', location.origin);
+    return;
+  }
   signedIn.value = true;
   status.value = '';
 }
@@ -168,7 +173,7 @@ async function savePreferences(): Promise<void> {
 }
 
 async function connectLive(): Promise<void> {
-  if (liveBusy.value || !signedIn.value) return;
+  if (liveBusy.value || !signedIn.value || !liveHandle.value.trim()) return;
   const owner = account;
   disconnectLive();
   liveBusy.value = true;
@@ -294,33 +299,53 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="web-app" data-web-app="true">
-    <header>
+  <div class="web-app" :class="{ 'web-app--login': !signedIn, 'web-app--embedded': loginOnly }" data-web-app="true">
+    <header v-if="!loginOnly" class="web-row web-heading">
       <h1>{{ t.title }}</h1>
-      <p>{{ t.subtitle }}</p>
-      <p><a :href="demoHref()">{{ t.demoLink }}</a></p>
-      <p class="web-status" role="status">{{ status }}</p>
+      <BaseButton v-if="signedIn" :disabled="overlayBusy" @click="signOut">{{ t.signOut }}</BaseButton>
+      <a v-else :href="demoHref()">{{ t.demoLink }}</a>
     </header>
+    <p class="web-status" role="status" :aria-label="t.title">{{ status }}</p>
 
-    <section v-if="!signedIn" class="web-panel">
+    <section v-if="!signedIn" class="web-login">
       <h2>{{ t.signIn }}</h2>
-      <form class="web-row" @submit.prevent="signIn">
+      <p>{{ t.subtitle }}</p>
+      <form class="web-login__form" @submit.prevent="signIn">
         <label class="web-field">{{ t.email }}
-          <BaseTextField v-model="email" type="email" :aria-label="t.email" />
+          <BaseTextField v-model="email" type="email" autocomplete="username" :aria-label="t.email" />
         </label>
         <label class="web-field">{{ t.password }}
-          <BaseTextField v-model="password" type="password" :aria-label="t.password" />
+          <BaseTextField v-model="password" type="password" autocomplete="current-password" :aria-label="t.password" />
         </label>
-        <BaseButton variant="primary" type="submit" :disabled="busy">{{ t.signIn }}</BaseButton>
+        <BaseButton block variant="primary" type="submit" :disabled="busy">{{ t.signIn }}</BaseButton>
       </form>
     </section>
 
     <template v-else>
-      <section class="web-panel">
-        <div class="web-row">
-          <h2>{{ t.preferences }}</h2>
-          <BaseButton :disabled="overlayBusy" @click="signOut">{{ t.signOut }}</BaseButton>
-        </div>
+      <LiveConnectionFrame
+        class="web-live"
+        :platform="{ name: t.live }"
+        :status="liveBusy ? 'connecting' : liveConnected ? 'connected' : 'disconnected'"
+      >
+        <form class="web-row" @submit.prevent="connectLive">
+          <label class="web-field">{{ t.liveHandle }}
+            <BaseTextField v-model="liveHandle" :aria-label="t.liveHandle" :disabled="liveBusy">
+              <template #prefix>@</template>
+            </BaseTextField>
+          </label>
+          <BaseButton type="submit" variant="primary" :disabled="liveBusy || !liveHandle.trim()" @click.prevent="connectLive">
+            {{ t.liveConnect }}
+          </BaseButton>
+          <BaseButton v-if="liveConnected" @click="disconnectLive">{{ t.liveDisconnect }}</BaseButton>
+        </form>
+        <p v-if="!liveConnected" class="web-empty" data-live-empty="true">{{ t.liveEmpty }}</p>
+        <p v-else-if="!liveEvents.length" class="web-empty">{{ t.liveEventsEmpty }}</p>
+        <ul v-else>
+          <li v-for="(event, index) in liveEvents" :key="index">{{ event }}</li>
+        </ul>
+      </LiveConnectionFrame>
+
+      <BasePanel :title="t.preferences">
         <div class="web-row">
           <div class="web-field">{{ t.theme }}
             <BaseSegmented v-model="theme" :options="themeOptions" />
@@ -328,36 +353,16 @@ onBeforeUnmount(() => {
           <BaseCheckbox v-model="reducedMotion">{{ t.reducedMotion }}</BaseCheckbox>
           <BaseButton variant="primary" :disabled="saving" @click="savePreferences">{{ t.savePreferences }}</BaseButton>
         </div>
-      </section>
+      </BasePanel>
 
-      <section class="web-panel">
-        <h2>{{ t.documents }}</h2>
+      <BasePanel :title="t.documents">
         <p v-if="!documents.length" class="web-empty">{{ t.documentsEmpty }}</p>
         <ul v-else>
           <li v-for="record in documents" :key="record.id">{{ record.id }} · r{{ record.revision }}</li>
         </ul>
-      </section>
+      </BasePanel>
 
-      <section class="web-panel">
-        <h2>{{ t.live }}</h2>
-        <p v-if="!liveConnected" class="web-empty" data-live-empty="true">{{ t.liveEmpty }}</p>
-        <div class="web-row">
-          <label class="web-field">{{ t.liveHandle }}
-            <BaseTextField v-model="liveHandle" :aria-label="t.liveHandle" />
-          </label>
-          <BaseButton variant="primary" :disabled="liveBusy || !liveHandle.trim()" @click="connectLive">
-            {{ t.liveConnect }}
-          </BaseButton>
-          <BaseButton :disabled="!liveConnected" @click="disconnectLive">{{ t.liveDisconnect }}</BaseButton>
-        </div>
-        <p v-if="liveConnected && !liveEvents.length" class="web-empty">{{ t.liveEventsEmpty }}</p>
-        <ul v-else-if="liveEvents.length">
-          <li v-for="(event, index) in liveEvents" :key="index">{{ event }}</li>
-        </ul>
-      </section>
-
-      <section class="web-panel">
-        <h2>{{ t.plugins }}</h2>
+      <BasePanel class="web-plugins" :title="t.plugins">
         <p>{{ t.openDesktop }}</p>
         <article
           v-for="plugin in catalog"
@@ -383,10 +388,9 @@ onBeforeUnmount(() => {
             <BaseButton disabled>{{ t.install }}</BaseButton>
           </template>
         </article>
-      </section>
+      </BasePanel>
 
-      <section v-if="installed.has(STAGE_ALERTS_PLUGIN_ID)" class="web-panel" data-stage-alerts="true">
-        <h2>{{ t.stageAlerts }}</h2>
+      <BasePanel v-if="installed.has(STAGE_ALERTS_PLUGIN_ID)" :title="t.stageAlerts" data-stage-alerts="true">
         <p>{{ t.overlayHint }}</p>
         <div class="web-row">
           <span data-overlay-test="true"><BaseButton variant="primary" :disabled="overlayBusy" @click="withOverlay(sendTest)">{{ t.test }}</BaseButton></span>
@@ -424,7 +428,7 @@ onBeforeUnmount(() => {
           :src="overlayUrl"
         />
         <small v-if="pluginReady">{{ t.installed }}</small>
-      </section>
+      </BasePanel>
     </template>
   </div>
 </template>

@@ -3,7 +3,7 @@ import type { Locale } from '@/shared/i18n/supported-locales.ts';
 export const webAppCopy = {
   en: {
     title: 'TikTools web',
-    subtitle: 'Sign in to load your portable workspace. LIVE stays empty until you connect a channel.',
+    subtitle: 'Sign in to open your projects and connect a channel.',
     email: 'Email',
     password: 'Password',
     signIn: 'Sign in',
@@ -54,7 +54,7 @@ export const webAppCopy = {
   },
   es: {
     title: 'TikTools web',
-    subtitle: 'Inicia sesión para cargar tu espacio portable. LIVE permanece vacío hasta que conectes un canal.',
+    subtitle: 'Inicia sesión para acceder a tus proyectos y conectar un canal.',
     email: 'Correo',
     password: 'Contraseña',
     signIn: 'Iniciar sesión',
