@@ -9,6 +9,50 @@ use serde_json::{json, Value};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
+const PLATFORM_REQUIRED: &str = "This LIVE rule requires a provider. Supply a custom event with the matching provider ID in the top-level platform field, or replay a matching live event. Nothing ran.";
+
+/// A migrated rule has a mandatory provider equality, either in its AND
+/// filters or in every alternative group. An optional branch is not a gate.
+fn missing_preview_platform(record: &Value, event: &Value) -> bool {
+    if event["platform"]
+        .as_str()
+        .is_some_and(|id| !id.trim().is_empty())
+        || !event["type"]
+            .as_str()
+            .is_some_and(tiktools_contracts::event_catalog::is_canonical_live_trigger)
+    {
+        return false;
+    }
+    let platform_field = json!({"platform":true});
+    let guard = |filter: &Value| {
+        filter["path"]
+            .as_str()
+            .and_then(|path| crate::services::read_event_path(&platform_field, path))
+            == Some(&Value::Bool(true))
+            && matches!(filter["operator"].as_str(), Some("eq" | "eq-text"))
+            && !filter["values"].is_array()
+            && filter["value"]
+                .as_str()
+                .is_some_and(|id| !id.trim().is_empty())
+    };
+    let required = record["filters"].as_array().is_some_and(|filters| {
+        if record["matchMode"] == "or" {
+            !filters.is_empty() && filters.iter().all(guard)
+        } else {
+            filters.iter().any(guard)
+        }
+    });
+    required
+        || record["anyOf"].as_array().is_some_and(|groups| {
+            !groups.is_empty()
+                && groups.iter().all(|group| {
+                    group
+                        .as_array()
+                        .is_some_and(|filters| filters.iter().any(guard))
+                })
+        })
+}
+
 fn trigger_matches(saved: &str, incoming: &str, platform: Option<&Value>) -> bool {
     // Replayed live envelopes keep their ingress platform stamp, so the
     // reverse crossing stays accurate for captured native traffic; synthetic
@@ -110,9 +154,18 @@ impl AppCore {
         let pinned = record.map_or_else(Vec::new, |record| {
             self.pin_sample_to_record(&mut event, source, record)
         });
-        // Same order as the live pipeline: domain fan-out first (subscribers and
-        // subscribers always see a fired event), then enrichment, then the
-        // match that decides whether any action executes.
+        // Stop before publication. A missing source must not turn a scoped
+        // preview into a real fire of another, unscoped rule.
+        if record.is_some_and(|draft| missing_preview_platform(draft, &event)) {
+            return json!({
+                "trigger": trigger, "eventSource": source, "pinned": pinned,
+                "status": "error", "error": "invalid_params", "summary": PLATFORM_REQUIRED,
+                "matched": 0, "draftMatched": false,
+            });
+        }
+        // Raw subscribers run before enrichment. Derive their command fields
+        // from the final comment, including any coherent sample pins.
+        crate::live_events::refresh_preview_chat(&mut event);
         let event = AutomationEvent::owner(event);
         if !self.publish_live_domain_event(&event) {
             return json!({"status":"error","error":"authority_required","matched":0,"draftMatched":false});
@@ -302,6 +355,12 @@ impl AppCore {
         // undo it against the sample's non-command comment.
         crate::live_events::refresh_preview_chat(&mut event);
         let pinned = self.pin_sample_to_record(&mut event, source, record);
+        if missing_preview_platform(record, &event) {
+            return json!({
+                "eventName": trigger, "eventSource": source, "pinned": pinned,
+                "status":"error", "test": true, "error":"invalid_params", "summary": PLATFORM_REQUIRED,
+            });
+        }
         if !self.automation.runtime_event_record_matches(record, &event) {
             // Name the replayed data so a mismatch against a plugin sample
             // (hotkey.pressed ships key "k") or a stale live event reads as
@@ -809,8 +868,21 @@ fn fire_no_match(
 
 #[cfg(test)]
 mod tests {
-    use super::{event_data_preview, event_data_snapshot};
+    use super::{event_data_preview, event_data_snapshot, missing_preview_platform};
     use serde_json::json;
+
+    #[test]
+    fn optional_provider_filters_do_not_require_a_custom_event() {
+        let event = json!({"type":"live.chat"});
+        let provider = json!({"path":"event.platform","operator":"eq","value":"acme.provider"});
+        let payload = json!({"path":"event.data.comment","operator":"eq","value":"hello"});
+        for draft in [
+            json!({"matchMode":"or","filters":[provider,payload]}),
+            json!({"anyOf":[[provider],[payload]]}),
+        ] {
+            assert!(!missing_preview_platform(&draft, &event));
+        }
+    }
 
     #[test]
     fn data_preview_truncates_multibyte_text_on_a_char_boundary() {
