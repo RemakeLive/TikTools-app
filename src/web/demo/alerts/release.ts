@@ -1,7 +1,7 @@
 // The UI and desktop installer come from the same immutable release asset.
-export const stageVersion = '0.6.0';
-export const stageDigest = '8d24e0eef3051bae289c738c430bfda3c4c384d3f9665bc636c6b07c6ddbaacb';
-export const stageSize = 27824;
+export const stageVersion = '0.7.0';
+export const stageDigest = 'af7539da267bfe287d23392084d9bb8384b9c2ec531e3f83310ed9e63d52d097';
+export const stageSize = 120394;
 const repository = 'https://github.com/RemakeLive/plugins-example-tiktools/releases/';
 const tag = 'stage-alerts-v' + stageVersion;
 export const stageRelease = repository + 'tag/' + tag;

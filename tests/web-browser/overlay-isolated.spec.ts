@@ -40,6 +40,10 @@ test('an isolated overlay context receives Test alerts and reconnects after relo
   await expect(overlay.locator('[data-overlay-alert] strong')).toHaveText('Luna sent Rose!');
 
   await expect(preview.locator('[data-overlay-alert] strong')).toHaveText('Luna sent Rose!');
+  const rose = '[data-gift="rose"] canvas';
+  await expect(overlay.locator(rose)).toBeVisible();
+  await expect(preview.locator(rose)).toBeVisible();
+  await expect(page.frameLocator('[data-plugin-frame]').locator(rose)).toBeVisible();
   await expect(page.frameLocator('[data-plugin-frame]').locator('#plugin-alert [data-stage]')).toHaveAttribute('data-stage', 'gift');
   await overlay.reload();
   await expect(overlay.locator('body')).toHaveAttribute('data-ready', 'true');

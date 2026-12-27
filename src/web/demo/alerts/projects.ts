@@ -2,7 +2,8 @@ import type { StageDocument } from '@remakelive/stage-engine';
 import type { OverlaySignal } from '@tiktools/overlay-sdk';
 import { shallowReactive } from 'vue';
 import { alertFromSignal, styledAlert, winnerType, type AlertKind, type AlertSettings, type StyledAlert } from './settings.ts';
-import { project, starter, sample } from './template.ts';
+import { sampleAlert } from '@tiktools/stage-alerts';
+import { alertProject } from '@tiktools/stage-alerts/visual';
 import { stageOutput } from './output.ts';
 
 export type Example = 'overlay' | 'animation' | 'webgl';
@@ -10,16 +11,8 @@ export type Cue = { type: 'signal'; name: string; data: Record<string, string | 
 
 type ProjectOutput = (scene: StageDocument, cue: Cue, alert?: StyledAlert) => void;
 function createProject(projectOutput: ProjectOutput | undefined, id: string, settings: AlertSettings, label: string, kind?: AlertKind, example?: Example) {
-  const alert = kind && sample(settings, kind);
-  const scene: StageDocument | undefined = alert && project(starter(alert.kind), alert, label);
-  if (scene && alert) {
-    scene.name = label;
-    const first = scene.scenes[0];
-    if (!first?.layers[0]) throw new Error('Missing alert layer');
-    first.start = { signal: alert.kind };
-    first.duration = alert.durationMs;
-    first.layers[0].props = { kind: label, event: alert.kind, text: { $from: 'text', default: alert.text } };
-  }
+  const alert = kind && sampleAlert(settings, kind);
+  const scene = kind && alertProject(settings, kind, label);
   let port: MessagePort | undefined;
   let channel: BroadcastChannel | undefined;
   const item = shallowReactive({
