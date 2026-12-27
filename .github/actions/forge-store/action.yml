@@ -29,7 +29,6 @@ runs:
           Linux)
             store_home=".tiktools-forge/$version/home"
             platform="ubuntu24-$RUNNER_ARCH"
-            snapshot="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
             ;;
           Windows)
             # Native MSVC units are specific to the hosted image.
@@ -39,12 +38,13 @@ runs:
             fi
             store_home=C:/fw-forge-home
             platform="msvc-$RUNNER_ARCH-$ImageOS-$ImageVersion"
-            # Archiving this store can take longer than the build. Reuse the
-            # first successful snapshot per UTC day, image, toolchain and lock.
-            snapshot=$(date -u +day-%Y%m%d)
             ;;
           *) exit 2 ;;
         esac
+        # One snapshot per UTC day. Forge validates units across lockfile
+        # changes, so the key omits Cargo.lock: later same-day remake pushes
+        # exact-hit and skip the multi-minute archive instead of rewriting it.
+        snapshot=$(date -u +day-%Y%m%d)
         echo "snapshot=$snapshot" >> "$GITHUB_OUTPUT"
         echo "home=$store_home" >> "$GITHUB_OUTPUT"
         echo "prefix=forge-store-$version-rust$RUSTUP_TOOLCHAIN-$platform-" >> "$GITHUB_OUTPUT"
@@ -55,7 +55,7 @@ runs:
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.store.outputs.home }}/store
-        key: ${{ steps.store.outputs.prefix }}${{ hashFiles('Cargo.lock') }}-${{ steps.store.outputs.snapshot }}
+        key: ${{ steps.store.outputs.prefix }}${{ steps.store.outputs.snapshot }}
         restore-keys: ${{ steps.store.outputs.prefix }}
 
     # The Windows build script provisions its executable and reports both statuses.
