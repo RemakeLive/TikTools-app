@@ -57,7 +57,7 @@ jobs:
         run: |
           bun -e 'const version = process.env.RELEASE_TAG.slice(1).split("+")[0]; console.log(`prerelease=${version.includes("-")}`)' >> "$GITHUB_OUTPUT"
           # Owner-approved manual alpha. Every other tag retains normal signing policy.
-          if [[ "$RELEASE_TAG" == 'v4.8.0-alpha.5' ]]; then
+          if [[ "$RELEASE_TAG" == 'v4.8.0-alpha.6' ]]; then
             echo 'manual_download=true' >> "$GITHUB_OUTPUT"
           else
             echo 'manual_download=false' >> "$GITHUB_OUTPUT"
@@ -285,7 +285,7 @@ jobs:
           RELEASE_PLATFORM: ${{ matrix.platform }}
         run: bun scripts/release/package-installers.ts
 
-      - name: Test clean Windows install and upgrade from alpha.4
+      - name: Test clean Windows install and upgrade from alpha.5
         if: runner.os == 'Windows' && needs.version.outputs.manual_download == 'true'
         shell: pwsh
         timeout-minutes: 8
@@ -439,7 +439,11 @@ jobs:
           fi
           if [ "$MANUAL_DOWNLOAD" = "true" ]; then
             test "$PRERELEASE" = "true"
-            args+=(--latest=false --notes "Unsigned manual alpha for testing. Back up your profile and verify SHA256SUMS.txt before installing. Automatic updates are disabled in this build. The guided demo now uses the Stage Engine workspace, independent alert projects and portable 3D gifts. Stage Alerts 0.7.1 is a separate unsigned plugin for desktop. Try it at https://remakelive.github.io/TikTools-app/demo/?locale=en#/plugins or download it from https://github.com/RemakeLive/plugins-example-tiktools/releases/tag/stage-alerts-v0.7.1.")
+            args+=(--latest=false --notes "Unsigned manual alpha for Linux and Windows x86-64. Automatic updates are disabled. Back up your profile and verify SHA256SUMS.txt before installing.
+
+          - The plugin loader now uses the desktop app version for compatibility checks. Upgrade TikTools before installing TextIntel 0.5.0 or Moderation 0.3.0. These optional chat processors can receive LIVE chat from multiple providers. Review your provider filters before upgrading.
+          - This build includes the signed TikTok LIVE provider 1.0.7. Kick remains outside the default bundle.
+          - Try [Stage Alerts in the demo](https://remakelive.github.io/TikTools-app/demo/?locale=en#/plugins) or install the [separate unsigned desktop plugin](https://github.com/RemakeLive/plugins-example-tiktools/releases/tag/stage-alerts-v0.7.1).")
           fi
           # Creating an existing release must fail: never overwrite historical assets.
           gh release create "$RELEASE_TAG" -R "$RELEASE_REPO" release-assets/* "${args[@]}"

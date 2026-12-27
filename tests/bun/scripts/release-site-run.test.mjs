@@ -146,7 +146,7 @@ function checkWatcherMode(mode) {
         jobs[0].steps.push({ name: 'Hold verified manual prerelease for installer checks', status: 'completed', conclusion: 'success' });
       }
       switch (args.slice(0, 2).join(' ')) {
-        case 'api ' + root + '100': format(run(100, 'release', 'push', MOCK_MODE === 'manual' ? 'v4.8.0-alpha.5' : 'v4.7.1', 2)); break;
+        case 'api ' + root + '100': format(run(100, 'release', 'push', MOCK_MODE === 'manual' ? 'v4.8.0-alpha.6' : 'v4.7.1', 2)); break;
         case 'api ' + root + '100/attempts/2/jobs?per_page=100': format(jobs); break;
         case 'api ' + root + '100/artifacts?per_page=2&name=' + name: {
           const artifacts = ['legacy', 'recover', 'replacement-no-receipt'].includes(MOCK_MODE) ? [] : [{ name, expired: MOCK_MODE === 'expired' }];
