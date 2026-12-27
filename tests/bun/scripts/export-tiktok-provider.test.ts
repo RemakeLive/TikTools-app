@@ -19,6 +19,15 @@ test('exports a provider workspace that resolves independently with its original
     const parsed = Bun.TOML.parse(lock);
     const packages = 'package' in parsed ? parsed.package : undefined;
     if (!Array.isArray(packages)) throw new Error('Expected a Cargo package list');
+    const wrapper = Bun.TOML.parse(await readFile(join(app, 'providers/tiktok/Cargo.lock'), 'utf8'));
+    if (!('package' in wrapper) || !Array.isArray(wrapper.package)) throw new Error('Missing provider package list');
+    const engines = packages.filter(pkg => pkg.name === 'rquickjs-sys');
+    expect(engines).toHaveLength(1);
+    expect(engines[0].version).toMatch(/^0\.15\./);
+    const embedded = wrapper.package.filter(pkg => pkg.name === 'rquickjs-sys');
+    expect(embedded).toHaveLength(1);
+    expect(embedded[0].version).toBe(engines[0].version);
+    expect(embedded[0].checksum).toBe(engines[0].checksum);
     const signer = packages.filter(pkg => /^ttl-(live|sign)-/.test(pkg.name));
     expect(signer.map(pkg => pkg.name).sort()).toEqual([
       'ttl-live-discovery',
@@ -44,6 +53,7 @@ test('exports a provider workspace that resolves independently with its original
     expect(sdk).toHaveLength(3);
     const host = Bun.TOML.parse(await readFile(join(app, 'Cargo.lock'), 'utf8'));
     if (!('package' in host) || !Array.isArray(host.package)) throw new Error('Missing host package list');
+    expect(host.package.some(pkg => pkg.name === 'rquickjs-sys')).toBe(false);
     const source = host.package.find(pkg => pkg.name === 'tiktools-provider-sdk')?.source;
     expect(source).toMatch(/^git\+https:\/\/github\.com\/RemakeLive\/tiktools-provider-sdk\?rev=([a-f0-9]{40})#\1$/);
     for (const pkg of sdk) expect(pkg.source).toBe(source);
