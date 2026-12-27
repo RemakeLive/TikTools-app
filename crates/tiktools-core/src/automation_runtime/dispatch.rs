@@ -361,7 +361,7 @@ impl AppCore {
         // Same injection as live fan-out: the dry run renders against the
         // event plus this record's `match.*` captures.
         let captures = self.automation.match_captures_for(record, &event);
-        let view = crate::services::AutomationService::event_for_saved_rule(record, &event);
+        let view = matched.render_input(&event);
         let render_event = crate::services::event_with_match_captures(&view, &captures);
         let mut runs = Vec::with_capacity(actions.len());
         let Ok(context) = self
@@ -566,8 +566,7 @@ impl AppCore {
             // `match.*` captures join the envelope only after the cooldown
             // claim, and only for action rendering: liveness, claims and
             // delegated projections keep seeing the original event.
-            let view =
-                crate::services::AutomationService::event_for_saved_rule(&record.definition, event);
+            let view = record.render_input(event);
             let render_event = crate::services::event_with_match_captures(&view, &record.captures);
             let mut action_occurrences = std::collections::BTreeMap::<&str, u32>::new();
             for action in &record.actions {

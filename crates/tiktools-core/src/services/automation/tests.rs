@@ -218,6 +218,41 @@ fn live_matching_uses_catalog_destinations_and_retains_native_scope() {
 }
 
 #[test]
+fn subscription_input_binding_tracks_replacement_without_changing_the_observation() {
+    let service = AutomationService::default();
+    let canonical = "live.subscription";
+    let old = tiktools_contracts::event_catalog::legacy_live_trigger(canonical).unwrap();
+    let rule = |trigger: &str| {
+        json!({
+            "id":"subscriber", "enabled":true, "trigger":trigger, "actionIds":[],
+            "filters":[{"path":"event.type","operator":"eq","value":trigger}]
+        })
+    };
+    let native = json!({
+        "id":"observation","type":canonical,"platform":crate::live_platforms::TIKTOK_PROVIDER_ID,
+        "data":{"months":2}
+    });
+    let external = json!({"type":canonical,"platform":"acme.twitch"});
+    service.replace_snapshot(&json!({"events":[rule(old)]}));
+    let first = service.matching_records(&native);
+    assert_eq!(first.len(), 1);
+    assert_eq!(first[0].render_input(&native)["type"], old);
+    assert_eq!(first[0].render_input(&external)["type"], canonical);
+    assert!(service.matching_records(&external).is_empty());
+    assert_eq!(native["type"], canonical);
+
+    service.upsert_event(rule(canonical));
+    assert!(!service.is_match_live(&first[0]));
+    let updated = service.matching_records(&native);
+    assert_eq!(updated.len(), 1);
+    assert!(matches!(
+        updated[0].render_input(&native),
+        std::borrow::Cow::Borrowed(_)
+    ));
+    assert_eq!(service.matching_records(&external).len(), 1);
+}
+
+#[test]
 fn migrated_live_filters_preserve_the_original_provider_and_or_conditions() {
     let service = AutomationService::default();
     service.upsert_event(json!({
