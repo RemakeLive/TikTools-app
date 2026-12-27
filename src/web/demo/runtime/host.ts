@@ -10,9 +10,9 @@ import type { AutomationEvent } from '../../../automation/types.ts';
 import { EVENT_CATALOG, isBuiltinEventInput } from '@automation/contracts/events.ts';
 import { sampleEventForType } from '@automation/event-registry.ts';
 import { MAX_ANYOF_GROUP_FILTERS, MAX_ANYOF_GROUPS } from '@automation/behavior/filter-simulation.ts';
-import { customInput, matchDemoRule, pinSample } from './automation-events.ts';
+import { compileDemoRule, compileDemoTrigger, customInput, indexDemoRules, matchDemoRule, pinSample, type DemoRule } from './automation-events.ts';
 import { renderTemplate } from '../../../automation/behavior/templates.ts';
-import { liveTopic, TIKTOK_PROVIDER_ID } from '@automation/live-topics.ts';
+import { TIKTOK_PROVIDER_ID } from '@automation/live-topics.ts';
 import type { AnalyticsTotals, UiEvent } from '../../../shared/messages.ts';
 import type { RequestMetadata, ResourceVersion } from '@/shared/api/control-contracts.ts';
 import type { RuntimeVariable } from '@/entities/runtime-global/lib/runtime-variable.ts';
@@ -85,6 +85,13 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   let runSequence = 0;
   let manualSequence = 0;
   const lastActivity = new Map<string, AutomationEvent>();
+  // Invalidate on rule writes and rebuild once on demand, even after a batch.
+  // Actions are resolved separately at execution time.
+  let ruleIndex: ReturnType<typeof indexDemoRules> | undefined;
+  function activeRules(type: string) {
+    ruleIndex ??= indexDemoRules(snapshot.events);
+    return ruleIndex.get(type) ?? [];
+  }
   let syntheticConnection = state.liveStatus.connected;
   let connectionSequence = 0;
   let syntheticCreator = state.liveStatus.uniqueId ?? 'demo_creator';
@@ -157,6 +164,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       const target = list[index];
       if (target !== undefined) target.enabled = operation === 'enable';
     }
+    if (kind === 'event') ruleIndex = undefined;
     versions.set(`${kind}:${id}`, String(BigInt(before.revision) + 1n));
     committed.add(`automation.${operation}`);
     return { result: operation === 'delete' ? { id, deleted: true } : clone(list.find((r) => r.id === id)), meta: { resourceVersions: [resource(kind, id)], ...(meta?.commandId ? { command: { commandId: meta.commandId, state: 'succeeded' as const, committedAt: DEMO_AT + ticks } } : {}) } };
@@ -173,11 +181,10 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       },
     };
   }
-  function manualInput(trigger: string, custom: unknown, rule?: LiveEvent): { event: AutomationEvent; source: EventSource } {
+  function manualInput(trigger: string, custom: unknown, rule?: DemoRule): { event: AutomationEvent; source: EventSource } {
     const id = `demo-test-${++manualSequence}`;
     const timestamp = DEMO_AT + ticks * demoTiming.tickMs;
-    const topic = liveTopic(trigger);
-    const type = topic?.id ?? trigger;
+    const { type, live } = rule ?? compileDemoTrigger(trigger);
     const extension = snapshot.eventTypes?.find(item => item.type === type);
     if (!extension && !EVENT_CATALOG.some(entry => entry.v1 && entry.id === type)) {
       throw new DemoRpcError('demo_unsupported', 'This trigger has no simulated event.');
@@ -195,7 +202,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       user: sample.user ? { ...sample.user, uniqueId: 'luna', nickname: 'Luna' } : null,
       data: data ? { ...data, msgId: id } : clone(extension?.sample ?? sample.data),
       creator: creatorIdentity(), connectionId: syntheticConnection ? state.liveStatus.connectionId : null,
-      ...(topic ? { platform: TIKTOK_PROVIDER_ID } : {}),
+      ...(live ? { platform: TIKTOK_PROVIDER_ID } : {}),
     };
     return { event, source: 'sample' };
   }
@@ -247,15 +254,16 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     });
   }
   function manualRule(record: LiveEvent, custom: unknown, fire: boolean) {
-    const { event, source } = manualInput(record.trigger, custom, record);
+    const candidate = compileDemoRule(record);
+    const { event, source } = manualInput(record.trigger, custom, candidate);
     const pinned = source === 'sample' ? pinSample(record, event) : [];
-    const draft = matchDemoRule(record, event);
+    const draft = matchDemoRule(candidate, event);
     const matches: { rule: LiveEvent; match: DemoMatch }[] = [];
     if (fire) {
-      for (const saved of snapshot.events) {
-        if (!saved.enabled || saved.id === record.id) continue;
+      for (const saved of activeRules(event.type)) {
+        if (saved.rule.id === record.id) continue;
         const match = matchDemoRule(saved, event);
-        if (match) matches.push({ rule: saved, match });
+        if (match) matches.push({ rule: saved.rule, match });
       }
     }
     if (draft) matches.push({ rule: record, match: draft });
@@ -840,7 +848,25 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     });
   }
   add('sync.v2.stagePluginSettings', () => null);
-  add('automation.set_enablement', (p) => { if (!Array.isArray(p.updates) || p.updates.length > 200) throw new DemoRpcError('invalid_params', 'Invalid enablement batch.'); let updated = 0; const missing: Array<{ kind: string; id: string }> = []; for (const value of p.updates) { const update = objectParams(value); const kind = bounded(update.kind, 'kind'); const id = bounded(update.id, 'id'); const row = rows(kind).find((r) => r.id === id); if (!row) missing.push({ kind, id }); else { row.enabled = update.enabled === true; updated++; } } return { updated, missing }; });
+  add('automation.set_enablement', (p) => {
+    if (!Array.isArray(p.updates) || p.updates.length > 200) throw new DemoRpcError('invalid_params', 'Invalid enablement batch.');
+    let updated = 0;
+    const missing: Array<{ kind: string; id: string }> = [];
+    for (const value of p.updates) {
+      const update = objectParams(value);
+      const kind = bounded(update.kind, 'kind');
+      const id = bounded(update.id, 'id');
+      const row = rows(kind).find(r => r.id === id);
+      if (!row) {
+        missing.push({ kind, id });
+        continue;
+      }
+      row.enabled = update.enabled === true;
+      if (kind === 'event') ruleIndex = undefined;
+      updated++;
+    }
+    return { updated, missing };
+  });
   add('bundles.assets.list', () => ({ items: [], nextCursor: null }));
   add('teams.accessible.list', () => ({ items: [] })); add('teams.hosts.list', () => ({ items: [] })); add('teams.devices.list', () => ({ items: [] }));
   add('teams.host.status', () => ({ state: 'stopped', hostId: null, lastError: null }));
@@ -914,10 +940,10 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   }
   function runRules(envelope: AutomationEvent) {
     lastActivity.set(envelope.type, envelope);
-    for (const rule of snapshot.events) {
-      if (!rule.enabled) continue;
-      const match = matchDemoRule(rule, envelope);
+    for (const candidate of activeRules(envelope.type)) {
+      const match = matchDemoRule(candidate, envelope);
       if (!match) continue;
+      const { rule } = candidate;
       const viewer = rule.cooldownScope === 'user' ? envelope.user?.uniqueId : undefined;
       const key = JSON.stringify([rule.id, viewer]);
       if (envelope.timestamp - (cooldowns.get(key) ?? 0) < rule.cooldownMs) continue;
