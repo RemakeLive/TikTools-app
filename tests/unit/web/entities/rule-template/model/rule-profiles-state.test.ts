@@ -150,6 +150,25 @@ test('profile names slug to valid unique ids', () => {
   expect(slugProfileId('9lives')).toBe('9lives');
 });
 
+test('a profile switch leaves retired events and exclusive actions disabled while preserving shared actions', async () => {
+  const events = [
+    liveEvent({ id: 'old', trigger: EVENT_KIND.tiktokChat, actionIds: ['exclusive', 'shared'], enabled: false }),
+    liveEvent({ id: 'current', trigger: EVENT_KIND.liveChat, actionIds: ['shared'] }),
+  ];
+  const actionIds = ['exclusive', 'shared', 'standalone'];
+  const host = createAutomationHost({ source: { events, actions: actionIds.map(id => liveAction({ id })) } });
+  const { client } = createFakeControlClient(host.handle);
+  const state = useRuleProfiles(client, () => false);
+  await state.switchProfile(DEFAULT_PROFILE_ID, { eventIds: events.map(event => event.id), actionIds, events });
+  expect(host.enablements).toEqual([
+    { kind: 'event', id: 'old', enabled: false },
+    { kind: 'event', id: 'current', enabled: true },
+    { kind: 'action', id: 'exclusive', enabled: false },
+    { kind: 'action', id: 'shared', enabled: true },
+    { kind: 'action', id: 'standalone', enabled: true },
+  ]);
+});
+
 test('switch enables the target, disables everything else, prunes deleted rules', async () => {
   // Arrange: profile A owns ea and aa plus 'gone', a rule the host no longer has; profile B owns eb
   const store: Record<string, string> = {

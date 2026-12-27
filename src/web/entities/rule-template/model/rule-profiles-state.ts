@@ -2,7 +2,7 @@ import { ref } from 'vue';
 import type { ControlClient } from '@/shared/api/control-client.ts';
 import { ControlCallError, errorMessage } from '@/shared/api/control-client.ts';
 import type { AppliedRuleTemplate } from '../lib/rule-templates.ts';
-import { DEFAULT_PROFILE_ID, resolvedPacks, slugProfileId, type ProfilePack, type RuleProfile, type ProfileUniverse } from '../lib/rule-profiles.ts';
+import { DEFAULT_PROFILE_ID, profileActivation, resolvedPacks, slugProfileId, type ProfilePack, type RuleProfile, type ProfileUniverse } from '../lib/rule-profiles.ts';
 import { PROFILE_PACKS_KEY, ACTIVE_PROFILE_KEY, parseStoredProfilePacks } from './profile-pack-storage.ts';
 
 // Keep the existing entry point for profile document consumers and stores.
@@ -76,14 +76,13 @@ export function useRuleProfiles(control: ControlClient, persistence: () => boole
     const target = resolved.find((pack) => pack.id === id);
     if (!target) throw new Error(`unknown profile ${id}`);
     error.value = null;
-    const liveEvents = new Set(target.eventIds);
-    const liveActions = new Set(target.actionIds);
+    const active = profileActivation(target, universe.events ?? []);
     const updates: Array<{ kind: 'event' | 'action'; id: string; enabled: boolean }> = [];
     const addUpdate = (kind: 'event' | 'action', recordId: string): void => {
       updates.push({
         kind,
         id: recordId,
-        enabled: kind === 'event' ? liveEvents.has(recordId) : liveActions.has(recordId),
+        enabled: kind === 'event' ? active.eventIds.has(recordId) : active.actionIds.has(recordId),
       });
     };
     for (const eventId of universe.eventIds) addUpdate('event', eventId);

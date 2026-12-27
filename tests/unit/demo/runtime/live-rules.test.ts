@@ -34,11 +34,15 @@ it('keeps every retired input out of dispatch while indexing current and plugin 
   expect(index.get(winnerType)).toEqual([winner]);
 });
 
-it('rejects retired triggers before saving, replaying a native observation or running unrelated saved rules', async () => {
+it('rejects active retired triggers before saving, replaying a native observation or running unrelated saved rules', async () => {
   const { host, client, dispose } = createDemoFixture('feed');
   try {
     await client.call(RPC.automationCreate, { kind: 'action', record: action });
     await expect(client.call(RPC.automationCreate, { kind: 'event', record: retired })).rejects.toMatchObject(rejected);
+    const dormant = { ...retired, id: 'imported-draft', enabled: false };
+    await client.call(RPC.automationCreate, { kind: 'event', record: dormant });
+    await expect(client.call(RPC.automationEnable, { kind: 'event', id: dormant.id })).rejects.toMatchObject(rejected);
+    await expect(client.call(RPC.automationFire, { record: dormant })).rejects.toMatchObject(rejected);
     for (let tick = 0; tick < firstGiftTick; tick++) host.step();
     await client.call(RPC.automationCreate, { kind: 'event', record: gift });
     await expect(client.call(RPC.automationUpdate, { kind: 'event', record: retired })).rejects.toMatchObject(rejected);

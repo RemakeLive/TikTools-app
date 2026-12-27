@@ -1,4 +1,4 @@
-import { liveTopic } from '@automation/live-topics.ts';
+import { isLegacyLiveTrigger } from '@automation/live-topics.ts';
 import { ControlCallError, type ControlClient } from '@/shared/api/control-client.ts';
 import type { AppliedRuleTemplate } from '../lib/rule-templates.ts';
 
@@ -8,11 +8,20 @@ function invalidPreview(): ControlCallError {
   return new ControlCallError('protocol', 'Invalid LIVE import preview.');
 }
 
+/** Fresh copies without native conversion stay dormant until reviewed. */
+export function draftRetiredImport(entry: AppliedRuleTemplate): AppliedRuleTemplate {
+  if (!isLegacyLiveTrigger(entry.event.trigger)) return entry;
+  return {
+    event: { ...entry.event, enabled: false },
+    actions: entry.actions.map(action => ({ ...action, enabled: false })),
+  };
+}
+
 /** Uses the native policy only for fresh, local graphs before opening review. */
 export async function previewLiveImport(
   control: ControlClient, entries: AppliedRuleTemplate[],
 ): Promise<{ entries: AppliedRuleTemplate[]; diagnostics?: LiveImportDiagnostics }> {
-  if (!entries.some(({ event }) => liveTopic(event.trigger)?.legacyId === event.trigger)) {
+  if (!entries.some(({ event }) => isLegacyLiveTrigger(event.trigger))) {
     return { entries };
   }
   const preview = await control.call<{
@@ -27,5 +36,5 @@ export async function previewLiveImport(
     else if (status === 'legacy-review-required') diagnostics.retained += 1;
     else if (status !== 'unchanged') throw invalidPreview();
   }
-  return { entries: preview.entries, diagnostics };
+  return { entries: preview.entries.map(draftRetiredImport), diagnostics };
 }

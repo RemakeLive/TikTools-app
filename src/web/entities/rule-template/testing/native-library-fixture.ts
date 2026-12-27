@@ -1,4 +1,5 @@
 import type { BehaviorSnapshot } from '@automation/behavior/types.ts';
+import { profileActivation, resolvedPacks } from '../lib/rule-profiles.ts';
 import type { AutomationKind, AutomationRecord } from '@/entities/automation/model/record-versions.ts';
 import { ControlCallError, type ControlCallOptions, type ResourceVersion, type RpcParams } from '@/shared/api/control-client.ts';
 import type { LibraryCatalog, LibraryCommandStatus, LibraryHistoryEntry, LibraryHistoryPage, LibraryHistoryQuery, LibraryIntent, LibraryMutation, LibraryProfileReview, LibraryProfileReviewState, LibrarySnapshot, LibraryState } from '../model/library-contracts.ts';
@@ -335,10 +336,11 @@ export function nativeLibraryHost(business: (method: string, params?: RpcParams,
         pack.name = mutation.name;
       }
       if (mutation.operation === 'switch-profile') {
-        const pack = current.packs.find((entry) => entry.id === mutation.id);
-        const owned = { event: new Set(current.packs.flatMap((entry) => entry.eventIds)), action: new Set(current.packs.flatMap((entry) => entry.actionIds)) };
-        const updates = [...before.definitions.events.map((record) => ({ kind: 'event', id: record.id, enabled: mutation.id === 'default' ? !owned.event.has(record.id) : !!pack?.eventIds.includes(record.id) })),
-          ...before.definitions.actions.map((record) => ({ kind: 'action', id: record.id, enabled: mutation.id === 'default' ? !owned.action.has(record.id) : !!pack?.actionIds.includes(record.id) }))];
+        const { events, actions } = before.definitions;
+        const packs = resolvedPacks(current.packs, events.map(row => row.id), actions.map(row => row.id));
+        const active = profileActivation(packs.find(entry => entry.id === mutation.id), events);
+        const updates = [...events.map(record => ({ kind: 'event', id: record.id, enabled: active.eventIds.has(record.id) })),
+          ...actions.map(record => ({ kind: 'action', id: record.id, enabled: active.actionIds.has(record.id) }))];
         await call('automation.set_enablement', { updates }); current.activeId = mutation.id;
       }
       if (mutation.operation === 'apply-template' || mutation.operation === 'import-profile') {

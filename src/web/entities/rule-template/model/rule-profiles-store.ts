@@ -13,7 +13,7 @@ import { DEFAULT_PROFILE_ID, instantiateProfile, parseRuleProfileImport, resolve
 import { buildProfileDoc } from '../lib/profile-document.ts';
 import { notifyApp } from '@/app/model/app-notifications.ts';
 import { libraryJournal } from './library-journal.ts';
-import { previewLiveImport } from './live-import-preview.ts';
+import { draftRetiredImport, previewLiveImport } from './live-import-preview.ts';
 
 export const useRuleProfilesStore = defineStore('rule-profiles', () => {
   const client = useControlClient();
@@ -29,6 +29,7 @@ export const useRuleProfilesStore = defineStore('rule-profiles', () => {
   function universe() {
     return {
       eventIds: automation.behavior.events.map((event) => event.id),
+      events: automation.behavior.events,
       actionIds: automation.behavior.actions.map((action) => action.id),
     };
   }
@@ -47,7 +48,7 @@ export const useRuleProfilesStore = defineStore('rule-profiles', () => {
     guarded(async () => {
       if (!memory.value) {
         const captured = context();
-        const preview = normalizeLive ? await previewLiveImport(client, applied) : { entries: applied, diagnostics: undefined };
+        const preview = normalizeLive ? await previewLiveImport(client, applied) : { entries: applied.map(draftRetiredImport), diagnostics: undefined };
         await library.request({
           operation: 'import-profile', profile: { id: profile.id, name: profile.name, description: profile.description },
           entries: preview.entries,

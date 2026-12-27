@@ -55,7 +55,7 @@ const asLiveRecord = (record: unknown, kind: 'action' | 'event'): LiveAction | L
     if (kind === 'action') {
       if (isLiveAction(record)) return record;
     } else if (isLiveEvent(record)) {
-      requireCurrentTrigger(record.trigger);
+      if (record.enabled) requireCurrentTrigger(record.trigger);
       return record;
     }
   }
