@@ -29,12 +29,14 @@ pub(crate) fn processor_status_entries(
             let metric = metrics.get(&key).cloned().unwrap_or_default();
             let status = if !enabled {
                 "disabled"
-            } else if capabilities
-                .require_capability(
-                    &plugin.manifest,
-                    super::index::required_capability(&descriptor),
-                )
-                .is_err()
+            } else if (!descriptor.event_types.is_empty()
+                && super::index::active_topics(&descriptor).next().is_none())
+                || capabilities
+                    .require_capability(
+                        &plugin.manifest,
+                        super::index::required_capability(&descriptor),
+                    )
+                    .is_err()
             {
                 "unavailable"
             } else if health

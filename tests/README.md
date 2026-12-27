@@ -47,17 +47,20 @@ host UI behavior remain covered in this repository.
 ## LIVE processor upgrades
 
 By default, `historical_live_processor_upgrade` creates two test packages and
-a temporary signing key. It checks TikTok-only chat delivery, upgrades to a version
-subscribed to all LIVE providers and checks each processor receives exactly
-one call per message. It then uninstalls and reinstalls the older version.
+a temporary signing key. It verifies that an installed processor with only a
+retired V1 subscription receives no messages. After upgrading to `live.chat`,
+each processor receives exactly one call per message from either provider.
+Reinstalling the older version leaves its original subscriptions intact and
+the processor unavailable again.
 The built-in pair exercises signature verification with a synthetic publisher.
 
 To check two original release packages for your platform,
-verify their published SHA-256 checksums first. Set both paths to versions
-of the same process plugin with unchanged processor IDs, using the older
-TikTok-only version first. The test reviews both files before installing
-either, then uses the reviewed copies with the real installer and dispatcher
-in a temporary host. A recording runtime replaces the packaged executables.
+verify their published SHA-256 checksums first. Choose two versions of the
+same process plugin with unchanged processor IDs. Put the version with the
+retired V1 chat subscription first. The test reviews both files before
+installing either, then uses the reviewed copies with the real installer and
+dispatcher in a temporary host. A recording runtime replaces the packaged
+executables.
 
 For signed releases, set `TIKTOOLS_CHAT_PUBLISHER_KEYS` to a public
 `tiktools_plugin_package::KeysDocument` JSON file obtained through an

@@ -1,8 +1,8 @@
 use super::*;
 use crate::control::test_support::{temp_paths, Emitter};
 use crate::paths::AppPaths;
+use crate::tests::v1;
 use crate::NoopMediaHost;
-use tiktools_contracts::event_catalog::legacy_live_trigger;
 use tiktools_plugin_installer::SignatureStatus;
 use tiktools_plugin_package::{
     pack, sign_archive, KeyId, KeyRole, PackRequest, SigningKey, TrustedKey,
@@ -165,7 +165,7 @@ async fn assert_delivery(core: &Arc<AppCore>, platform: &str, expected: bool) {
 #[tokio::test]
 async fn signed_live_subscriptions_follow_the_installed_version_and_activation() {
     let paths = temp_paths("signed-live-processor");
-    let old = legacy_live_trigger("live.chat").unwrap();
+    let old = v1::CHAT;
     let calls = Arc::new(AtomicU64::new(0));
     let recorded = Arc::clone(&calls);
     let (core, key) = host(
@@ -200,8 +200,8 @@ async fn signed_live_subscriptions_follow_the_installed_version_and_activation()
     let install = core.install_plugin(&first, false).unwrap();
     assert_eq!(install.receipt.signature.status, SignatureStatus::Verified);
     assert_eq!(core.processor_list()[0]["eventTypes"], json!([old]));
-    assert_eq!(core.processor_list()[0]["status"], "ready");
-    assert_delivery(&core, crate::live_platforms::TIKTOK_PROVIDER_ID, true).await;
+    assert_eq!(core.processor_list()[0]["status"], "unavailable");
+    assert_delivery(&core, crate::live_platforms::TIKTOK_PROVIDER_ID, false).await;
     assert_delivery(&core, "other", false).await;
     let probe = core
         .processor_test(
@@ -212,6 +212,24 @@ async fn signed_live_subscriptions_follow_the_installed_version_and_activation()
         .await
         .unwrap();
     assert!(!probe.ok);
+    assert!(
+        !core
+            .processor_test(ID, PROCESSOR, json!({}))
+            .await
+            .unwrap()
+            .ok
+    );
+    assert_eq!(calls.load(Ordering::Relaxed), 0);
+
+    // Canonical opt-in admits both providers once, even when the old
+    // subscription is still present. The signed declaration stays intact.
+    let update = core.install_plugin(&second, true).unwrap();
+    assert_eq!(update.receipt.signature.status, SignatureStatus::Verified);
+    assert_eq!(
+        core.processor_list()[0]["eventTypes"],
+        json!([old, "live.chat"])
+    );
+    assert_delivery(&core, crate::live_platforms::TIKTOK_PROVIDER_ID, true).await;
     let oversized = json!({"text": "a".repeat(MAX_PROCESSOR_EVENT_BYTES)});
     let oversized = core.processor_test(ID, PROCESSOR, oversized).await.unwrap();
     assert_eq!(
@@ -237,14 +255,6 @@ async fn signed_live_subscriptions_follow_the_installed_version_and_activation()
     );
     assert_eq!(calls.load(Ordering::Relaxed), 2);
 
-    // Canonical opt-in admits both providers once, even when the old
-    // subscription is still present. The signed declaration stays intact.
-    let update = core.install_plugin(&second, true).unwrap();
-    assert_eq!(update.receipt.signature.status, SignatureStatus::Verified);
-    assert_eq!(
-        core.processor_list()[0]["eventTypes"],
-        json!([old, "live.chat"])
-    );
     assert_delivery(&core, crate::live_platforms::TIKTOK_PROVIDER_ID, true).await;
     assert_delivery(&core, "other", true).await;
     assert_eq!(calls.load(Ordering::Relaxed), 4);
@@ -255,8 +265,8 @@ async fn signed_live_subscriptions_follow_the_installed_version_and_activation()
     let restored = core.install_plugin(&first, false).unwrap();
     assert_eq!(restored.receipt.signature.status, SignatureStatus::Verified);
     assert_delivery(&core, "other", false).await;
-    assert_delivery(&core, crate::live_platforms::TIKTOK_PROVIDER_ID, true).await;
-    assert_eq!(calls.load(Ordering::Relaxed), 5);
+    assert_delivery(&core, crate::live_platforms::TIKTOK_PROVIDER_ID, false).await;
+    assert_eq!(calls.load(Ordering::Relaxed), 4);
     core.shutdown().await;
     drop(core);
     std::fs::remove_dir_all(paths.root).unwrap();
