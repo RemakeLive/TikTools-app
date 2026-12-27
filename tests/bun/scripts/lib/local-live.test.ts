@@ -6,7 +6,7 @@ import { localFrame } from '@tests/web-browser/live-frame.ts';
 
 test('local simulation only admits the controller origin and its synthetic channel', async () => {
   const origin = 'http://127.0.0.1:4175';
-  const server = startLocalLive(origin);
+  const server = startLocalLive([origin], localChannel, localFrame);
   const connect = (uniqueId: string, from = origin) => fetch(new URL('v1/connect', server.url), {
     method: 'POST', headers: { origin: from }, body: JSON.stringify({ uniqueId }),
   });
@@ -15,7 +15,7 @@ test('local simulation only admits the controller origin and its synthetic chann
     expect(await (await connect('unavailable')).json()).toEqual({ status: 'offline' });
     const response = await connect(localChannel);
     expect(response.headers.get('access-control-allow-origin')).toBe(origin);
-    expect(await response.json()).toMatchObject({ status: 'live', roomId: '123' });
+    expect(await response.json()).toMatchObject({ status: 'live', roomId: '42' });
   } finally {
     await server.stop(true);
   }

@@ -360,6 +360,8 @@ port configuration live in TikTools-site.
 | Release, providers | `TIKTOOLS_BUILD_PROVIDERS_FROM_SOURCE`, `TIKTOOLS_TIKTOK_PROVIDER_SOURCE` | Opt into source builds or specify a local TikTok checkout instead of downloading locked binaries. |
 | Release, trust configuration | `TIKTOOLS_OFFICIAL_REGISTRY_ROOT_KEYS`, `TIKTOOLS_UPDATE_PUBLIC_KEY`, `TIKTOOLS_TIKTOK_BUNDLE_SHA256` | Registry trust roots, updater verification key and expected provider bundle digest. |
 | Release, cut and watch | `TIKTOOLS_RELEASE_REMOTE` | The default remote is `origin`. Both fetch and push must point to `RemakeLive/TikTools-app`. |
+| Web developers | `TIKTOOLS_DEMO_RELAY_ORIGIN` | Opt into a guest LIVE relay for a development demo build. Leave it unset for fictional events. The `web-app local` task clears this override and uses only the local channel for the signed-in workspace. |
+| Web developers | `REMAKE_BACKEND_DIR` | Select a trusted RemakeBackend source checkout for local tests. See [the local workspace guide](scripts/README.md#run-the-web-app-stage-and-remakebackend-locally). |
 | Release, site assembly | `TIKTOOLS_SITE_BASE`, `TIKTOOLS_SITE_ORIGIN`, `TIKTOOLS_SITE_ALLOW_DIRTY` | Defaults to /TikTools-app/ on https://remakelive.github.io. Set the last flag to 1 only for a local preview with pending changes. |
 | Release, update generator | `TIKTOOLS_RELEASE_MANIFESTS` | Read versions from a recovered checkout. Defaults to the current tree. |
 | CI, Forge pilot | `TIKTOOLS_FORGE_STORE`, `TIKTOOLS_FORGE_STORE_PROBE` | Opt into the store or its diagnostic probe with 1. |

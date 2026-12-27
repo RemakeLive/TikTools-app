@@ -1,6 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { localFrame } from '../../tests/web-browser/live-frame.ts';
 import setup from '../e2e/web-app-backend.ts';
 import { startWebAppSite } from '../e2e/web-app-site.ts';
 import { createProcessRunner } from '../lib/process-runner.ts';
@@ -9,7 +10,7 @@ import { localChannel, startLocalLive } from './local-live.ts';
 
 const origin = 'http://127.0.0.1:4175';
 const backend = 'http://127.0.0.1:4180';
-const live = startLocalLive(origin);
+const live = startLocalLive([origin], localChannel, localFrame);
 const env: Record<string, string | undefined> = {
   ...process.env,
   VITE_TIKTOOLS_WEB_BACKEND: backend,
