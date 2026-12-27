@@ -29,14 +29,7 @@ impl AppCore {
     /// would replay forever and a Galaxy draft could never match — every
     /// probe after the first would show the same stale gift.
     fn test_event_for(&self, trigger: &str, record: Option<&Value>) -> (Value, &'static str) {
-        // Legacy manual inputs may replay the new native stream, but must
-        // never borrow the last observation of a different provider.
-        let previous = self.last_event_for(trigger).or_else(|| {
-            let canonical = tiktools_contracts::event_catalog::canonical_live_trigger(trigger)?;
-            self.last_event_for(canonical)
-                .filter(|last| last["platform"] == crate::live_platforms::TIKTOK_PROVIDER_ID)
-        });
-        if let Some(mut event) = previous {
+        if let Some(mut event) = self.last_event_for(trigger) {
             let compatible = record.is_none_or(|record| {
                 record
                     .get("trigger")
@@ -109,7 +102,7 @@ impl AppCore {
         ));
         event["timestamp"] = Value::from(now_millis());
         event["type"] = Value::String(trigger.to_owned());
-        if let Err(summary) = super::normalize_manual_live_input(&mut event) {
+        if let Err(summary) = super::normalize_owner_live_preview(&mut event) {
             return json!({"status":"error","error":"invalid_params","summary":summary,"matched":0,"draftMatched":false});
         }
         // Same order as the live pipeline: domain fan-out first (subscribers and
@@ -239,7 +232,7 @@ impl AppCore {
     ) -> Value {
         let trigger = trigger.unwrap_or("live.chat");
         let (mut event, source) = self.test_event_for(trigger, None);
-        if let Err(summary) = super::normalize_manual_live_input(&mut event) {
+        if let Err(summary) = super::normalize_owner_live_preview(&mut event) {
             return json!({"status":"error","test":true,"error":"invalid_params","summary":summary});
         }
         let mut run = self.execute_action(action, &event, None, true).await;
@@ -297,7 +290,7 @@ impl AppCore {
         crate::contracts::canonicalize_chat_event(&mut event);
         let pinned = self.pin_sample_to_record(&mut event, source, record);
 
-        if let Err(summary) = super::normalize_manual_live_input(&mut event) {
+        if let Err(summary) = super::normalize_owner_live_preview(&mut event) {
             return json!({"status":"error","test":true,"error":"invalid_params","summary":summary});
         }
         if !self.automation.runtime_event_record_matches(record, &event) {

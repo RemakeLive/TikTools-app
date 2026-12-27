@@ -144,11 +144,13 @@ async fn owner_enrichment_keeps_trusted_depth_while_replacing_payload() {
     assert_eq!(
         f.core()
             .automation_state
-            .last_event
+            .observations
             .read()
             .unwrap()
+            .latest
             .as_ref()
             .unwrap()
+            .envelope
             .context()
             .depth(),
         1
@@ -307,28 +309,23 @@ async fn a_real_saved_subject_survives_payload_replacement_and_cannot_publish_as
     // Model a retained entry from a future scoped producer or an older
     // in-process generation. The private handle remains alongside the data;
     // legacy Owner getters must not expose or replay that payload as Owner.
-    *core.automation_state.last_event.write().unwrap() = Some(child.clone());
-    *core.automation_state.last_event_at.write().unwrap() = Some(42);
     core.automation_state
-        .last_events
+        .observations
         .write()
         .unwrap()
-        .insert("plugin.emit".into(), child.clone());
-    core.automation_state
-        .last_events_at
-        .write()
-        .unwrap()
-        .insert("plugin.emit".into(), 42);
+        .record(child.clone());
     assert_eq!(core.automation_context(), (None, None));
     assert_eq!(core.automation_context_for("plugin.emit"), (None, None));
     assert!(core.last_event_for("plugin.emit").is_none());
     assert!(!core
         .automation_state
-        .last_event
+        .observations
         .read()
         .unwrap()
+        .latest
         .as_ref()
         .unwrap()
+        .envelope
         .context()
         .is_owner());
     service
@@ -338,11 +335,13 @@ async fn a_real_saved_subject_survives_payload_replacement_and_cannot_publish_as
     assert!(!child.context().is_owner());
     assert!(core
         .automation_state
-        .last_event
+        .observations
         .read()
         .unwrap()
+        .latest
         .as_ref()
         .unwrap()
+        .envelope
         .context()
         .check_current()
         .is_err());

@@ -3,9 +3,72 @@
 
 use crate::helpers::{now_millis, plugin_owner};
 use crate::ipc::messages::HostMessage;
+use crate::services::AutomationService;
 use crate::{recover_rwlock_read, recover_rwlock_write, AppCore, AutomationEvent};
 use serde_json::{json, Value};
-use std::sync::atomic::Ordering;
+use std::{
+    collections::BTreeMap,
+    sync::{atomic::Ordering, Arc},
+};
+use tiktools_contracts::event_catalog::payload_topic;
+
+/// The latest event and the per-topic entry share the same private context
+/// and timestamp. A concurrent publication cannot tear a preview in two.
+pub(crate) struct Capture {
+    pub(crate) envelope: AutomationEvent,
+    captured_at: u64,
+}
+
+#[derive(Default)]
+pub(crate) struct Observations {
+    pub(crate) latest: Option<Arc<Capture>>,
+    by_topic: BTreeMap<String, Arc<Capture>>,
+}
+
+impl Observations {
+    pub(crate) fn record(&mut self, envelope: AutomationEvent) -> Arc<Capture> {
+        let capture = Arc::new(Capture {
+            envelope,
+            captured_at: now_millis(),
+        });
+        if let Some(topic) = capture
+            .envelope
+            .payload()
+            .get("type")
+            .and_then(Value::as_str)
+        {
+            self.by_topic.insert(topic.to_owned(), Arc::clone(&capture));
+        }
+        self.latest = Some(Arc::clone(&capture));
+        capture
+    }
+
+    fn owner_capture(&self, trigger: Option<&str>) -> Option<Arc<Capture>> {
+        let capture = match trigger {
+            Some(name) => {
+                let key = payload_topic(name);
+                let capture = self.by_topic.get(key)?;
+                // A saved native rule must never replay a foreign or unstamped canonical event.
+                if key != name
+                    && !AutomationService::trigger_matches_input(
+                        name,
+                        key,
+                        capture.envelope.payload().get("platform"),
+                    )
+                {
+                    return None;
+                }
+                capture
+            }
+            None => self.latest.as_ref()?,
+        };
+        capture
+            .envelope
+            .context()
+            .is_owner()
+            .then(|| Arc::clone(capture))
+    }
+}
 
 impl AppCore {
     pub(crate) fn next_sequence(&self) -> u64 {
@@ -22,24 +85,18 @@ impl AppCore {
         if self.execution_context_guard(envelope.context()).is_err() {
             return;
         }
-        let event = envelope.payload();
-        let now = now_millis();
-        *recover_rwlock_write(&self.automation_state.last_event, "automation event") =
-            Some(envelope.clone());
-        *recover_rwlock_write(&self.automation_state.last_event_at, "automation timestamp") =
-            Some(now);
-        if let Some(event_type) = event.get("type").and_then(Value::as_str) {
-            recover_rwlock_write(
-                &self.automation_state.last_events,
-                "automation event by type",
-            )
-            .insert(event_type.to_owned(), envelope.clone());
-            recover_rwlock_write(
-                &self.automation_state.last_events_at,
-                "automation timestamp by type",
-            )
-            .insert(event_type.to_owned(), now);
+        // Only the Owner preview copy gets the canonical spelling. Keep
+        // the original delivery envelope and its authority intact.
+        let (mut preview, context) = envelope.clone().into_parts();
+        if crate::automation_runtime::normalize_owner_live_preview(&mut preview).is_err() {
+            return;
         }
+        let capture = recover_rwlock_write(
+            &self.automation_state.observations,
+            "automation observations",
+        )
+        .record(AutomationEvent::new(preview, context));
+        let event = capture.envelope.payload();
         if let Some(event_type) = event.get("type").and_then(Value::as_str) {
             // Any `<namespace>.status` plugin event carries listener health:
             // publish it on the generic status topic. The legacy
@@ -82,54 +139,37 @@ impl AppCore {
         {
             self.emit(HostMessage::AutomationContext {
                 event: Some(event.clone()),
-                captured_at: *recover_rwlock_read(
-                    &self.automation_state.last_event_at,
-                    "automation timestamp",
-                ),
+                captured_at: Some(capture.captured_at),
             });
+        }
+    }
+
+    fn owner_context(&self, trigger: Option<&str>) -> (Option<Value>, Option<u64>) {
+        let capture = recover_rwlock_read(
+            &self.automation_state.observations,
+            "automation observations",
+        )
+        .owner_capture(trigger);
+        match capture {
+            Some(capture) => (
+                Some(capture.envelope.payload().clone()),
+                Some(capture.captured_at),
+            ),
+            None => (None, None),
         }
     }
 
     /// Last automation event observed, for context panels and test previews.
     pub fn automation_context(&self) -> (Option<Value>, Option<u64>) {
-        let remembered = recover_rwlock_read(&self.automation_state.last_event, "automation event");
-        let Some(event) = remembered
-            .as_ref()
-            .filter(|event| event.context().is_owner())
-        else {
-            return (None, None);
-        };
-        let event = Some(event.payload().clone());
-        let captured_at =
-            *recover_rwlock_read(&self.automation_state.last_event_at, "automation timestamp");
-        (event, captured_at)
+        self.owner_context(None)
     }
 
-    /// Last observed envelope of one event type, if any. The test harness
-    /// prefers this over the generic sample so emulation replays real data.
     pub(crate) fn last_event_for(&self, event_type: &str) -> Option<Value> {
-        recover_rwlock_read(
-            &self.automation_state.last_events,
-            "automation event by type",
-        )
-        .get(event_type)
-        .filter(|event| event.context().is_owner())
-        .map(|event| event.payload().clone())
+        self.automation_context_for(event_type).0
     }
 
-    /// Per-type variant of [`AppCore::automation_context`]: the last envelope
-    /// of `event_type` plus when it was captured.
+    /// The same provider-checked observation used by manual replay.
     pub fn automation_context_for(&self, event_type: &str) -> (Option<Value>, Option<u64>) {
-        let event = self.last_event_for(event_type);
-        if event.is_none() {
-            return (None, None);
-        }
-        let captured_at = recover_rwlock_read(
-            &self.automation_state.last_events_at,
-            "automation timestamp by type",
-        )
-        .get(event_type)
-        .copied();
-        (event, captured_at)
+        self.owner_context(Some(event_type))
     }
 }
