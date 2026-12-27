@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceCommit": "17e042a57979ffbc54060f31e59eb2258ce4f3fc",
+  "sourceCommit": "805ee57d8bde52d3ceaa0b7c3193a0d309a8c2b1",
   "generator": "tiktools --standalone --json api discover",
   "schemaSha256": "ca1a50380a33ef67a07f54cdce1481025b285d9519d9d88e75e24d1dd16d288b",
   "cliHelpSha256": "ce05bd03172f1616d094ce805a16f301017d769aeccbe906332c9e92f19349ea",
@@ -335,7 +335,7 @@
     "crates/tiktools-control-api/src/transport/tests.rs": "1d17c3aa2eb46f46883cc288541c1407a7e6204e99fd4c08bda9ed59f70d5acf",
     "crates/tiktools-control-api/src/transport/unix.rs": "453fc10653c3969dfec95e9e66062c49c6bbd70088aed943ac6b015fcee07816",
     "crates/tiktools-control-api/src/transport/windows.rs": "bbbdb8362ada29aad2e0929e7d4c02b89e8e82e17d8a73c40435bf02db9e647f",
-    "crates/tiktools-core/Cargo.toml": "c313da95a7f6f1cdf20cb711a3572fb1758bed24848e3205641a7568d90aa762",
+    "crates/tiktools-core/Cargo.toml": "af2e3890d429839818a568192aa70d2e1ee9a41e6092b4ff9f0a5fa01fc6b6f8",
     "crates/tiktools-core/src/app_updates.rs": "90762a5e60f3236da5c12467622a54e35fa3596d63aa52191f48ae57d302f3e4",
     "crates/tiktools-core/src/automation_runtime/action_input.rs": "c266b5ae3f85fecb95c9ae28bf08c37b49014b4fe870cb33b238c5b7a332e014",
     "crates/tiktools-core/src/automation_runtime/approved_effects.rs": "10b110c0296f34295e65427764b82f628e28471abcd3df49252df875287154d0",
