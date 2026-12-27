@@ -9,6 +9,7 @@ import {
   publicationRepository, publishSite, publishUpdateFeed, reapplyWithCas,
   type ExistingFile, type SiteArtifact, type SiteManifest,
 } from '../../../scripts/release/publish-site.ts';
+import { stageAsset, stageDigest, stageRelease, stageVersion } from '../../../src/web/demo/alerts/release.ts';
 import { defined } from '../../shared/index.ts';
 
 const base = '/TikTools-app/';
@@ -485,9 +486,19 @@ test('only the authorized manual alpha opts out of updates and is published as a
   expect(release).toContain('test "$PRERELEASE" = "true"');
   expect(release).toContain('--latest=false --notes "Unsigned manual alpha');
   expect(release).toContain('sha256sum --check SHA256SUMS.txt');
-  expect(release).toContain('stage-alerts-v0.5.0');
+  expect(release).toContain(stageRelease);
   expect(release).toContain('smoke-manual-windows.ps1');
   expect(release).toContain("Publish verified draft\n        if: needs.version.outputs.manual_download == 'false'");
+});
+
+test('Windows validates the same Stage Alerts artifact that the demo installs', async () => {
+  const file = new URL('../../../scripts/ci/smoke-manual-windows.ps1', import.meta.url);
+  const smoke = await readFile(file, 'utf8');
+  const split = stageAsset.lastIndexOf('/');
+  expect(smoke).toContain("$pluginBase = '" + stageAsset.slice(0, split) + "'");
+  expect(smoke).toContain('Invoke-WebRequest "$pluginBase' + stageAsset.slice(split) + '"');
+  expect(smoke).toContain("(Get-FileHash $plugin).Hash -ne '" + stageDigest + "'");
+  expect(smoke).toContain("$installed.version -ne '" + stageVersion + "'");
 });
 
 test('backend recovery verifies the tagged source and installs host assets before Rust packaging', async () => {

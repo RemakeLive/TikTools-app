@@ -374,7 +374,7 @@ pub fn shared_emitter(proxy: EventLoopProxy<DesktopEvent>) -> Arc<EventLoopEmitt
     Arc::new(EventLoopEmitter::new(proxy))
 }
 
-fn tray_command(id: &str) -> Option<DesktopCommand> {
+pub(crate) fn tray_command(id: &str) -> Option<DesktopCommand> {
     match id {
         TRAY_MENU_SHOW_ID => Some(DesktopCommand::ShowWindow),
         TRAY_MENU_DEVTOOLS_ID if cfg!(debug_assertions) || cfg!(feature = "devtools") => {
@@ -390,6 +390,7 @@ fn tray_command(id: &str) -> Option<DesktopCommand> {
 /// tray-owned ids become desktop commands, while every frontend-owned id is
 /// forwarded to the page with the same `shell-menu-action` contract the GTK
 /// shell uses.
+#[cfg(not(target_os = "linux"))]
 pub(crate) fn install_menu_event_handler(
     proxy: EventLoopProxy<DesktopEvent>,
     emitter: Arc<EventLoopEmitter>,

@@ -127,11 +127,15 @@ for (const mobile of [false, true]) {
       await expect(search).toHaveValue('Overlay', { timeout: 15000 });
       await expect(frame.getByText('Chat Games')).toHaveCount(0);
       expect(requests).toHaveLength(0);
+      const projection = frame.locator('.stage-projection');
+      await expect(projection).toHaveCount(0);
 
       await frame.getByRole('button', { name: /review and install/i }).click();
       await frame.getByRole('button', { name: 'Install', exact: true }).click();
       await frame.locator('[data-kind="gift"]').click();
       expect(requests).toHaveLength(1);
+      await expect(projection).toHaveCount(1);
+      await expect(projection).toBeHidden();
       const input = frame.getByRole('textbox', { name: 'Alert message' });
       await input.fill('');
       await expect(frame.locator('.stage-play')).toBeDisabled();

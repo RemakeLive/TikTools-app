@@ -440,22 +440,34 @@ describe('public demo host', () => {
       await expect(client.call(RPC.automationTest, { kind: 'action', record: named })).resolves.toMatchObject({
         status: 'ok', summary: 'Luna followed!',
       });
-      const globalRecord = { ...record, config: { ...record.config, document: '',
-        text: '{{ globals.greeting }} {{ event.user.uniqueId }}' } };
-      await expect(client.call(RPC.automationTest, { kind: 'action', record: globalRecord })).resolves.toMatchObject({
-        status: 'ok', summary: 'Hello luna',
+      // Omit the target to use the same default as the desktop guest.
+      const defaultTarget = { ...record, config: { text: 'Welcome {{event.user.nickname}}' } };
+      await expect(client.call(RPC.automationTest, { kind: 'action', record: defaultTarget })).resolves.toMatchObject({
+        status: 'ok', summary: 'Welcome Luna',
       });
       expect(onOverlayAlert).toHaveBeenLastCalledWith(expect.objectContaining({
-        document: '', text: 'Hello luna', durationMs: 5000, eventId: expect.any(String),
+        document: 'main', text: 'Welcome Luna', durationMs: 5000, eventId: expect.any(String),
       }));
-      for (const invalid of [{ text: '🎁'.repeat(129) }, { durationMs: 60001 }, { document: '*' }]) {
+
+      // The display adapter cannot look up arbitrary paths, even when core.log can.
+      for (const invalid of [
+        { text: '{{ globals.greeting }}' }, { text: '{{ event.data.giftName }}' }, { text: '{{match.other}}' },
+        { text: '🎁'.repeat(129) }, { durationMs: 60001 }, { document: '*' }, { document: '' }, { document: ' main ' },
+      ]) {
         const bad = { ...record, config: { ...record.config, ...invalid } };
         await expect(client.call(RPC.automationTest, { kind: 'action', record: bad })).resolves.toMatchObject({ status: 'error' });
       }
+      expect(onOverlayAlert).toHaveBeenCalledTimes(3);
+      const chat = { ...record, config: { text: '{{ event.data.comment }}' } };
+      const literal = '{{ globals.greeting }}';
+      await expect(client.call(RPC.automationTest, {
+        kind: 'action', record: chat, trigger: EVENT_KIND.liveChat, event: { data: { comment: literal } },
+      })).resolves.toMatchObject({ status: 'ok', summary: literal });
+      expect(onOverlayAlert).toHaveBeenLastCalledWith(expect.objectContaining({ text: literal, document: 'main' }));
       await client.call(RPC.pluginsToggle, { pluginId: overlayPreviewId, enabled: false });
       expect(host.overlayInstalled()).toBe(false);
       await expect(testAction()).resolves.toMatchObject({ status: 'error' });
-      expect(onOverlayAlert).toHaveBeenCalledTimes(3);
+      expect(onOverlayAlert).toHaveBeenCalledTimes(4);
       expect(await templateIds()).toEqual([]);
       await client.call(RPC.pluginsToggle, { pluginId: overlayPreviewId, enabled: true });
       expect(await templateIds()).toHaveLength(4);

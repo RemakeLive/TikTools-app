@@ -53,9 +53,9 @@ function Install-Desktop([string]$installer, [string]$path, [string]$expected) {
 # The release fixture is an unsigned local plugin. Only install the exact
 # reviewed archive, and use a separate data directory per installation.
 $plugin = Join-Path $work 'stage-alerts.plugin'
-$pluginBase = 'https://github.com/RemakeLive/plugins-example-tiktools/releases/download/stage-alerts-v0.5.0'
-Invoke-WebRequest "$pluginBase/tiktools.stage-alerts-0.5.0.plugin" -OutFile $plugin
-if ((Get-FileHash $plugin).Hash -ne '088947a50b893f6c2f67caccb77bbbe4ce1fd6eb5fd082b75115d754a1911a1e') {
+$pluginBase = 'https://github.com/RemakeLive/plugins-example-tiktools/releases/download/stage-alerts-v0.6.0'
+Invoke-WebRequest "$pluginBase/tiktools.stage-alerts-0.6.0.plugin" -OutFile $plugin
+if ((Get-FileHash $plugin).Hash -ne '8d24e0eef3051bae289c738c430bfda3c4c384d3f9665bc636c6b07c6ddbaacb') {
     throw 'Unexpected Stage Alerts digest'
 }
 
@@ -70,8 +70,8 @@ function Test-StageAlerts([string]$install, [switch]$Existing) {
     }
     $manifest = Join-Path $env:TIKTOOLS_HOME 'plugins\tiktools.stage-alerts\plugin.json'
     $installed = Get-Content $manifest -Raw | ConvertFrom-Json
-    if ($installed.id -ne 'tiktools.stage-alerts' -or $installed.version -ne '0.5.0') { throw 'Wrong Stage Alerts installation' }
-    Write-Host "Verified Stage Alerts 0.5.0 in $install profile"
+    if ($installed.id -ne 'tiktools.stage-alerts' -or $installed.version -ne '0.6.0') { throw 'Wrong Stage Alerts installation' }
+    Write-Host "Verified Stage Alerts 0.6.0 in $install profile"
 }
 
 $upgrade = Join-Path $work 'upgrade'
