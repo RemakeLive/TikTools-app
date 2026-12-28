@@ -1,0 +1,1 @@
+var e;function t(t){e=t}function n(t=`local`){return e?e(t):t===`local`?globalThis.localStorage:globalThis.sessionStorage}function r(){let e=new Map;return{get length(){return e.size},clear:()=>e.clear(),getItem:t=>e.get(t)??null,key:t=>[...e.keys()][t]??null,removeItem:t=>{e.delete(t)},setItem:(t,n)=>{e.set(t,String(n))}}}export{t as n,r,n as t};
