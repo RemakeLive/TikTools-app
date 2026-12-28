@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import DiagnosticStatusAction from "@/shared/diagnostics/DiagnosticStatusAction.vue";
-import { computed, onBeforeUnmount, reactive, toRefs } from 'vue';
+import { AdaptiveDataTable } from '@remakelive/ui';
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, reactive, ref, toRefs } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useDiscoveryStore } from '@/entities/live-room/model/discovery-store.ts';
 import { createDiscoveryState } from '@/entities/live-room/model/discovery-state.ts';
+import ViewerAvatar from '@/entities/viewer/ui/ViewerAvatar.vue';
 import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
 import { formatCount } from '@/shared/lib/intl.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
@@ -12,7 +14,8 @@ import IconDice from '@/shared/ui/icon/icons/IconDice.vue';
 import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
 import IconSearch from '@/shared/ui/icon/icons/IconSearch.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
-import BaseTable from '@/shared/ui/table/BaseTable.vue';
+import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
+import type { TableSort } from '@/shared/ui/table/table-types.ts';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import type { LiveChannel } from '@/types.ts';
 
@@ -26,6 +29,15 @@ const { t, locale } = useI18n();
 const hosted = useHostedWorkspace();
 // A web account owns its own results, pending requests and debounce timers.
 const store = hosted ? reactive(createDiscoveryState(hosted.discover)) : useDiscoveryStore();
+if (hosted) {
+  // The hosted directory starts open. A cached page keeps its results, including
+  // empty and rate-limited responses. Only restart a search interrupted by navigation.
+  onMounted(() => store.setOpen(true));
+  onDeactivated(() => store.setOpen(false));
+  onActivated(() => {
+    if (!store.open && store.status === 'loading') store.setOpen(true);
+  });
+}
 onBeforeUnmount(() => hosted ? store.dispose() : store.setOpen(false));
 const { keyword, rooms, status, error, notice, nextOffset, randomCandidate } = toRefs(store);
 const open = computed(() => Boolean(hosted) || store.open);
@@ -40,11 +52,20 @@ function connect(room: LiveChannel): void {
   emit('connect', room);
 }
 
+const sort = ref<TableSort | null>(null);
+const sorted = computed(() => {
+  const order = sort.value;
+  if (!order) return rooms.value;
+  const factor = order.direction === 'asc' ? 1 : -1;
+  return [...rooms.value].sort((a, b) => factor * (order.key === 'viewers'
+    ? a.viewers - b.viewers
+    : a.uniqueId.localeCompare(b.uniqueId, locale.value)));
+});
 const columns = computed(() => [
-  { key: 'uniqueId', label: t('connections.explore.creator'), width: '34%' },
+  { key: 'uniqueId', label: t('connections.explore.creator'), width: '34%', compactWidth: 'auto', sortable: true },
   { key: 'title', label: t('connections.explore.roomTitle') },
-  { key: 'viewers', label: t('connections.explore.viewers'), width: '110px', align: 'end' as const },
-  { key: 'connect', label: '', width: '104px', align: 'end' as const },
+  { key: 'viewers', label: t('connections.explore.viewers'), width: '130px', compactWidth: '86px', align: 'end' as const, sortable: true },
+  { key: 'connect', label: '', width: '128px', compactWidth: '100px', align: 'end' as const },
 ]);
 
 const statusMessage = computed(() => {
@@ -71,18 +92,19 @@ const retryable = computed(() => status.value === 'error' || status.value === 'r
 <template>
   <BasePanel
     class="live-explorer"
-    :class="{ 'live-explorer--compact': hosted && !rooms.length }"
+    :class="{ 'live-explorer--hosted': hosted }"
     :title="t('connections.explore.title')"
-    :header-layout="hosted ? 'stacked' : 'inline'"
+    :header-layout="hosted ? 'auto' : 'inline'"
     flush
   >
+    <template v-if="hosted && rooms.length" #status>{{ formatCount(rooms.length, locale) }}</template>
     <template #actions>
       <div v-if="open" class="live-explorer__tools">
         <BaseTextField
           :model-value="keyword"
           class="live-explorer__search"
           type="search"
-          size="sm"
+          :size="hosted ? 'md' : 'sm'"
           :placeholder="t('connections.explore.search')"
           :aria-label="t('connections.explore.search')"
           :maxlength="hosted ? 64 : undefined"
@@ -94,24 +116,17 @@ const retryable = computed(() => status.value === 'error' || status.value === 'r
             <IconSearch />
           </template>
         </BaseTextField>
-        <BaseButton
-          v-if="hosted && status === 'idle'"
-          size="sm"
-          @click="store.refresh()"
-        >
-          {{ t('connections.explore.open') }}
-        </BaseButton>
         <BaseIconButton
-          v-else
           :label="t('connections.explore.refresh')"
-          size="sm"
+          :size="hosted ? 'md' : 'sm'"
+          :disabled="status === 'loading'"
           @click="store.refresh()"
         >
           <IconRefresh />
         </BaseIconButton>
         <BaseIconButton
           :label="t('connections.explore.random')"
-          size="sm"
+          :size="hosted ? 'md' : 'sm'"
           :disabled="status === 'loading' || !rooms.length"
           @click="store.pickRandom(props.currentCreator)"
         >
@@ -172,6 +187,19 @@ const retryable = computed(() => status.value === 'error' || status.value === 'r
         :label="t('diagnostics.discoveryFailed')"
         source="discovery"
       />
+      <BaseEmptyState
+        v-else-if="hosted && !rooms.length && statusMessage"
+        role="status"
+        :title="statusMessage"
+      >
+        <template #icon><IconSearch /></template>
+        <BaseButton v-if="retryable" @click="store.refresh()">
+          {{ t('connections.explore.retry') }}
+        </BaseButton>
+        <BaseButton v-else-if="status === 'ready' && keyword" @click="store.setKeyword('')">
+          {{ t('connections.explore.open') }}
+        </BaseButton>
+      </BaseEmptyState>
       <p
         v-else-if="statusMessage"
         class="live-explorer__status"
@@ -186,15 +214,24 @@ const retryable = computed(() => status.value === 'error' || status.value === 'r
           {{ t('connections.explore.retry') }}
         </BaseButton>
       </p>
-      <BaseTable
+      <AdaptiveDataTable
         v-if="rooms.length"
+        v-model:sort="sort"
         class="live-explorer__table"
+        :aria-label="t('connections.explore.title')"
+        :compact-at="560"
         :columns="columns"
-        :rows="rooms"
+        :rows="sorted"
         :row-key="(room: LiveChannel) => room.roomId || room.uniqueId"
       >
         <template #cell-uniqueId="{ row }">
-          @{{ row.uniqueId }}
+          <span class="live-explorer__creator">
+            <ViewerAvatar :handle="row.uniqueId" :size="28" />
+            <span class="live-explorer__identity">
+              <bdi v-if="row.nickname && row.nickname !== row.uniqueId" :title="row.nickname">{{ row.nickname }}</bdi>
+              <bdi :title="'@' + row.uniqueId">@{{ row.uniqueId }}</bdi>
+            </span>
+          </span>
         </template>
         <template #cell-title="{ row }">
           <span
@@ -209,12 +246,13 @@ const retryable = computed(() => status.value === 'error' || status.value === 'r
           <BaseButton
             size="sm"
             :disabled="locked"
+            :aria-label="t('connection.connect') + ' @' + row.uniqueId"
             @click="connect(row)"
           >
             {{ t('connection.connect') }}
           </BaseButton>
         </template>
-      </BaseTable>
+      </AdaptiveDataTable>
     </template>
 
     <template

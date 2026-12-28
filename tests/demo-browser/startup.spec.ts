@@ -80,7 +80,7 @@ for (const width of [390, 1440]) {
     expect(await pageRoot.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     const toolbar = page.locator('.demo-toolbar');
     expect(await toolbar.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
-    await explorer.getByRole('button', { name: 'Connect', exact: true }).click();
+    await explorer.getByRole('button', { name: 'Connect @milo', exact: true }).click();
     await expect(page.locator('.app-status-bar')).toContainText('@milo');
   });
 }

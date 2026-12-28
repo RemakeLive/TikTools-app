@@ -301,16 +301,12 @@ export function readStoredBehavior(value: unknown): BehaviorSnapshot {
   return definitions;
 }
 
-export function parseLibrarySnapshot(v: unknown): LibrarySnapshot {
-  if (!exact(v, ['hostId', 'hostInstanceId', 'revision', 'definitionDigest', 'profileGenerations', 'catalog', 'definitions', 'resourceVersions']) ||
-    !text(v.hostId) || !text(v.hostInstanceId) || !validRevision(v.revision) || !digest(v.definitionDigest) ||
-    !exact(v.catalog, ['packs', 'activeId', 'templates']) || !Array.isArray(v.catalog.packs) || !Array.isArray(v.catalog.templates) || !profileId(v.catalog.activeId) ||
-    !object(v.profileGenerations) || !object(v.definitions) || !Array.isArray(v.definitions.events)) return invalid();
-  const definitions = readStoredBehavior(v.definitions);
+export function parseProfileCatalog(catalog: unknown) {
+  if (!object(catalog) || !Array.isArray(catalog.packs) || !profileId(catalog.activeId)) return invalid();
   const packs: ProfilePack[] = [];
   const profiles = new Set<string>();
   const members = new Set<string>();
-  for (const pack of v.catalog.packs) {
+  for (const pack of catalog.packs) {
     if (!exact(pack, ['id', 'name', 'description', 'eventIds', 'actionIds']) || !profileId(pack.id) || pack.id === 'default' || profiles.has(pack.id) ||
       typeof pack.name !== 'string' || !pack.name.trim() || typeof pack.description !== 'string' || !Array.isArray(pack.eventIds) || !Array.isArray(pack.actionIds)) return invalid();
     profiles.add(pack.id);
@@ -326,7 +322,17 @@ export function parseLibrarySnapshot(v: unknown): LibrarySnapshot {
     }
     packs.push({ id: pack.id, name: pack.name, description: pack.description, eventIds, actionIds });
   }
-  if (v.catalog.activeId !== 'default' && !profiles.has(v.catalog.activeId)) return invalid();
+  if (catalog.activeId !== 'default' && !profiles.has(catalog.activeId)) return invalid();
+  return { packs, profiles, activeId: catalog.activeId };
+}
+
+export function parseLibrarySnapshot(v: unknown): LibrarySnapshot {
+  if (!exact(v, ['hostId', 'hostInstanceId', 'revision', 'definitionDigest', 'profileGenerations', 'catalog', 'definitions', 'resourceVersions']) ||
+    !text(v.hostId) || !text(v.hostInstanceId) || !validRevision(v.revision) || !digest(v.definitionDigest) ||
+    !exact(v.catalog, ['packs', 'activeId', 'templates']) || !Array.isArray(v.catalog.packs) || !Array.isArray(v.catalog.templates) || !profileId(v.catalog.activeId) ||
+    !object(v.profileGenerations) || !object(v.definitions) || !Array.isArray(v.definitions.events)) return invalid();
+  const definitions = readStoredBehavior(v.definitions);
+  const { packs, profiles } = parseProfileCatalog(v.catalog);
   const profileGenerations: Record<string, number> = {};
   const generations = Object.entries(v.profileGenerations);
   if (generations.length !== profiles.size + 1 || v.profileGenerations.default !== 1) return invalid();

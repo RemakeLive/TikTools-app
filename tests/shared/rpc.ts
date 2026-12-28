@@ -2,6 +2,7 @@
 export const RPC = {
   cloudStatus: 'cloud.status',
   webAccountStatus: 'ui.webAccount.status',
+  webAccountDocuments: 'ui.webAccount.documents',
   webAccountLogin: 'ui.webAccount.login',
   webAccountRegister: 'ui.webAccount.register',
   webAccountLogout: 'ui.webAccount.logout',

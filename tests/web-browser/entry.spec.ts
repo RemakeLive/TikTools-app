@@ -1,6 +1,23 @@
 import { expect, test } from '@playwright/test';
 import { entry, openController, openTab, signIn } from './workspace.ts';
 
+test('the login and registration forms run under the same-origin script policy', async ({ page }) => {
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', event => {
+      document.documentElement.dataset.blockedDirective = event.effectiveDirective;
+    });
+  });
+  await page.goto(entry);
+  const policy = page.locator('meta[http-equiv="Content-Security-Policy"]');
+  await expect(policy).toHaveAttribute('content', /(?:^|;)\s*script-src\s+'self'\s*(?:;|$)/);
+  await expect(page.locator('script:not([src])')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Create account', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
+  await expect(page.locator('html')).not.toHaveAttribute('data-blocked-directive', /.+/);
+});
+
 test('the main web app has no fictional demo host or preloaded events', async ({ page }) => {
   await page.goto(entry);
   await expect(page.getByRole('heading', { name: 'TikTools web' })).toBeVisible();

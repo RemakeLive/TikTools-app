@@ -15,6 +15,7 @@ import { validLiveHandle, webLiveDiscovery } from './api/discovery.ts';
 import { hostedControl } from './workspace.ts';
 import { createHostedAutomation } from './hosted-automation.ts';
 import { rulesId } from './hosted-rules.ts';
+import { useHostedProfiles } from './profile-controls.ts';
 import { useWebActivity } from './activity.ts';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
@@ -59,6 +60,7 @@ const client = new WebBackendClient(undefined, () => {
 let account = 0;
 const saving = ref(false);
 const signedIn = ref(false);
+const accountEmail = ref('');
 const busy = ref(false);
 const status = ref('');
 const loginIssue = ref<AccessIssue>();
@@ -71,6 +73,7 @@ const liveConnected = ref(false);
 const activity = useWebActivity();
 const automation = useAutomationStore();
 const control = hostedControl(useControlClient());
+const profiles = useHostedProfiles(() => control.current, automation.refresh, () => t.value);
 const router = useRouter();
 const route = useRoute();
 const page = computed(() => route.meta.tab);
@@ -90,6 +93,7 @@ const storage = accountStorage();
 const sources = stageSources(client, storage);
 const sessionKey = 'tiktools-web-session';
 const expiryKey = sessionKey + '-expiry';
+const displayEmailKey = sessionKey + '-email';
 let expiryTimer: number | undefined;
 function scheduleExpiry() {
   window.clearTimeout(expiryTimer);
@@ -132,6 +136,7 @@ const removeGuard = router.beforeEach(to => {
 });
 
 provide(hostedWorkspaceKey, {
+  email: accountEmail, profiles: profiles.controls,
   handle: liveHandle, busy: liveBusy, connected: liveConnected, connect: connectLive,
   disconnect: () => disconnectLive(), status, copy: t, rates: activity.rates,
   plugins: createHostedPlugins({ catalog, busy: overlayBusy, install: installPlugin, installed: stageInstalled, open: openStage, copy: t }),
@@ -178,7 +183,9 @@ async function loadWorkspace(owner: number): Promise<void> {
     message: issue => t.value.cloud[issue],
     notify: control.notify,
     saved(record) {
-      if (account === owner) documents.value = [...documents.value.filter(item => item.id !== rulesId), record];
+      if (account !== owner) return;
+      profiles.sync();
+      documents.value = [...documents.value.filter(item => item.id !== rulesId), record];
     },
     async publish(id, payload, signal) {
       if (!stageInstalled.value || !projects.value.some(item => item.id === id && item.available)) throw Error('Unknown project');
@@ -187,6 +194,7 @@ async function loadWorkspace(owner: number): Promise<void> {
     },
   });
   control.current = rules;
+  profiles.sync();
   Object.assign(activity.rates, rules.rules.rates);
   if (rules.rules.stage && catalog.value.some(row => row.id === STAGE_ALERTS_PLUGIN_ID && pluginInstallable(row))) {
     installed.add(STAGE_ALERTS_PLUGIN_ID);
@@ -215,6 +223,8 @@ async function signIn(email: string, password: string, registering: boolean): Pr
     sources.clear();
     storage.setItem(sessionKey, session.token);
     storage.setItem(expiryKey, String(session.expiresAt));
+    accountEmail.value = email.trim();
+    storage.setItem(displayEmailKey, accountEmail.value);
     await loadWorkspace(owner);
     return undefined;
   } catch (error) {
@@ -252,6 +262,8 @@ watch(activity.rates, rates => {
 function closeRules() {
   control.current?.close();
   control.current = undefined;
+  profiles.clear();
+  accountEmail.value = '';
   automation.clearSession();
 }
 
@@ -264,6 +276,7 @@ function resetWorkspace(notify = true): void {
   stopTour();
   window.clearTimeout(expiryTimer);
   storage.removeItem(expiryKey);
+  storage.removeItem(displayEmailKey);
   const wasOpen = signedIn.value;
   account += 1;
   closeRules();
@@ -547,6 +560,7 @@ onMounted(() => {
   }
   busy.value = true;
   client.setSession(saved);
+  accountEmail.value = storage.getItem(displayEmailKey) ?? '';
   const owner = ++account;
   void loadWorkspace(owner).then(async () => {
     if (owner !== account) return;

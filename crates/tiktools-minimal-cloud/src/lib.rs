@@ -71,6 +71,17 @@ pub struct Session {
     pub expires_at: u64,
 }
 
+/// Portable account inventory. A desktop release can show metadata even for
+/// newer document schemas without accepting them for edits or backup restore.
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct DocumentSummary {
+    pub id: String,
+    pub revision: u64,
+    #[serde(rename = "document", skip_serializing)]
+    _document: serde::de::IgnoredAny,
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SignedIn {
@@ -262,6 +273,23 @@ impl Client {
     pub async fn list(&self) -> Result<Vec<Record>, Error> {
         self.json(self.http.get(format!("{}/documents", self.origin)))
             .await
+    }
+
+    pub async fn document_summaries(&self) -> Result<Vec<DocumentSummary>, Error> {
+        let rows: Vec<DocumentSummary> = self
+            .json(self.http.get(format!("{}/documents", self.origin)))
+            .await?;
+        let mut ids = std::collections::HashSet::new();
+        if rows.len() > 64
+            || rows.iter().any(|row| {
+                self.document_url(&row.id).is_err()
+                    || !(1..=9_007_199_254_740_991).contains(&row.revision)
+                    || !ids.insert(&row.id)
+            })
+        {
+            return Err(Error::Protocol);
+        }
+        Ok(rows)
     }
 
     pub async fn get(&self, id: &str) -> Result<Record, Error> {

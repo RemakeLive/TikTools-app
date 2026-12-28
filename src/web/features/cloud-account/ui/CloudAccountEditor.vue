@@ -44,7 +44,14 @@ onMounted(() => {
   >
     <div class="cloud-workspace__grid">
       <aside class="cloud-workspace__aside">
-        <CloudAccountSummary />
+        <CloudAccountSummary
+          :name="account.status?.displayName"
+          :email="account.status?.email"
+          :account-id="account.status?.accountId"
+          :plan="account.plan?.plan"
+          :busy="account.working"
+          @sign-out="account.logout()"
+        />
         <CloudPlanUsage />
       </aside>
       <div class="cloud-workspace__main">

@@ -25,7 +25,7 @@ fn request(action: &str) -> Value {
 fn web_account_commands_are_absent_from_the_shared_control_plane() {
     let mut router = ControlRouter::new();
     ControlApi::register_all(&mut router);
-    for action in ["login", "register", "status", "logout"] {
+    for action in ["login", "register", "status", "documents", "logout"] {
         let call = request(action);
         assert!(handles(&call));
         assert!(router.get(call["method"].as_str().unwrap()).is_none());
@@ -77,6 +77,12 @@ async fn fixture(steps: Vec<(&'static str, u16)>) -> (WebAccount, JoinHandle<()>
             }
             let body = match status {
                 204 => String::new(),
+                200 if route == "GET /v1/documents" => json!([{
+                    "id": "automations",
+                    "revision": 2,
+                    "document": { "schema": "automation/v1", "workspace": {"content": PASSWORD} },
+                }])
+                .to_string(),
                 200 => {
                     let mut session = json!({"owner":"u-fixture", "expires_at":2_000_000_000});
                     if signing_in {
@@ -110,6 +116,25 @@ async fn call(account: &WebAccount, action: &str) -> Result<Value, String> {
         return Err(error.code);
     }
     Ok(response.result.unwrap())
+}
+
+#[tokio::test]
+async fn owner_gets_only_document_metadata_and_stops_seeing_it_after_revocation() {
+    let (account, server) = fixture(vec![
+        ("POST /v1/session", 200),
+        ("GET /v1/documents", 200),
+        ("GET /v1/documents", 401),
+    ])
+    .await;
+    assert_eq!(call(&account, "documents").await.unwrap(), signed_out());
+    call(&account, "login").await.unwrap();
+    assert_eq!(
+        call(&account, "documents").await.unwrap(),
+        json!({"signedIn":true,"documents":[{"id":"automations","revision":2}]}),
+    );
+    assert_eq!(call(&account, "documents").await.unwrap(), signed_out());
+    assert_eq!(call(&account, "status").await.unwrap(), signed_out());
+    server.await.unwrap();
 }
 
 #[tokio::test]
