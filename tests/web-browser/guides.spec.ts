@@ -1,0 +1,58 @@
+import { expect, test, type Page } from '@playwright/test';
+import { installStage, openController } from './workspace.ts';
+
+async function startGuide(page: Page, category: string, id: string) {
+  await page.locator('.app-menu-bar').getByText('Help', { exact: true }).click();
+  await page.getByText('Guides and tutorials', { exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Guides and tutorials' });
+  await expect(dialog.getByRole('link', { name: /chat example/ })).toHaveAttribute('href', '../en/user/web-app.html');
+  await dialog.locator('.tutorial-catalog__category-card').filter({ hasText: category }).click();
+  await dialog.locator('[data-tutorial-id="' + id + '"]').click();
+  await dialog.locator('.tutorial-catalog__start').click();
+}
+
+async function finishGuide(page: Page, steps: number) {
+  const popover = page.locator('.ui-tour-popover.tiktools-guide');
+  for (let index = 1; index <= steps; index++) {
+    await expect(popover.locator('.ui-tour-progress')).toHaveText(index + ' of ' + steps);
+    await popover.locator('.ui-tour-next').click();
+  }
+  await expect(popover).toHaveCount(0);
+}
+
+function trackWrites(page: Page) {
+  const writes: string[] = [];
+  page.on('request', request => {
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method())) writes.push(new URL(request.url()).pathname);
+  });
+  return writes;
+}
+
+test('the hosted chat guide opens a disabled draft without saving or firing a rule', async ({ page }) => {
+  await openController(page);
+  const writes = trackWrites(page);
+  await startGuide(page, 'Automations', 'webEvents');
+  await finishGuide(page, 7);
+  await expect(page.locator('.event-editor__enable')).not.toBeChecked();
+  expect(writes).toEqual([]);
+});
+
+test('the hosted speech guide switches to Actions before opening a draft on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  await openController(page);
+  const writes = trackWrites(page);
+  await startGuide(page, 'Automations', 'webSpeak');
+  await expect(page.locator('[data-guide="automation-new-record"]')).toHaveAccessibleName(/New action/);
+  await finishGuide(page, 4);
+  await expect(page.locator('.action-editor')).toContainText('Speak aloud');
+  expect(writes).toEqual([]);
+});
+
+test('the OBS guide explains an open overlay without sending a test or rotating the source', async ({ page }) => {
+  await openController(page);
+  await installStage(page);
+  const writes = trackWrites(page);
+  await startGuide(page, 'Plugins', 'webStageAlerts');
+  await finishGuide(page, 6);
+  expect(writes).toEqual([]);
+});

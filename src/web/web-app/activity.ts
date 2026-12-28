@@ -112,7 +112,7 @@ export function useWebActivity() {
     connection.status = 'connected';
     feed.setSession({ uniqueId, roomId }, 'session');
   }
-  function push(roomId: string, event: WebLiveEvent): boolean {
+  function push(roomId: string, event: WebLiveEvent, bonus = 0): boolean {
     if (connection.status !== 'connected') return false;
     if (event.type === 'roomUser') {
       feed.liveViewers = event.viewerCount;
@@ -126,13 +126,14 @@ export function useWebActivity() {
       : event.type === 'member' ? 'join' : event.type;
     const count = event.type === 'gift' ? event.repeatCount
       : event.type === 'like' ? event.likeCount : 1;
+    if (count <= 0) return false;
     const now = Date.now();
     const previous = viewers.get(uniqueId) ?? {
       uniqueId, firstSeen: now, points: 0, isSubscriber: false,
       totalLikes: 0, totalCoins: 0, totalChats: 0, totalShares: 0, gifts: 0,
     };
     const rate = Number(rates[name]);
-    const delta = Number.isSafeInteger(rate) && rate > 0 && rate <= 10000 ? rate * count : 0;
+    const delta = (Number.isSafeInteger(rate) && rate > 0 && rate <= 10000 ? rate * count : 0) + bonus;
     const total = previous.points + delta;
     const level = Math.floor(total / points.pointsConfig.pointsPerLevel);
     const likes = previous.totalLikes + (event.type === 'like' ? count : 0);
@@ -157,7 +158,7 @@ export function useWebActivity() {
       totalChats: previous.totalChats + Number(name === 'chat'), totalShares: previous.totalShares + Number(name === 'share'),
       gifts: previous.gifts + (name === 'gift' ? count : 0),
     });
-    return count > 0;
+    return true;
   }
   return { connection, feed, points, analytics, rates, start, push, reset };
 }

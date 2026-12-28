@@ -7,8 +7,8 @@ export type PluginTarget = 'web' | 'desktop';
 
 export interface WebPluginListing {
   readonly id: string;
-  readonly title: string;
-  readonly summary: string;
+  readonly title: (copy: WebAppCopy) => string;
+  readonly summary: (copy: WebAppCopy) => string;
   readonly targets: readonly PluginTarget[];
   readonly runtime: PluginRuntime;
 }
@@ -30,57 +30,57 @@ export const STAGE_ALERTS_PLUGIN_ID = 'tiktools.stage-alerts';
 export const WEB_PLUGIN_CATALOG: readonly WebPluginListing[] = [
   {
     id: STAGE_ALERTS_PLUGIN_ID,
-    title: 'Stage Alerts',
-    summary: 'Browser overlay alerts in a sandboxed iframe.',
+    title: copy => copy.stageAlerts,
+    summary: copy => copy.stageSummary,
     targets: ['web'],
     runtime: 'iframe',
   },
   {
     id: 'overlay.declarative',
-    title: 'Declarative overlay',
-    summary: 'Declarative overlay document rendered by the cloud player.',
+    title: copy => copy.declarativeTitle,
+    summary: copy => copy.declarativeUnavailable,
     targets: ['web'],
     runtime: 'declarative',
   },
   {
     id: 'hotkeys',
-    title: 'Hotkeys',
-    summary: 'Global keyboard shortcuts.',
+    title: copy => copy.hotkeysTitle,
+    summary: copy => copy.hotkeysSummary,
     targets: ['desktop'],
     runtime: 'native',
   },
   {
     id: 'minecraft',
-    title: 'Minecraft',
-    summary: 'Local Minecraft integration.',
+    title: () => 'Minecraft',
+    summary: copy => copy.gameSummary.replace('{mod}', 'CommandAPI'),
     targets: ['desktop'],
     runtime: 'native',
   },
   {
     id: 'peak',
-    title: 'PEAK',
-    summary: 'Local PEAK game integration.',
+    title: () => 'PEAK',
+    summary: copy => copy.gameSummary.replace('{mod}', 'PEAKapi'),
     targets: ['desktop'],
     runtime: 'native',
   },
   {
     id: 'repo.game',
-    title: 'R.E.P.O.',
-    summary: 'Local R.E.P.O. game integration.',
+    title: () => 'R.E.P.O.',
+    summary: copy => copy.gameSummary.replace('{mod}', 'REPOapi'),
     targets: ['desktop'],
     runtime: 'native',
   },
   {
     id: 'sonora',
-    title: 'Sonora',
-    summary: 'Local audio actions.',
+    title: () => 'Sonora',
+    summary: copy => copy.sonoraSummary,
     targets: ['desktop'],
     runtime: 'native',
   },
   {
     id: 'local-actions',
-    title: 'Local actions',
-    summary: 'Host actions that touch local files and processes.',
+    title: copy => copy.localActionsTitle,
+    summary: copy => copy.localActionsSummary,
     targets: ['desktop'],
     runtime: 'native',
   },
@@ -105,8 +105,9 @@ export function createHostedPlugins(host: HostedPluginOptions) {
       const unsupported = !desktopOnly && !pluginInstallable(entry);
       return {
         id: entry.id,
-        title: entry.title,
-        summary: unsupported ? copy.declarativeUnavailable : entry.summary,
+        title: entry.title(copy),
+        summary: entry.summary(copy),
+        group: desktopOnly ? { id: 'desktop', label: copy.desktopPlugins } : { id: 'web', label: copy.webPlugins },
         installed: installed(entry.id),
         unavailable: desktopOnly ? copy.desktopOnly : unsupported ? copy.declarativeUnavailable : undefined,
       };

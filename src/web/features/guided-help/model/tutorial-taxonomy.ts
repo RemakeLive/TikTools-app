@@ -34,6 +34,7 @@ const categoriesByScope = {
   automations: 'automations',
   connections: 'connection',
   plugins: 'plugins',
+  stage: 'plugins',
   points: 'points',
   diagnostics: 'diagnostics',
   feed: 'feed',

@@ -314,9 +314,11 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
             const available = await waitFor(() => checkAvailable() ? true : undefined, pending.signal, Math.min(waitMs, 600));
             if (!available) { skip(); continue; }
           }
-          // A visible target may still be obscured by an inspector. Only its
-          // registered owner can prepare it proactively, never a fallback click.
-          if (step.prepareAlways && scope && moveTarget(step)) {
+          // A shared target can mount during the route transition, for example
+          // the New button on the wrong automation tab. Prepare it even then.
+          const findTarget = () => waitFor(() => moveTarget(step), pending.signal, Math.min(waitMs, 600));
+          let element = await findTarget();
+          if (step.prepareAlways && scope && element) {
             for (const action of step.prepareActions ?? []) {
               if (finished || pending.signal.aborted || ticket !== moveGeneration) return;
               const result = await prepareGuideAction(scope, options.scopeName, action, step.selector);
@@ -325,11 +327,11 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
               if (result) {
                 prepared = true;
                 await nextTick();
+                element = await findTarget();
                 break;
               }
             }
           }
-          let element = await waitFor(() => moveTarget(step), pending.signal, Math.min(waitMs, 600));
           // Targets can be several interactions away. Prefer semantic operations
           // registered by the page: they know whether closing an editor is safe,
           // whether a row exists, and which tab is active. Selector clicks remain

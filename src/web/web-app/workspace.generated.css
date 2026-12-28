@@ -74,24 +74,66 @@ iframe.web-frame {
   border-top: 1px solid var(--color-border-subtle);
   padding: var(--space-6) var(--login-inset) var(--space-4);
 }
-.web-login__desktop a {
+.web-login__desktop .web-download {
+  width: 100%;
+  margin-top: var(--space-4);
+  min-height: var(--control-height-touch);
+}
+a.web-download {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-4);
-  width: 100%;
-  margin-top: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  min-height: var(--control-height-touch);
+  padding: var(--space-3) var(--space-5);
+  max-width: 100%;
+  min-height: var(--control-height-lg);
+  overflow-wrap: anywhere;
+  text-align: center;
   background: var(--color-bg-panel);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text);
   text-decoration: none;
+  transition: background-color var(--duration-fast), border-color var(--duration-fast);
 }
-.web-login__desktop a:hover { background: var(--color-bg-hover); border-color: var(--color-text-muted); }
-.web-login__desktop svg { flex: none; width: 18px; height: 18px; color: var(--color-text-accent); }
+.web-download:hover { background: var(--color-bg-hover); border-color: var(--color-text-muted); }
+.web-download:active { background: var(--color-bg-control-active); }
+.web-download:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
+.web-download svg { flex: none; color: var(--color-text-accent); }
+.web-handbook {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-lg);
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.web-handbook:focus-visible { outline: 2px solid var(--color-border-focus); }
+.web-handbook svg { flex: none; }
+.web-plugin-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+  padding: var(--space-5);
+  background: color-mix(in srgb, var(--color-bg-panel-header) 50%, var(--color-bg-panel));
+  border-block-end: 1px solid var(--color-border-subtle);
+}
+.web-plugin-heading > div { flex: 1 1 18rem; min-width: 0; overflow-wrap: anywhere; }
+.web-plugin-heading h3 { margin: 0; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+.web-plugin-heading p {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  color: var(--color-text-muted);
+}
+.web-workspace .plugin-catalog__sub { white-space: normal; overflow-wrap: anywhere; }
+@media (width < 600px) {
+  .web-plugin-heading > :is(.web-download, .base-button) { width: 100%; min-height: var(--control-height-touch); }
+  .web-workspace .plugin-catalog__open { flex-basis: 8rem; }
+}
 
 .web-workspace {
   --web-gap: clamp(16px, 2.4vw, 28px);

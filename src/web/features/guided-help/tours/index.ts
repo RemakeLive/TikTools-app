@@ -32,6 +32,18 @@ import plugin from './plugin.ts';
 import points from './points.ts';
 import rankings from './rankings.ts';
 import settings from './settings.ts';
+import web_account from './web-account.ts';
+import web_analytics from './web-analytics.ts';
+import web_bonus from './web-bonus.ts';
+import web_connection from './web-connection.ts';
+import web_events from './web-events.ts';
+import web_moderate from './web-moderate.ts';
+import web_plugins from './web-plugins.ts';
+import web_points from './web-points.ts';
+import web_settings from './web-settings.ts';
+import web_speak from './web-speak.ts';
+import web_stage_alerts from './web-stage-alerts.ts';
+import web_variables from './web-variables.ts';
 
 
 export const tourModules = [
@@ -63,7 +75,23 @@ export const tourModules = [
   settings,
   backup,
   backup_restore,
+  web_account,
+  web_analytics,
+  web_bonus,
+  web_connection,
+  web_events,
+  web_moderate,
+  web_plugins,
+  web_points,
+  web_settings,
+  web_speak,
+  web_stage_alerts,
+  web_variables,
 ] as const;
 
 export type TourModuleId<M> = M extends { id: infer I } ? I : never;
 export type TourId = TourModuleId<(typeof tourModules)[number]>;
+
+/** Web catalog is opt-in. Desktop-only guides can target controls absent in the browser. */
+export const hostedTutorialIds = tourModules.flatMap(module =>
+  'hosted' in module && (!('lifecycle' in module) || module.lifecycle !== 'internal') ? [module.id] : []);

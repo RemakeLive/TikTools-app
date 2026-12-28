@@ -5,7 +5,7 @@ import type { UpdateInfo } from '@/entities/plugin-package/api/package-types.ts'
 import { remoteSelection } from '@/entities/plugin-package/lib/package-format.ts';
 import { isGitHubQuery } from '@/entities/plugin-package/lib/github-query.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
-import type { CatalogRow, PluginCatalogProps } from './catalog-types.ts';
+import type { CatalogRow, ManagedPlugin, PluginCatalogProps } from './catalog-types.ts';
 
 export function usePluginCatalogRows(props: Readonly<PluginCatalogProps>, tab: Readonly<Ref<PluginsPanelTab>>, query: Readonly<Ref<string>>) {
   const catalogStore = useCatalogStore();
@@ -74,5 +74,19 @@ export function usePluginCatalogRows(props: Readonly<PluginCatalogProps>, tab: R
   });
 
 
-  return { rows, installedCount, pendingUpdates, exploring, installedIds, listedLocally };
+  // Group the filtered rows so a search never leaves an empty header or unrelated actions.
+  const groups = computed(() => {
+    if (!props.managed) return [{ group: undefined, rows: rows.value }];
+    const groups = new Map<string, { group?: ManagedPlugin['group']; rows: CatalogRow[] }>();
+    for (const row of rows.value) {
+      const group = row.kind === 'managed' ? row.entry.group : undefined;
+      const id = group?.id ?? '';
+      const section = groups.get(id);
+      if (section) section.rows.push(row);
+      else groups.set(id, { group, rows: [row] });
+    }
+    return [...groups.values()];
+  });
+
+  return { rows, groups, installedCount, pendingUpdates, exploring, installedIds, listedLocally };
 }

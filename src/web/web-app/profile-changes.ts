@@ -3,7 +3,7 @@ import type { LibraryMutation } from '@/entities/rule-template/model/library-con
 import { parseRuleProfile, resolvedPacks, type ProfilePack } from '@/entities/rule-template/lib/rule-profiles.ts';
 import { buildProfileDoc } from '@/entities/rule-template/lib/profile-document.ts';
 import { ControlCallError } from '@/shared/api/control-client.ts';
-import { supportedAction, supportedEvent, type HostedRules } from './hosted-rules.ts';
+import { needsStage, supportedAction, supportedEvent, type HostedRules } from './hosted-rules.ts';
 
 export type ProfileChange = Extract<LibraryMutation, {
   operation: 'create-profile' | 'switch-profile' | 'delete-profile' | 'rename-profile' | 'import-profile';
@@ -53,7 +53,7 @@ export function changeProfiles(data: HostedRules, change: ProfileChange) {
     if (!change.entries.length) reject();
     for (const { actions, event } of change.entries) {
       if (!actions.every(supportedAction) || !supportedEvent(event) ||
-          actions.some(a => a.typeId !== 'core.log' && !data.stage)) reject();
+          (!data.stage && actions.some(needsStage))) reject();
       // Imported rules require explicit activation after review.
       data.actions.push(...actions);
       data.events.push({ ...event, enabled: false });

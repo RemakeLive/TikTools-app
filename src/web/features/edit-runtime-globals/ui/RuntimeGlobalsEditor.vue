@@ -77,7 +77,7 @@ watch(typedSupported, refreshIfIdle);
     :class="{ 'globals-editor--typed': typedSupported }"
   >
     <!-- The tab already names the area: the bar holds the explanation (as a tooltip) and the icon actions. -->
-    <header class="globals-editor__bar">
+    <header class="globals-editor__bar" data-guide="variables-toolbar">
       <span
         v-tooltip="hint"
         class="globals-editor__info"
@@ -124,6 +124,7 @@ watch(typedSupported, refreshIfIdle);
     />
     <div
       class="globals-editor__table"
+      data-guide="variables-table"
       role="table"
       :aria-label="t('globals.title')"
     >

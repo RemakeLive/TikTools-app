@@ -7,6 +7,7 @@ export interface ManagedPlugin {
   id: string;
   title: string;
   summary: string;
+  group?: { id: string; label: string };
   installed: boolean;
   unavailable?: string;
 }

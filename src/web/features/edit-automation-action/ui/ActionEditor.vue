@@ -13,6 +13,7 @@ import TestRunList from '@/entities/automation/ui/TestRunList.vue';
 import { fieldOptionsFor, optionContext, optionContextSignature, optionSources } from '@/entities/plugin/lib/plugin-options.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
 import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
+import { speechId, validSpeechText } from '@/web-app/browser-action-ids.ts';
 import { HOSTED_TRIGGERS, isHostedEventField } from '@/web-app/triggers.ts';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import RecordEditorActions from '@/features/edit-automation-record/ui/RecordEditorActions.vue';
@@ -65,7 +66,22 @@ const dirty = defineModel<boolean>('dirty', { default: false });
 const { t, locale } = useI18n();
 const id = useId();
 const draft = ref<LiveAction>(cloneRecord(props.action));
-const { draftInvalid, formRevision, setDraftErrors, resetDraft } = useSchemaDraft();
+const { draftInvalid: invalidForm, formRevision, setDraftErrors, resetDraft } = useSchemaDraft();
+const hosted = useHostedWorkspace();
+const invalidSpeech = computed(() => !!hosted && draft.value.typeId === speechId && !validSpeechText(draft.value.config.text));
+const draftInvalid = computed(() => invalidForm.value || invalidSpeech.value);
+const missingVoice = ref(false);
+watch(() => !!hosted && draft.value.typeId === speechId, (speech, _, cleanup) => {
+  missingVoice.value = false;
+  if (!speech) return;
+  const synth = window.speechSynthesis;
+  const refresh = () => {
+    missingVoice.value = typeof SpeechSynthesisUtterance === 'undefined' || !synth?.getVoices().some(voice => voice.localService);
+  };
+  refresh();
+  synth?.addEventListener('voiceschanged', refresh);
+  cleanup(() => synth?.removeEventListener('voiceschanged', refresh));
+}, { immediate: true });
 const deleteOpen = ref(false);
 
 const type = computed(() => actionTypeOf(draft.value, props.actionTypes));
@@ -93,7 +109,6 @@ const config = computed<JsonObject>({
   },
 });
 
-const hosted = useHostedWorkspace();
 function suggestionsFor(field: string) {
   // Unlinked actions normally suggest fields from every installed provider.
   const triggers = hosted && !props.triggers?.length ? HOSTED_TRIGGERS : props.triggers;
@@ -179,6 +194,7 @@ function confirmDelete(): void {
         @delete="deleteOpen = true"
       >
         <BaseIconButton
+          data-guide="action-editor-controls"
           :label="t('automations.editor.test')"
           variant="default"
           size="sm"
@@ -255,6 +271,8 @@ function confirmDelete(): void {
 
         <div class="action-editor__column">
           <BaseSection :title="t('automations.action.settings')" data-guide="action-editor-settings">
+            <BaseAlert v-if="invalidSpeech" :title="t('automation.browser.invalidText')" compact />
+            <BaseAlert v-if="missingVoice" tone="warning" :title="t('automation.browser.noVoice')" compact />
             <template
               v-if="form && sources.length"
               #actions

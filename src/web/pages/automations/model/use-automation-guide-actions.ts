@@ -16,6 +16,7 @@ export interface AutomationGuideContext {
   editing: Session['editing'];
   closeEditor: Session['closeEditor'];
   newAction: Session['newAction'];
+  newEvent: Session['newEvent'];
   libraryTab: Session['libraryTab'];
   librarySelected: Session['librarySelected'];
   area: Readonly<Ref<LibraryArea>>;
@@ -97,7 +98,7 @@ export function useAutomationGuideActions(context: AutomationGuideContext): void
     if (!typeId || !typeAvailable(typeId)) return false;
     const type = snapshot.value.actionTypes.find((candidate) => candidate.id === typeId);
     if (!type) return false;
-    if (editing.value?.kind === 'action' && editing.value.record.typeId === typeId) return false;
+    if (editing.value?.kind === 'action' && editing.value.isNew && editing.value.record.typeId === typeId) return false;
     if (editor.dirty.value) return 'blocked';
     if (leaveToArea('actions')) return true;
     newAction(type);
@@ -134,6 +135,13 @@ export function useAutomationGuideActions(context: AutomationGuideContext): void
     [guideAction.automation.selectActions]: () => selectArea('actions'),
     [guideAction.automation.selectVariables]: () => selectArea('variables'),
     [guideAction.automation.openEvent]: () => openFirst('event'),
+    [guideAction.automation.createChatEvent]: () => {
+      if (editing.value?.kind === 'event' && editing.value.isNew && editing.value.record.trigger === 'live.chat') return false;
+      if (editor.dirty.value) return 'blocked';
+      if (leaveToArea('events')) return true;
+      context.newEvent('live.chat');
+      return true;
+    },
     [guideAction.automation.openAction]: () => openFirst('action'),
     'automation.openActionType:core.fetch': () => openMatchingAction((action) => matchesType(action, 'core.fetch')),
     'automation.openActionType:audio.play': () => openMatchingAction((action) => matchesType(action, 'audio.play')),

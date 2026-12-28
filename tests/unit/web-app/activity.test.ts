@@ -34,6 +34,19 @@ test('only the final gift in a streak consumes the ID and awards points once', (
   expect(activity.analytics.summary).toBeNull();
 });
 
+test('a zero-count packet cannot earn a bonus or consume the real event', () => {
+  const { activity } = session();
+  const user = { nickname: 'Ana', uniqueId: 'ana' };
+  const packet = { type: 'like', user, msgId: '1', isHistory: false } as const;
+  expect(activity.push('42', { ...packet, likeCount: 0 }, 25)).toBe(false);
+  expect(activity.feed.events).toHaveLength(0);
+  expect(activity.push('42', { ...packet, likeCount: 3 }, 25)).toBe(true);
+  vi.runOnlyPendingTimers();
+  expect(activity.points.leaderboard[0]?.points).toBe(25);
+  expect(activity.feed.events[0]?.pointsDelta).toBe(25);
+  expect(activity.analytics.summary?.totals).toMatchObject({ likes: 3, likeEvents: 1 });
+});
+
 test('ranks gift and like quantities alongside chats and shares, excluding joins and follows', () => {
   const { activity } = session();
   const first = { isHistory: false, user: { nickname: 'Ana', uniqueId: 'ana' } } as const;

@@ -78,9 +78,9 @@ const savedTab = saved?.tab;
 const tab = ref<AnalyticsTab>(savedTab === 'contributors' || savedTab === 'sessions' ? savedTab : 'overview');
 
 const tabOptions = computed(() => [
-  { value: 'overview' as const, icon: IconChart, label: t('analytics.tabs.overview') },
-  { value: 'contributors' as const, icon: IconUsers, label: t('analytics.tabs.contributors') },
-  { value: 'sessions' as const, icon: IconHistory, label: t('analytics.tabs.sessions') },
+  { value: 'overview' as const, guide: 'analytics-tab-overview', icon: IconChart, label: t('analytics.tabs.overview') },
+  { value: 'contributors' as const, guide: 'analytics-tab-contributors', icon: IconUsers, label: t('analytics.tabs.contributors') },
+  { value: 'sessions' as const, guide: 'analytics-tab-sessions', icon: IconHistory, label: t('analytics.tabs.sessions') },
 ]);
 
 const audienceLabel = computed(() => {

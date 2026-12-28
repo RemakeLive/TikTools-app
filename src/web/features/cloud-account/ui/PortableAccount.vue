@@ -26,12 +26,12 @@ const copy = computed(() => accessCopy[isLocale(locale.value) ? locale.value : '
 <template>
   <div class="cloud-workspace portable-account" data-guide-scope="account">
     <div class="cloud-workspace__grid">
-      <aside class="cloud-workspace__aside">
+      <aside class="cloud-workspace__aside" data-guide="account-summary">
         <!-- The web menu already exposes sign-out on every screen. -->
         <CloudAccountSummary :email="email" :busy="busy" :hide-sign-out="!desktop" @sign-out="emit('signOut')" />
         <p v-if="desktop" class="cloud-account__muted">{{ t('account.storedInMemory') }}</p>
       </aside>
-      <SettingsSection :title="t('cloudLibrary.mine')" :description="copy.documentsHint" :aria-busy="loading">
+      <SettingsSection data-guide="account-documents" :title="t('cloudLibrary.mine')" :description="copy.documentsHint" :aria-busy="loading">
         <template #icon><IconCloud /></template>
         <template v-if="desktop" #actions>
           <BaseIconButton :label="copy.refreshDocuments" :disabled="busy" @click="emit('refresh')">

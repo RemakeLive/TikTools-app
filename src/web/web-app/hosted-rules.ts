@@ -1,4 +1,6 @@
 import { alertTarget, webProject } from './stage-target.ts';
+import { browserActions, actionTranslations, supportedBrowserAction } from './browser-actions.ts';
+import { validModerationRule } from './browser-action-ids.ts';
 import { isHostedVariableKey, isHostedVariableValue, HOSTED_VARIABLE_LIMIT } from './variable-limits.ts';
 import type { BehaviorSnapshot, LiveAction, LiveEvent, ActionTypeDefinition } from '@automation/behavior/types.ts';
 import { logType } from '@automation/behavior/log-type.ts';
@@ -49,6 +51,7 @@ export function checkOwnership({ actions, events, profiles }: HostedRules): void
     }
   }
   for (const event of events) {
+    if (!validModerationRule(event, actions)) invalid();
     if (event.actionIds.some(id => !actions.some(a => a.id === id) || actionOwner.get(id) !== eventOwner.get(event.id))) invalid();
   }
 }
@@ -78,10 +81,15 @@ export function publicVariables(input: unknown): Record<string, RuntimeVariable>
 
 export function supportedAction(row: unknown): row is LiveAction {
   if (!isLiveAction(row)) return false;
+  if (supportedBrowserAction(row)) return true;
   const { message, text, document } = row.config;
   if (row.typeId === logType.id) return typeof message === 'string' && Object.keys(row.config).length === 1;
   return row.typeId === overlayAction && typeof text === 'string' && typeof document === 'string' && document.length <= 64 &&
     webProject.test(alertTarget(document)) && Object.keys(row.config).length === 2;
+}
+
+export function needsStage(action: LiveAction): boolean {
+  return action.typeId === overlayAction;
 }
 
 export function supportedEvent(row: unknown): row is LiveEvent {
@@ -116,7 +124,10 @@ export function readRules(record?: CloudRecord): HostedRules {
 }
 
 export function hostedSnapshot({ actions, events, stage }: HostedRules): BehaviorSnapshot {
-  const snapshot: BehaviorSnapshot = { actions, events, plugins: [], actionTypes: [logType], translations: {} };
+  const snapshot: BehaviorSnapshot = {
+    actions, events, plugins: [], actionTypes: [logType, ...browserActions],
+    translations: actionTranslations(stage ? translations : undefined),
+  };
   if (!stage) return snapshot;
   const types = actionTypes.filter(item => item.id === overlayAction).map((item): ActionTypeDefinition => ({
     ...item, source: { kind: 'plugin', pluginId },
@@ -124,7 +135,6 @@ export function hostedSnapshot({ actions, events, stage }: HostedRules): Behavio
     fields: item.fields.filter(field => ['text', 'document'].includes(field.key)).map(field => ({ ...field, kind: 'text' })),
   }));
   snapshot.actionTypes.push(...types);
-  snapshot.translations = translations;
   snapshot.plugins.push({
     available: true, installed: true, enabled: true, running: true,
     descriptor: {
