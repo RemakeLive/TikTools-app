@@ -6238,6 +6238,12 @@
           "manualTab": "Import"
         },
         "settingsLayout": {
+          "scope": {
+            "language": "Applies immediately to menus, controls and messages.",
+            "system": "System follows your device’s light or dark mode.",
+            "motion": "Reduce animation in the workspace and Stage previews.",
+            "cloud": "Save the theme and motion settings to your account."
+          },
           "workspace": {
             "audience": "Audience",
             "selection": "Selection",
@@ -7298,6 +7304,10 @@
             }
           },
           "leaderboard": {
+            "total": "Visible total",
+            "average": "Per viewer",
+            "best": "Top score",
+            "clearSearch": "Clear search",
             "title": "Leaderboard",
             "count": "{count} viewers",
             "search": "Search by {'@'}handle or nickname…",
@@ -9533,6 +9543,12 @@
           "manualTab": "Importar"
         },
         "settingsLayout": {
+          "scope": {
+            "language": "Los menús, controles y mensajes cambian al instante.",
+            "system": "Sistema usa el modo claro u oscuro de tu dispositivo.",
+            "motion": "Reduce las animaciones de la app y las vistas previas de Stage.",
+            "cloud": "Guarda el tema y el movimiento en tu cuenta."
+          },
           "workspace": {
             "audience": "Audiencia",
             "selection": "Selección",
@@ -10593,6 +10609,10 @@
             }
           },
           "leaderboard": {
+            "total": "Total visible",
+            "average": "Por espectador",
+            "best": "Máximo",
+            "clearSearch": "Borrar búsqueda",
             "title": "Clasificación",
             "count": "{count} espectadores",
             "search": "Buscar por {'@'}usuario o apodo…",
@@ -12828,6 +12848,12 @@
           "manualTab": "Importar"
         },
         "settingsLayout": {
+          "scope": {
+            "language": "Os menus, controles e mensagens mudam na hora.",
+            "system": "Sistema usa o modo claro ou escuro do seu dispositivo.",
+            "motion": "Reduz as animações do aplicativo e das prévias do Stage.",
+            "cloud": "Salve o tema e as opções de movimento na sua conta."
+          },
           "workspace": {
             "audience": "Público",
             "selection": "Seleção",
@@ -13888,6 +13914,10 @@
             }
           },
           "leaderboard": {
+            "total": "Total visível",
+            "average": "Por espectador",
+            "best": "Maior pontuação",
+            "clearSearch": "Limpar busca",
             "title": "Classificação",
             "count": "{count} espectadores",
             "search": "Pesquisar por {'@'}usuário ou apelido…",
@@ -16123,6 +16153,12 @@
           "manualTab": "Importer"
         },
         "settingsLayout": {
+          "scope": {
+            "language": "Les menus, commandes et messages changent immédiatement.",
+            "system": "Le mode Système suit le thème clair ou sombre de votre appareil.",
+            "motion": "Réduire les animations dans l’espace de travail et les aperçus Stage.",
+            "cloud": "Enregistrez le thème et les réglages d’animation dans votre compte."
+          },
           "workspace": {
             "audience": "Audience",
             "selection": "Sélection",
@@ -17183,6 +17219,10 @@
             }
           },
           "leaderboard": {
+            "total": "Total visible",
+            "average": "Par spectateur",
+            "best": "Meilleur score",
+            "clearSearch": "Effacer la recherche",
             "title": "Classement",
             "count": "{count} spectateurs",
             "search": "Rechercher par {'@'}identifiant ou pseudo…",
@@ -19418,6 +19458,12 @@
           "manualTab": "导入"
         },
         "settingsLayout": {
+          "scope": {
+            "language": "立即更改菜单、控件和消息的语言。",
+            "system": "选择“系统”后，将跟随设备的浅色或深色模式。",
+            "motion": "减少工作区和 Stage 预览中的动画。",
+            "cloud": "将主题和动态效果设置保存到你的帐户。"
+          },
           "workspace": {
             "audience": "观众",
             "selection": "所选内容",
@@ -20478,6 +20524,10 @@
             }
           },
           "leaderboard": {
+            "total": "当前合计",
+            "average": "人均得分",
+            "best": "最高得分",
+            "clearSearch": "清除搜索",
             "title": "排行榜",
             "count": "{count} 位观众",
             "search": "按 {'@'}用户名或昵称搜索…",
@@ -22713,6 +22763,12 @@
           "manualTab": "インポート"
         },
         "settingsLayout": {
+          "scope": {
+            "language": "メニュー、操作項目、メッセージにすぐに反映されます。",
+            "system": "「システム」では端末のライトモードまたはダークモードに合わせます。",
+            "motion": "ワークスペースと Stage のプレビューでアニメーションを減らします。",
+            "cloud": "テーマと動きの設定をアカウントに保存します。"
+          },
           "workspace": {
             "audience": "視聴者",
             "selection": "選択内容",
@@ -23773,6 +23829,10 @@
             }
           },
           "leaderboard": {
+            "total": "表示中の合計",
+            "average": "視聴者平均",
+            "best": "最高得点",
+            "clearSearch": "検索をクリア",
             "title": "リーダーボード",
             "count": "視聴者{count}人",
             "search": "{'@'}ユーザー名またはニックネームで検索…",

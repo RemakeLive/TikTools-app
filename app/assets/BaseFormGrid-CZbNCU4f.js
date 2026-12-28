@@ -1,0 +1,1 @@
+import{V as e,W as t,bt as n,tt as r,v as i}from"./runtime-dom.esm-bundler-BvYQdX7K.js";import{Rt as a}from"./BaseTextField-BBzX0he_.js";var o={__name:`BaseFormGrid`,setup(o){return(o,s)=>(e(),i(n(a),null,{default:r(()=>[t(o.$slots,`default`)]),_:3}))}};export{o as t};
