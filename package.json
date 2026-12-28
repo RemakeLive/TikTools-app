@@ -28,8 +28,8 @@
     "check:plugin-ui-host-resources": "bun scripts/ci/check-plugin-ui-host-resources.ts"
   },
   "devDependencies": {
-    "@fontsource/noto-sans": "5.3.1",
-    "@fontsource/noto-sans-mono": "5.3.1",
+    "@fontsource/noto-sans": "6.0.0",
+    "@fontsource/noto-sans-mono": "6.0.0",
     "@playwright/test": "^1.66.1",
     "@remakelive/stage-engine": "https://github.com/RemakeLive/stage-engine/releases/download/stage-engine-v0.1.1/remakelive-stage-engine-0.1.1.tgz",
     "@remakelive/stage-studio": "https://github.com/RemakeLive/stage-engine/releases/download/stage-studio-v0.1.2/remakelive-stage-studio-0.1.2.tgz",
@@ -42,14 +42,14 @@
     "@types/bun": "1.5.0",
     "@types/node": "^26.6.12",
     "@types/qrcode": "1.5.6",
-    "@vizejs/vite-plugin": "0.928.0",
+    "@vizejs/vite-plugin": "0.935.0",
     "@vue/test-utils": "^2.6.0",
     "chokidar": "6.0.1",
     "happy-dom": "^21.0.4",
     "typescript": "7.1.2",
-    "vite": "^8.4.4",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2",
-    "vize": "0.928.0"
+    "vize": "0.935.0"
   },
   "dependencies": {
     "@bufbuild/protobuf": "2.17.0",
@@ -63,9 +63,9 @@
     "onnxruntime-web": "1.31.1",
     "pinia": "^4.1.1",
     "qrcode": "1.5.4",
-    "valibot": "1.2.0",
+    "valibot": "1.6.0",
     "vue": "^3.5.48",
-    "vue-i18n": "^11.5.2",
-    "vue-router": "^5.7.6"
+    "vue-i18n": "^11.6.0",
+    "vue-router": "^5.7.7"
   }
 }
