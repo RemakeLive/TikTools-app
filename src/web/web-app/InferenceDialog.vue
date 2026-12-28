@@ -1,14 +1,19 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import type { Manifest } from '@tiktools/browser-inference/models';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import IconDownload from '@/shared/ui/icon/icons/IconDownload.vue';
 import IconPlay from '@/shared/ui/icon/icons/IconPlay.vue';
-import BaseFilePicker from '@/shared/ui/file-upload/BaseFilePicker.vue';
+import { Progress } from '@remakelive/ui';
+import { formatBytes } from '@/shared/lib/format-bytes.ts';
+import BaseStatus from '@/shared/ui/status/BaseStatus.vue';
+import IconArrowUpRight from '@/shared/ui/icon/icons/IconArrowUpRight.vue';
+import IconShield from '@/shared/ui/icon/icons/IconShield.vue';
+import IconVolume from '@/shared/ui/icon/icons/IconVolume.vue';
+import InferenceModelFiles from './InferenceModelFiles.vue';
 import WebResourceLink from './WebResourceLink.vue';
-import IconFolder from '@/shared/ui/icon/icons/IconFolder.vue';
 import { engineFor } from './inference-plugins.ts';
 import type { InferenceEngine } from './inference-engine.ts';
 import type { WebAppCopy } from './copy.ts';
@@ -33,20 +38,8 @@ const preview = ref<string>(props.text.sample);
 const result = ref('');
 const testing = ref(false);
 const playback = new AbortController();
-const selected = shallowRef(new Map<string, File>());
-const missing = computed(() => props.plugin.files.filter(file => !selected.value.has(file.name)));
 
-function choose(picked: File[]) {
-  const files = new Map(selected.value);
-  for (const file of picked) {
-    if (props.plugin.files.some(item => item.name === file.name && item.size === file.size)) files.set(file.name, file);
-  }
-  selected.value = files;
-  result.value = files.size ? '' : props.text.error;
-  if (!missing.value.length) load([...files.values()]);
-}
 function load(files?: File[]) {
-  selected.value = new Map();
   result.value = '';
   props.engine.load(files);
 }
@@ -80,52 +73,63 @@ onBeforeUnmount(() => playback.abort());
 <template>
   <BaseDialog :open="true" :title="plugin.name" :width="520" @update:open="!$event && emit('close')">
     <div class="web-engine" :data-inference="plugin.id">
-      <div class="web-engine__row">
-        <strong>{{ state.ready ? plugin.model : speech ? text.voice : text.filters }}</strong>
-        <span v-if="!state.loading && !missingVoice" role="status">{{ text.ready }}</span>
+      <div v-if="!state.ready" class="web-engine__mode">
+        <IconVolume v-if="speech" :size="20" aria-hidden="true" />
+        <IconShield v-else :size="20" aria-hidden="true" />
+        <strong>{{ speech ? text.voice : text.filters }}</strong>
+        <span role="status">
+          <BaseStatus v-if="!state.loading && !missingVoice" :label="text.ready" tone="success" />
+        </span>
       </div>
-      <p>{{ speech ? text.speech : text.moderation }}</p>
       <p v-if="missingVoice">{{ actionMessages(locale).noVoice }}</p>
-      <section>
-        <strong>{{ text.optional }}</strong>
+      <p v-else-if="!state.ready">{{ speech ? text.speech : text.moderation }}</p>
+
+      <section class="web-engine__model" :aria-label="plugin.model">
         <div class="web-engine__row">
-          <WebResourceLink resource="reference" :url="plugin.modelUrl">{{ plugin.model }}</WebResourceLink>
-          <span>{{ Math.ceil(plugin.size / 1000000) }} MB</span>
-          <WebResourceLink resource="reference" :url="plugin.licenseUrl">{{ plugin.license }}</WebResourceLink>
-        </div>
-        <p v-if="!speech">{{ text.match }}</p>
-        <div v-if="state.ready || state.loading" class="web-engine__row">
-          <template v-if="state.loading">
-            <progress :value="state.progress" max="100" :aria-label="plugin.model" />
-            {{ state.progress }}%
-          </template>
-          <BaseButton :disabled="testing" @click="unload">{{ state.loading ? text.cancel : text.unload }}</BaseButton>
-        </div>
-        <template v-else-if="supported">
-          <div class="web-engine__row">
-            <BaseButton @click="load()"><template #icon><IconDownload /></template>{{ text.download }}</BaseButton>
-            <BaseFilePicker :label="text.local" multiple @select="choose">
-              <template #icon><IconFolder /></template>
-            </BaseFilePicker>
+          <div class="web-engine__info">
+            <BaseStatus v-if="state.ready" :label="text.ready" tone="success" role="status" />
+            <strong v-else>{{ text.optional }}</strong>
+            <div class="web-engine__meta">
+              <WebResourceLink resource="reference" :url="plugin.modelUrl">
+                {{ plugin.model }} <IconArrowUpRight :size="12" aria-hidden="true" />
+              </WebResourceLink>
+              <span>{{ formatBytes(plugin.size, locale) }}</span>
+              <WebResourceLink resource="reference" :url="plugin.licenseUrl">
+                {{ plugin.license }} <IconArrowUpRight :size="12" aria-hidden="true" />
+              </WebResourceLink>
+            </div>
           </div>
-          <details :open="selected.size > 0">
-            <summary>{{ text.local }} · {{ selected.size }} / {{ plugin.files.length }}</summary>
-            <code v-for="file in missing" :key="file.name">{{ file.name }}</code>
-          </details>
+          <BaseButton v-if="state.ready || state.loading" :disabled="testing" @click="unload">
+            {{ state.loading ? text.cancel : text.unload }}
+          </BaseButton>
+          <BaseButton v-else-if="supported" variant="primary" :disabled="testing" @click="load()">
+            <template #icon><IconDownload /></template>{{ text.download }}
+          </BaseButton>
+        </div>
+        <Progress v-if="state.loading" :value="state.progress" :label="text.loading + ' · ' + state.progress + '%'" />
+        <template v-else-if="!state.ready">
+          <InferenceModelFiles
+            v-if="supported" :files="plugin.files" :locale="locale" :text="text" :disabled="testing" @load="load"
+          />
+          <p v-else>{{ text.unsupported }}</p>
         </template>
-        <p v-else>{{ text.unsupported }}</p>
       </section>
-      <div v-if="speech || state.ready" class="web-engine__row">
+
+      <p v-if="!speech && state.ready">{{ text.match }}</p>
+      <div v-if="speech || state.ready" class="web-engine__row web-engine__test">
         <label class="web-field">{{ text.message }}
           <BaseTextField v-model="preview" :maxlength="speech ? 240 : 220" :aria-label="text.message" />
         </label>
-        <BaseButton variant="primary" :disabled="state.loading || state.busy || missingVoice || testing || !preview.trim()" @click="test">
+        <BaseButton
+          :variant="state.ready ? 'primary' : 'default'"
+          :disabled="state.loading || state.busy || missingVoice || testing || !preview.trim()" @click="test"
+        >
           <template #icon><IconPlay /></template>{{ text.test }}
         </BaseButton>
       </div>
-      <p v-if="result" role="status">{{ result }}</p>
+      <p v-if="result && !state.failed" role="status">{{ result }}</p>
       <p v-if="state.failed || error" role="alert">{{ error || text.error }}</p>
-      <div class="web-engine__row">
+      <div class="web-engine__row web-engine__footer">
         <BaseButton variant="ghost" :disabled="busy" @click="emit('remove')">{{ text.uninstall }}</BaseButton>
         <BaseButton @click="emit('close')">{{ text.done }}</BaseButton>
       </div>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref, useTemplateRef, watch } from 'vue';
+import BaseDisclosure from '@/shared/ui/disclosure/BaseDisclosure.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import IconCheck from '@/shared/ui/icon/icons/IconCheck.vue';
@@ -10,11 +11,13 @@ import type { StageCopy } from './stage-copy.ts';
 const props = defineProps<{ text: StageCopy; url: string; busy: boolean; copied: boolean }>();
 defineEmits<{ copy: []; rotate: []; revoke: [] }>();
 const field = useTemplateRef('field');
+const open = ref(false);
 const manual = ref(false);
 watch(() => props.url, () => { manual.value = false; });
 
 // Password controls block manual copy. Reveal only while the fallback selection has focus.
 async function selectForCopy() {
+  open.value = true;
   manual.value = true;
   await nextTick();
   field.value?.focus();
@@ -24,12 +27,12 @@ defineExpose({ selectForCopy });
 </script>
 
 <template>
-  <section class="web-stage__source" data-guide="stage-obs">
-    <h3><IconLock />{{ text.source }}</h3>
+  <BaseDisclosure v-model:open="open" class="web-stage__source" data-guide="stage-obs">
+    <template #summary><span class="web-stage__label"><IconLock />{{ text.source }}</span></template>
     <div class="web-stage__address">
       <div v-if="url" data-overlay-url>
         <BaseTextField
-          ref="field" :key="url" :model-value="url" readonly :aria-label="text.source"
+          ref="field" :key="open && !manual ? url : ''" :model-value="url" readonly :aria-label="text.source"
           :type="manual ? 'text' : 'password'" autocomplete="off" spellcheck="false" revealable @blur="manual = false"
         />
       </div>
@@ -49,5 +52,5 @@ defineExpose({ selectForCopy });
         <BaseButton variant="ghost" :disabled="busy || !url" @click="$emit('revoke')">{{ text.revokeToken }}</BaseButton>
       </span>
     </div>
-  </section>
+  </BaseDisclosure>
 </template>

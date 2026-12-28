@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { entry, installStage, openController, openTab, signIn } from './workspace.ts';
+import { entry, installStage, openController, openStageSource, openTab, signIn } from './workspace.ts';
 
 test('light theme changes the document appearance', async ({ page }) => {
   await openController(page);
@@ -54,12 +54,19 @@ test('clipboard failure keeps the overlay URL available for manual copy', async 
   });
   await openController(page);
   await installStage(page);
+  await openStageSource(page);
+  const source = page.locator('[data-overlay-url] input');
+  await page.locator('[data-overlay-url] button').click();
+  await expect(source).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: 'OBS browser source' }).click();
+  await expect(source).toBeHidden();
+  await openStageSource(page);
+  await expect(source).toHaveAttribute('type', 'password');
   await page.locator('[data-overlay-copy]').getByRole('button').click();
   await expect(page.getByRole('status', { name: 'RemakeLive Studio web' })).toHaveText(
     'The overlay URL could not be copied. Select the URL and copy it manually.',
   );
   await expect(page.getByRole('button', { name: 'Copied' })).toHaveCount(0);
-  const source = page.locator('[data-overlay-url] input');
   await expect(source).toBeFocused();
   await expect(source).toHaveAttribute('type', 'text');
   await source.blur();

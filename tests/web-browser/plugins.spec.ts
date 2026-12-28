@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { entry, installStage, openTab, openController } from './workspace.ts';
+import {
+  entry, installStage, newStageProject, openController, openStageSource, openTab, selectStageProject,
+} from './workspace.ts';
 
 test('web plugins install in an opaque sandbox and desktop plugins stay locked', async ({ page }) => {
   await openController(page);
@@ -98,9 +100,10 @@ test('declarative captions use their own saved project and inert OBS output on m
   await installStage(page);
   const source = page.locator('[data-overlay-url] input');
   const stageUrl = await source.inputValue();
-  await page.getByRole('button', { name: 'New caption' }).click();
+  await newStageProject(page, 'New caption');
   const editor = page.locator('[data-caption-overlay]');
   await expect(editor).toBeVisible();
+  await openStageSource(page);
   await expect(editor.locator('[data-overlay-url] input')).toBeVisible();
   const url = await source.inputValue();
   expect(url !== stageUrl).toBe(true);
@@ -124,9 +127,9 @@ test('declarative captions use their own saved project and inert OBS output on m
     await expect(editor.getByText('Overlay saved.')).toBeVisible();
   });
   await test.step('switch Stage layouts and restore the same secret URL without publishing', async () => {
-    await page.getByRole('button', { name: /^stage-alerts ·/ }).click();
+    await selectStageProject(page, /^stage-alerts ·/);
     await expect(source).toHaveValue(stageUrl);
-    await page.getByRole('button', { name: /^overlay-caption ·/ }).click();
+    await selectStageProject(page, /^overlay-caption ·/);
     await expect(source).toHaveValue(url);
     await page.reload();
     await expect(message).toHaveValue('Hello <b>{name}</b>');
@@ -179,7 +182,7 @@ test('both Stage layouts open the isolated Studio without publishing a test to O
     await expect(studio).toHaveCount(0);
   });
   await test.step('open a text layout under the same installed plugin', async () => {
-    await page.getByRole('button', { name: 'New caption' }).click();
+    await newStageProject(page, 'New caption');
     await expect(page.locator('[data-caption-overlay]')).toBeVisible();
     await edit.click();
     await expect(preview).toBeEnabled();

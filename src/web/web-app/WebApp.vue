@@ -25,7 +25,7 @@ import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 import IconLayers from '@/shared/ui/icon/icons/IconLayers.vue';
-import IconPlus from '@/shared/ui/icon/icons/IconPlus.vue';
+import IconCloudCheck from '@/shared/ui/icon/icons/IconCloudCheck.vue';
 import StageComposer from './StageComposer.vue';
 import StageAppearance from './StageAppearance.vue';
 import StageMonitors from './StageMonitors.vue';
@@ -41,7 +41,7 @@ import { overlayRelayOrigin } from './origins.ts';
 import { overlayPlayerUrl, WebBackendClient, WebBackendError, type CloudRecord, type OverlayToken, type WebSession } from './api/backend-client.ts';
 import { connectWebLive } from './api/live-client.ts';
 import { downloadTextFile } from '@/shared/lib/download-file.ts';
-import IconDownload from '@/shared/ui/icon/icons/IconDownload.vue';
+import StageProjects from './StageProjects.vue';
 import { parseSettings, stageManifest } from '@tiktools/stage-alerts';
 import { stageSources } from './stage-sources.ts';
 import { accountStorage } from './session-storage.ts';
@@ -779,54 +779,47 @@ onUnmounted(() => configureAppStorage(undefined));
             >
               <template #leading><IconLayers /></template>
               <div class="web-stage" data-guide-scope="stage">
-                <div class="web-stage__toolbar">
-                  <BaseButton :disabled="overlayBusy" @click="changeProject()">
-                    <template #icon><IconPlus /></template>
-                    {{ t.newOverlay }}
-                  </BaseButton>
-                  <BaseButton :disabled="overlayBusy" @click="changeProject(undefined, true)">
-                    <template #icon><IconPlus /></template>
-                    {{ t.newCaption }}
-                  </BaseButton>
-                  <BaseButton v-if="stageMounted && !isCaption" :disabled="!valid || overlayBusy" @click="exportDesktop">
-                    <template #icon><IconDownload /></template>{{ stageText.desktopFile }}
-                  </BaseButton>
-                  <StageStudio
-                    v-if="overlayPlugin && stageMounted" :key="projectId + trigger" :text="stageText"
-                    :disabled="overlayBusy || !valid" :settings="settings" :trigger="trigger" :locale="locale"
-                    @apply="Object.assign(settings[trigger], $event)"
-                  />
-                </div>
-                <nav class="web-stage__projects" data-guide="stage-projects" :aria-label="t.stageProjects">
-                  <BaseButton
-                    v-for="item in projects" :key="item.id" :pressed="stageMounted && item.id === projectId"
-                    :disabled="overlayBusy || !item.available" :title="item.available ? undefined : t.stageUnsupported"
-                    @click="changeProject(item.id)"
-                  >{{ item.id }} · r{{ item.revision }}</BaseButton>
-                </nav>
+                <StageProjects
+                  :text="stageText" :projects="projects" :selected="stageMounted ? projectId : ''"
+                  :busy="overlayBusy" :valid="valid" :desktop="stageMounted && !isCaption"
+                  @select="changeProject" @create="changeProject(undefined, $event)" @download="exportDesktop"
+                />
                 <p v-if="projects.some(item => !item.available)">{{ t.stageUnsupported }}</p>
                 <template v-if="stageMounted">
-                  <StageComposer
-                    v-model:trigger="trigger" v-model:message="message" :text="stageText" :choices="choices"
-                    :variables="variables" :busy="overlayBusy" :can-save="valid && !conflict" :invalid="!preview"
-                    @save="saveProject"
-                  />
-                  <StageAppearance
-                    v-model:accent="settings[trigger].accent" v-model:seconds="settings[trigger].seconds"
-                    :text="stageText" :busy="overlayBusy"
-                  />
-                  <div v-if="conflict" class="web-row" role="alert">
-                    <p>{{ t.stageConflict }}</p>
-                    <BaseButton :disabled="overlayBusy" @click="withOverlay(project.reload)">{{ t.discardDraft }}</BaseButton>
+                  <div class="web-stage__workbench">
+                    <StageMonitors
+                      :text="stageText" :preview-src="pluginSrc" :output-src="overlayUrl" :output-ready="outputReady"
+                      :playing="outputPlaying" :invalid="!preview"
+                      :can-test="!overlayBusy && outputReady && !!preview && pluginReady && !needsSave"
+                      @test="withOverlay(sendTest)" @load="syncMotion"
+                    />
+                    <div class="web-stage__editor" data-guide="stage-message">
+                      <StageComposer
+                        v-model:trigger="trigger" v-model:message="message" :text="stageText" :choices="choices"
+                        :variables="variables" :busy="overlayBusy" :invalid="!preview"
+                      />
+                      <StageAppearance
+                        v-model:accent="settings[trigger].accent" v-model:seconds="settings[trigger].seconds"
+                        :text="stageText" :busy="overlayBusy"
+                      />
+                      <div class="web-stage__actions">
+                        <StageStudio
+                          v-if="overlayPlugin" :key="projectId + trigger" :text="stageText"
+                          :disabled="overlayBusy || !valid" :settings="settings" :trigger="trigger" :locale="locale"
+                          @apply="Object.assign(settings[trigger], $event)"
+                        />
+                        <BaseButton variant="primary" :disabled="overlayBusy || !valid || conflict" @click="saveProject">
+                          <template #icon><IconCloudCheck /></template>{{ t.saveOverlay }}
+                        </BaseButton>
+                      </div>
+                      <div v-if="conflict" class="web-row" role="alert">
+                        <p>{{ t.stageConflict }}</p>
+                        <BaseButton :disabled="overlayBusy" @click="withOverlay(project.reload)">{{ t.discardDraft }}</BaseButton>
+                      </div>
+                      <p v-else-if="needsSave" role="status">{{ stageText.saveAppearance }}</p>
+                      <p v-else-if="stageStatus" role="status">{{ stageStatus }}</p>
+                    </div>
                   </div>
-                  <p v-else-if="needsSave" role="status">{{ stageText.saveAppearance }}</p>
-                  <p v-else-if="stageStatus" role="status">{{ stageStatus }}</p>
-                  <StageMonitors
-                    :text="stageText" :preview-src="pluginSrc" :output-src="overlayUrl" :output-ready="outputReady"
-                    :playing="outputPlaying" :invalid="!preview"
-                    :can-test="!overlayBusy && outputReady && !!preview && pluginReady && !needsSave"
-                    @test="withOverlay(sendTest)" @load="syncMotion"
-                  />
                   <div class="web-stage__listen" data-guide="stage-listen">
                     <BaseCheckbox
                       v-model="listening" :disabled="!liveConnected || !outputReady || !preview || overlayBusy || conflict || needsSave"

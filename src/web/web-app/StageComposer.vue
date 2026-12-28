@@ -4,7 +4,6 @@ import { messageLimit } from '@tiktools/stage-alerts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
-import IconCloudCheck from '@/shared/ui/icon/icons/IconCloudCheck.vue';
 import type { SelectOption } from '@/shared/ui/types.ts';
 import type { StageCopy } from './stage-copy.ts';
 import type { Trigger } from './stage-live.ts';
@@ -15,9 +14,7 @@ defineProps<{
   variables: string[];
   busy: boolean;
   invalid: boolean;
-  canSave: boolean;
 }>();
-defineEmits<{ save: [] }>();
 const trigger = defineModel<Trigger>('trigger', { required: true });
 const message = defineModel<string>('message', { required: true });
 const field = useTemplateRef('field');
@@ -36,7 +33,7 @@ async function insert(variable: string) {
 </script>
 
 <template>
-  <div class="web-stage__composer" data-guide="stage-message">
+  <div class="web-stage__composer">
     <BaseSegmented v-model="trigger" :options="choices" :disabled="busy" />
     <label ref="field" class="web-field">
       {{ text.alertMessage }}
@@ -52,9 +49,5 @@ async function insert(variable: string) {
         :aria-label="text.insert + ' ' + variable" :disabled="busy" @click="insert(variable)"
       >{{ variable }}</BaseButton>
     </div>
-    <BaseButton :disabled="busy || !canSave" @click="$emit('save')">
-      <template #icon><IconCloudCheck /></template>
-      {{ text.saveOverlay }}
-    </BaseButton>
   </div>
 </template>

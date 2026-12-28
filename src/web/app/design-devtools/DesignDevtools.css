@@ -1,0 +1,14 @@
+/* Remake UI docks opposite the selected control's midpoint. Reserve the
+   status bar, the dock inset and half a touch target on either side. */
+@media (width < 700px) {
+  .design-pane:has([role="tablist"]) {
+    max-height: calc(50dvh - var(--control-height-lg) - var(--space-4) - var(--control-height-touch) / 2);
+    overflow-y: auto;
+  }
+
+  /* Keep fields in the editor's scroll area even with two rows of tabs. */
+  .design-pane .base-tabs {
+    flex: none;
+    grid-template-rows: auto auto;
+  }
+}
