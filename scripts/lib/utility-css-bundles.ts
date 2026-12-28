@@ -86,7 +86,7 @@ export const APP_RECIPE_MODULES = [
   'node_modules/@remakelive/ui/src/advanced/ui/search-select/BaseSearchSelect.css',
   'src/web/shared/ui/section/BaseSection.css',
   'node_modules/@remakelive/ui/src/advanced/ui/segmented/BaseSegmented.css',
-  'src/web/shared/ui/settings-row/SettingsRow.css',
+  'node_modules/@remakelive/ui/src/primitives/SettingsRow.css',
   'node_modules/@remakelive/ui/src/advanced/ui/spin-box/BaseSpinBox.css',
   'src/web/shared/ui/splitter/BaseSplitter.css',
   'src/web/shared/ui/status/BaseStatus.css',

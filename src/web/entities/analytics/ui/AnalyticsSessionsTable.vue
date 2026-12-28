@@ -1,47 +1,62 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { AnalyticsSessionRow } from '@shared/messages.ts';
 import BaseDateText from '@/shared/ui/date-text/BaseDateText.vue';
 import { AdaptiveDataTable } from '@remakelive/ui';
-import { formatCount } from '@/shared/lib/intl.ts';
+import { cachedNumberFormat, formatCount } from '@/shared/lib/intl.ts';
+import type { TableSort } from '@/shared/ui/table/table-types.ts';
 
 const props = defineProps<{
   sessions: readonly AnalyticsSessionRow[];
 }>();
 
 const { t, locale } = useI18n();
+const sort = ref<TableSort | null>({ key: 'startedAt', direction: 'desc' });
+const now = ref(Math.floor(Date.now() / 1000));
+watch(() => props.sessions.some(row => row.endedAt === null), (live, _, cleanup) => {
+  if (!live) return;
+  const update = () => { now.value = Math.floor(Date.now() / 1000); };
+  update();
+  const timer = setInterval(update, 1000);
+  cleanup(() => clearInterval(timer));
+}, { immediate: true });
 
+const metrics = ['peakViewers', 'chats', 'likes', 'gifts'] as const;
+const sortKeys = ['startedAt', 'duration', ...metrics] as const;
 const columns = computed(() => [
-  { key: 'startedAt', label: t('analytics.sessions.started'), sortable: false },
-  { key: 'duration', label: t('analytics.sessions.duration'), width: '110px', compactWidth: '84px', align: 'end' as const, sortable: false },
-  { key: 'peakViewers', label: t('analytics.facts.peakViewers'), width: '110px', compactWidth: '84px', align: 'end' as const, sortable: false },
-  { key: 'chats', label: t('analytics.metrics.chats'), width: '84px', compactWidth: '68px', align: 'end' as const, sortable: false },
-  { key: 'likes', label: t('analytics.metrics.likes'), width: '84px', compactWidth: '68px', align: 'end' as const, sortable: false },
-  { key: 'gifts', label: t('analytics.metrics.gifts'), width: '84px', compactWidth: '68px', align: 'end' as const, sortable: false },
+  { key: 'startedAt', label: t('analytics.sessions.started'), sortable: true },
+  { key: 'duration', label: t('analytics.sessions.duration'), width: '14%', align: 'end' as const, sortable: true },
+  ...metrics.map(key => ({
+    key, label: t(`analytics.metrics.${key}`), width: '14%', align: 'end' as const, sortable: true,
+  })),
 ]);
 
-function formatDuration(startedAt: number, endedAt: number | null): string {
-  const end = endedAt ?? Math.floor(Date.now() / 1_000);
-  const secs = Math.max(0, end - startedAt);
+function formatDuration(secs: number): string {
+  if (secs < 60) return cachedNumberFormat(locale.value, { style: 'unit', unit: 'second' }).format(secs);
   const hours = Math.floor(secs / 3_600);
   const minutes = Math.floor((secs % 3_600) / 60);
   if (hours > 0) return t('analytics.sessions.durationHm', { h: hours, m: minutes });
-  return t('analytics.sessions.durationM', { m: Math.max(1, minutes) });
+  return t('analytics.sessions.durationM', { m: minutes });
 }
 
-const rows = computed(() =>
-  props.sessions.map((session, index) => ({
+const rows = computed(() => {
+  const rows = props.sessions.map((session, index) => ({
     ...session,
     rowId: `${session.startedAt}-${index}`,
-    duration: formatDuration(session.startedAt, session.endedAt),
+    duration: Math.max(0, (session.endedAt ?? now.value) - session.startedAt),
     live: session.endedAt === null,
-  })),
-);
+  }));
+  const key = sortKeys.find(field => field === sort.value?.key);
+  if (!key) return rows;
+  const factor = sort.value?.direction === 'desc' ? -1 : 1;
+  return rows.sort((a, b) => (a[key] - b[key]) * factor || b.startedAt - a.startedAt);
+});
 </script>
 
 <template>
   <AdaptiveDataTable
+    v-model:sort="sort"
     class="sessions-table"
     :aria-label="t('analytics.sessions.title')"
     :columns="columns"
@@ -60,16 +75,10 @@ const rows = computed(() =>
         >{{ t('analytics.sessions.live') }}</span>
       </span>
     </template>
-    <template #cell-peakViewers="{ value }">
-      {{ formatCount(Number(value), locale) }}
+    <template #cell-duration="{ row }">
+      {{ formatDuration(row.duration) }}
     </template>
-    <template #cell-chats="{ value }">
-      {{ formatCount(Number(value), locale) }}
-    </template>
-    <template #cell-likes="{ value }">
-      {{ formatCount(Number(value), locale) }}
-    </template>
-    <template #cell-gifts="{ value }">
+    <template v-for="key in metrics" :key="key" #[`cell-${key}`]="{ value }">
       {{ formatCount(Number(value), locale) }}
     </template>
   </AdaptiveDataTable>

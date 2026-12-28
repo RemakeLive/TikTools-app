@@ -128,9 +128,37 @@ describe('PointsPage', () => {
     expect(calls.some((call) => call.method === 'points.reset' && JSON.stringify(call.params) === '{}')).toBe(true);
   });
 
+  it('summarizes matching scores without renumbering viewers and restores search focus after clearing', async () => {
+    const { wrapper } = await mountPage();
+    const metrics = () => wrapper.findAll('.leaderboard-table__metrics strong').map((item) => item.text());
+    const search = wrapper.get('input[type="search"]');
+    expect(metrics()).toEqual(['570', '285', '420']);
+
+    await search.setValue('man');
+    expect(metrics()).toEqual(['150', '150', '150']);
+    expect(wrapper.get('.leaderboard-table__rank').text()).toBe('#2');
+
+    await search.setValue('absent');
+    expect(metrics()).toEqual([]);
+    await button(wrapper, t('points.leaderboard.clearSearch')).trigger('click');
+    expect(document.activeElement).toBe(search.element);
+    expect(metrics()).toEqual(['570', '285', '420']);
+  });
+
   it('filters the leaderboard from the search field', async () => {
     const { wrapper } = await mountPage();
     await wrapper.get('input[type="search"]').setValue('man');
     expect(wrapper.findAll('.leaderboard-table tbody tr').map((row) => row.text())).toEqual([expect.stringContaining('@mango')]);
+  });
+
+  it('does not offer viewer actions on totals or for a row hidden by the filter', async () => {
+    const { wrapper } = await mountPage();
+    await wrapper.get('.leaderboard-table tbody tr').trigger('pointerdown');
+    await wrapper.get('.leaderboard-table__metrics').trigger('contextmenu');
+    expect(document.querySelector('[role="menuitem"]')).toBeNull();
+
+    await wrapper.get('input[type="search"]').setValue('man');
+    await wrapper.get('.leaderboard-table .base-table').trigger('keydown', { key: 'ContextMenu' });
+    expect(document.querySelector('[role="menuitem"]')).toBeNull();
   });
 });

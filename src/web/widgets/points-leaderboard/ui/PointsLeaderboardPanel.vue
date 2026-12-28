@@ -16,6 +16,7 @@ import IconMoreVertical from '@/shared/ui/icon/icons/IconMoreVertical.vue';
 import IconPlus from '@/shared/ui/icon/icons/IconPlus.vue';
 import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
 import IconSearch from '@/shared/ui/icon/icons/IconSearch.vue';
+import IconTrophy from '@/shared/ui/icon/icons/IconTrophy.vue';
 import IconTrash from '@/shared/ui/icon/icons/IconTrash.vue';
 import BaseContextMenu from '@/shared/ui/menu/BaseContextMenu.vue';
 import BaseMenu from '@/shared/ui/menu/BaseMenu.vue';
@@ -36,10 +37,12 @@ const { t } = useI18n();
 const store = usePointsStore();
 const { leaderboard, pointsConfig, error } = storeToRefs(store);
 const table = ref<InstanceType<typeof LeaderboardTable> | null>(null);
+const search = ref<InstanceType<typeof BaseTextField> | null>(null);
 const selected = ref<string | null>(null);
 const menuOpen = ref(false);
 const menuAnchor = shallowRef<HTMLElement | null>(null);
 const adjustOpen = ref(false);
+const adjustTarget = ref<string | null>(null);
 const adjustMode = ref<AdjustMode>('add');
 const resetOpen = ref(false);
 const resetTarget = ref<string | null>(null);
@@ -61,14 +64,20 @@ function openRowMenu(viewer: string, event: MouseEvent): void {
 
 function onAction(action: MenuAction): void {
   const viewer = selected.value;
-  if (!viewer) return;
+  if (!viewer || props.readonly) return;
   if (action.id === 'add' || action.id === 'deduct') {
+    adjustTarget.value = viewer;
     adjustMode.value = action.id;
     adjustOpen.value = true;
-  } else if (action.id === 'reset') {
+  } else if (action.id === 'reset' && !props.locked) {
     resetTarget.value = viewer;
     resetOpen.value = true;
   }
+}
+
+function clearSearch(): void {
+  query.value = '';
+  search.value?.focus();
 }
 
 function resetAll(): void {
@@ -84,10 +93,12 @@ function resetAll(): void {
     :subtitle="t('points.leaderboard.count', { count: visibleCount })"
     flush
   >
+    <template #leading><IconTrophy /></template>
     <template #actions>
       <DataFilterBar :label="t('points.leaderboard.title')">
         <template #search>
           <BaseTextField
+            ref="search"
             v-model="query"
             class="points-leaderboard__search"
             type="search"
@@ -129,6 +140,7 @@ function resetAll(): void {
         class="points-leaderboard__table"
         :viewers="leaderboard"
         :query="query"
+        @clear="clearSearch"
         :currency="readonly ? t('navigation.points') : pointsConfig.currencyName"
       >
         <template v-if="!readonly" #actions="{ viewer }">
@@ -152,7 +164,7 @@ function resetAll(): void {
     />
     <template v-if="!readonly" #footer>
       <BaseButton
-        variant="danger"
+        variant="ghost"
         size="sm"
         :disabled="locked || !leaderboard.length"
         @click="resetAll"
@@ -166,7 +178,7 @@ function resetAll(): void {
     <AdjustPointsDialog
       v-if="!readonly"
       v-model:open="adjustOpen"
-      :viewer="selected"
+      :viewer="adjustTarget"
       :initial-mode="adjustMode"
     />
     <ResetPointsDialog

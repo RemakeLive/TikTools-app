@@ -11,6 +11,13 @@ import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 import BaseFormGrid from '@/shared/ui/form/BaseFormGrid.vue';
 import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';
+import IconChat from '@/shared/ui/icon/icons/IconChat.vue';
+import IconCoins from '@/shared/ui/icon/icons/IconCoins.vue';
+import IconGift from '@/shared/ui/icon/icons/IconGift.vue';
+import IconHeart from '@/shared/ui/icon/icons/IconHeart.vue';
+import IconLink from '@/shared/ui/icon/icons/IconLink.vue';
+import IconUser from '@/shared/ui/icon/icons/IconUser.vue';
+import IconUsers from '@/shared/ui/icon/icons/IconUsers.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BaseSpinBox from '@/shared/ui/spin-box/BaseSpinBox.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
@@ -20,6 +27,7 @@ import { isConfigDirty, MIN_POINTS_PER_LEVEL, normalizePointsConfig, pointsRules
 const { t } = useI18n();
 const hosted = useHostedWorkspace();
 const rates = hosted?.rates;
+const sourceIcons = { coin: IconGift, chat: IconChat, like: IconHeart, share: IconLink, follow: IconUser, join: IconUsers };
 const store = usePointsStore();
 const { pointsConfig } = storeToRefs(store);
 const draft = ref<PointsConfig>({ ...pointsConfig.value });
@@ -72,11 +80,12 @@ useGuideTaskState(() => ({ 'points.reviewed': saved.value }));
     class="points-rules"
     :title="t('points.rules.title')"
   >
+    <template #leading><IconCoins /></template>
     <form
       class="points-rules__form"
       @submit.prevent="save"
     >
-      <p v-if="hosted">{{ hosted.copy.value.sessionHint }}</p>
+      <p v-if="hosted" class="points-rules__hint">{{ hosted.copy.value.sessionHint }}</p>
       <BaseFormGrid v-else>
         <BaseFormRow
           for="points-currency"
@@ -108,7 +117,10 @@ useGuideTaskState(() => ({ 'points.reviewed': saved.value }));
             :class="{ 'points-rules__row--off': !rates && !draft[rule.enabled] }"
           >
             <td>
-              <span v-if="rates">{{ label(rule) }}</span>
+              <span v-if="rates" class="points-rules__source">
+                <component :is="sourceIcons[rule.id]" aria-hidden="true" />
+                {{ label(rule) }}
+              </span>
               <BaseCheckbox
                 v-else
                 v-model="draft[rule.enabled]"
@@ -122,6 +134,7 @@ useGuideTaskState(() => ({ 'points.reviewed': saved.value }));
               <BaseSpinBox
                 :model-value="rates ? rates[sessionKey(rule)] : draft[rule.rate]"
                 class="points-rules__rate"
+                orientation="horizontal"
                 :min="0"
                 :step="rates ? 1 : rule.step"
                 :max="rates ? 10000 : undefined"

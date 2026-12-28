@@ -26,12 +26,30 @@ test('only the final gift in a streak consumes the ID and awards points once', (
   expect(activity.push('42', final)).toBe(false);
   vi.runOnlyPendingTimers();
   expect(activity.analytics.summary?.totals).toMatchObject({ gifts: 3, giftEvents: 1 });
-  expect(activity.analytics.summary?.topViewers[0]).toMatchObject({ gifts: 3, interactions: 1 });
+  expect(activity.analytics.summary?.topViewers[0]).toMatchObject({ gifts: 3, interactions: 3 });
   expect(activity.feed.events).toHaveLength(1);
   expect(activity.feed.events[0]?.points).toBe(3 * activity.rates.gift);
   activity.reset(true);
   expect(activity.feed.events).toHaveLength(0);
   expect(activity.analytics.summary).toBeNull();
+});
+
+test('ranks gift and like quantities alongside chats and shares, excluding joins and follows', () => {
+  const { activity } = session();
+  const first = { isHistory: false, user: { nickname: 'Ana', uniqueId: 'ana' } } as const;
+  const second = { isHistory: false, user: { nickname: 'Bob', uniqueId: 'bob' } } as const;
+  activity.push('42', { ...first, type: 'member', msgId: '1' });
+  activity.push('42', { ...first, type: 'social', action: 1, msgId: '2' });
+  activity.push('42', { ...first, type: 'social', action: 3, msgId: '3' });
+  activity.push('42', { ...first, type: 'chat', comment: 'hello', msgId: '4' });
+  activity.push('42', { ...second, type: 'like', likeCount: 5, msgId: '5' });
+  vi.runOnlyPendingTimers();
+
+  expect(activity.analytics.summary?.topViewers).toMatchObject([
+    { uniqueId: 'bob', interactions: 5 },
+    { uniqueId: 'ana', interactions: 2 },
+  ]);
+  expect(activity.analytics.summary?.totals).toMatchObject({ follows: 1, joins: 1 });
 });
 
 test('the public session fills the shared tables and clears pending events on disconnect', () => {

@@ -10,6 +10,26 @@ test('light theme changes the document appearance', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
+test('web settings fit a phone and preview all three themes with keyboard controls', async ({ page }) => {
+  await openController(page);
+  await openTab(page, 'Settings');
+  await page.setViewportSize({ width: 360, height: 640 });
+  const themes = page.getByRole('radiogroup', { name: 'Theme' });
+  await expect(themes.locator('.appearance-sample')).toHaveCount(3);
+  await expect(themes.getByRole('radio', { name: 'System' }).locator('.appearance-sample > span')).toHaveCount(2);
+  const light = themes.getByRole('radio', { name: 'Light' });
+  const dark = themes.getByRole('radio', { name: 'Dark' });
+  await light.click();
+  await light.press('ArrowRight');
+  await expect(dark).toBeChecked();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  expect(await themes.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  const pane = page.locator('.settings-page__content');
+  expect(await pane.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  await expect(page.getByRole('switch', { name: 'Reduced motion' })).toBeVisible();
+  await expect(page.locator('[data-guide="settings-updater"]')).toHaveCount(0);
+});
+
 test('a new web account can sign out locally even when revocation is offline', async ({ page }) => {
   await page.goto(entry);
   await page.getByRole('button', { name: 'Create account' }).click();

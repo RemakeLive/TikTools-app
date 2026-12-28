@@ -3,7 +3,8 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { isLocale } from '@/shared/i18n/supported-locales.ts';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
-import BasePanel from '@/shared/ui/panel/BasePanel.vue';
+import { SettingsSection } from '@remakelive/ui';
+import IconCloud from '@/shared/ui/icon/icons/IconCloud.vue';
 import IconFile from '@/shared/ui/icon/icons/IconFile.vue';
 import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
 import { accessCopy } from '../model/access-copy.ts';
@@ -29,9 +30,9 @@ const copy = computed(() => accessCopy[isLocale(locale.value) ? locale.value : '
         <!-- The web menu already exposes sign-out on every screen. -->
         <CloudAccountSummary :email="email" :busy="busy" :hide-sign-out="!desktop" @sign-out="emit('signOut')" />
         <p v-if="desktop" class="cloud-account__muted">{{ t('account.storedInMemory') }}</p>
-        <p class="cloud-account__muted">{{ copy.documentsHint }}</p>
       </aside>
-      <BasePanel :title="t('cloudLibrary.mine')" header-layout="inline" :aria-busy="loading">
+      <SettingsSection :title="t('cloudLibrary.mine')" :description="copy.documentsHint" :aria-busy="loading">
+        <template #icon><IconCloud /></template>
         <template v-if="desktop" #actions>
           <BaseIconButton :label="copy.refreshDocuments" :disabled="busy" @click="emit('refresh')">
             <IconRefresh />
@@ -46,7 +47,7 @@ const copy = computed(() => accessCopy[isLocale(locale.value) ? locale.value : '
             <span>{{ record.id }} · r{{ record.revision }}</span>
           </li>
         </ul>
-      </BasePanel>
+      </SettingsSection>
     </div>
   </div>
 </template>

@@ -1,25 +1,75 @@
 /* src/web/entities/points/ui/LeaderboardTable.vue. */
+.leaderboard-table {
+  container: standings / inline-size;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.leaderboard-table__grid {
+  flex: 1;
+}
+
+.leaderboard-table__metrics.rm-metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+}
+
+.leaderboard-table__metrics .rm-metrics__card {
+  justify-content: space-between;
+  padding: var(--space-5);
+  border: 0;
+  border-radius: 0;
+}
+
+.leaderboard-table__metrics > * + * {
+  border-inline-start: var(--border-width) solid var(--color-border-subtle);
+}
+
 .leaderboard-table__rank {
-  color: var(--color-text-subtle);
+  color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .leaderboard-table__rank--podium {
-  color: var(--color-chart-3);
+  display: inline-block;
+  min-width: 2em;
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-chart-3) 18%, transparent);
+  color: var(--color-text);
   font-weight: var(--font-weight-semibold);
+  text-align: center;
 }
 
 .leaderboard-table__viewer {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-4);
+  min-width: 0;
+  padding-block: var(--space-2);
+}
+
+.leaderboard-table__identity {
+  display: grid;
   min-width: 0;
 }
 
-.leaderboard-table__nickname {
+.leaderboard-table__identity > span {
   overflow: hidden;
-  color: var(--color-text-muted);
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leaderboard-table__nickname,
+.leaderboard-table__level {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.leaderboard-table__level {
+  display: none;
 }
 
 .leaderboard-table__badge {
@@ -32,3 +82,45 @@
   font-weight: var(--font-weight-semibold);
 }
 
+.leaderboard-table__track,
+.leaderboard-table__track > span {
+  display: block;
+  height: var(--space-2);
+  border-radius: var(--radius-sm);
+}
+
+.leaderboard-table__track {
+  margin-top: var(--space-2);
+  background: var(--color-border-subtle);
+}
+
+.leaderboard-table__track > span {
+  margin-inline-start: auto;
+  background: var(--color-chart-1);
+}
+
+@container standings (width < 30rem) {
+  .leaderboard-table__grid :is(col, th, td):nth-child(3),
+  .leaderboard-table__nickname {
+    display: none;
+  }
+
+  .leaderboard-table__level {
+    display: block;
+  }
+
+  .leaderboard-table__metrics .rm-metrics__card {
+    padding: var(--space-4);
+    font-size: var(--font-size-sm);
+  }
+
+  .leaderboard-table__viewer {
+    gap: var(--space-2);
+  }
+}
+
+@container standings (width < 24rem) {
+  .leaderboard-table__viewer .viewer-avatar {
+    display: none;
+  }
+}

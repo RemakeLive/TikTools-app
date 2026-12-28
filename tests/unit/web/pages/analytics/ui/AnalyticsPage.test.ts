@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { AnalyticsSummaryData, AnalyticsTotals } from '@shared/messages.ts';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
-import { formatDayDate, systemDay } from '@/entities/analytics/lib/analytics-range.ts';
+import { dayToIsoDate, formatDayDate, systemDay } from '@/entities/analytics/lib/analytics-range.ts';
+import { loadViewState, saveViewState } from '@/shared/lib/view-state.ts';
 import type { RpcParams } from '@/shared/api/control-client.ts';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
@@ -218,6 +219,17 @@ describe('AnalyticsPage', () => {
     expect(wrapper.text()).toContain(t('analytics.activity.today'));
   });
 
+  it('shows the selected date instead of today for a historical one-day timeline', async () => {
+    const pastDay = systemDay(Date.now()) - 12;
+    const date = dayToIsoDate(pastDay);
+    saveViewState('analytics', { range: 'custom', customStart: date, customEnd: date });
+    const { wrapper } = await mountPage(true, hourRows({ 8: 12 }));
+    const timeline = wrapper.get('[data-guide="analytics-activity"]');
+    expect(timeline.text()).not.toContain(t('analytics.activity.today'));
+    expect(timeline.get('time').text()).toContain(formatDayDate(pastDay, 'en'));
+    expect(timeline.findAll('.rm-chart rect')).toHaveLength(24);
+  });
+
   it('shows the hour-of-day pattern for multi-day spans with hourly data', async () => {
     const { wrapper } = await mountPage(true, hourRows({ 21: 30, 22: 12 }));
     expect(wrapper.text()).toContain(t('analytics.activity.pattern'));
@@ -257,6 +269,59 @@ describe('AnalyticsPage', () => {
     await openTab(wrapper, 'contributors');
     await wrapper.get('input[type="search"]').setValue('man');
     expect(wrapper.findAll('tbody tr').map((row) => row.text())).toEqual([expect.stringContaining('@mango')]);
+    expect(wrapper.get('.contributors-table__share').text()).toBe('33.3%');
+  });
+
+  it('keeps a saved search on tab changes and clears only the filter when viewing all contributors', async () => {
+    saveViewState('analytics', { contributorQuery: 'pixel' });
+    const { wrapper } = await mountPage();
+    await openTab(wrapper, 'contributors');
+    expect(wrapper.findAll('tbody tr')).toHaveLength(1);
+    expect(wrapper.get('tbody tr').text()).toContain('@pixelpanda');
+    await openTab(wrapper, 'overview');
+    const ranking = wrapper.get('.contributors-table');
+    await ranking.get('th:nth-child(3) button').trigger('click');
+    expect(ranking.get('tbody tr').text()).toContain('@mango');
+    expect(ranking.get('tbody tr .contributors-table__rank').text()).toBe('#2');
+    await wrapper.get('.analytics-page__tab > .base-panel .base-panel__actions button').trigger('click');
+    await flushPromises();
+    expect(wrapper.get<HTMLInputElement>('input[type="search"]').element.value).toBe('');
+    expect(wrapper.findAll('tbody tr')).toHaveLength(2);
+    expect(wrapper.get('tbody tr').text()).toContain('@mango');
+    expect(wrapper.get('th:nth-child(3)').attributes('aria-sort')).toBe('ascending');
+    wrapper.unmount();
+    const saved = loadViewState().analytics;
+    expect(saved?.tab).toBe('contributors');
+    expect(saved?.contributorQuery).toBeUndefined();
+  });
+
+  it('uses the selected metric for the peak hour and engagement counts for the mix', async () => {
+    const hours = hourRows({ 8: 3, 14: 8 });
+    defined(hours[8]).likes = 72;
+    const { wrapper } = await mountPage(true, hours);
+    const facts = wrapper.get('[data-guide="analytics-facts"]');
+    expect(facts.text()).toContain('14:00 · 8');
+    const activity = wrapper.get('[data-guide="analytics-activity"]');
+    await defined(activity.findAll('.base-segmented__option')[3]).trigger('click');
+    expect(facts.text()).toContain('08:00 · 72');
+    expect(facts.get('.insights__mix').text()).toContain(t('analytics.facts.likeEvents'));
+    expect(facts.get('.insights__mix').text()).not.toContain('6,400');
+    expect(facts.get('.insights__mix').text()).toContain('30');
+  });
+
+  it('sorts broadcast durations by time and shows seconds on very short broadcasts', async () => {
+    const first = defined(sessionRows()[0]);
+    const short = { ...first, startedAt: first.startedAt - 100, endedAt: first.startedAt - 88 };
+    const { wrapper } = await mountPage(true, [], [first, short]);
+    await openTab(wrapper, 'sessions');
+    const table = wrapper.get('.sessions-table');
+    const header = table.get('th:nth-child(2)');
+    await header.get('button').trigger('click');
+    expect(header.attributes('aria-sort')).toBe('ascending');
+    expect(table.get('tbody tr').text()).toContain('12 sec');
+    await header.get('button').trigger('click');
+    expect(header.attributes('aria-sort')).toBe('descending');
+    expect(table.get('tbody tr').text()).toContain('2h 14m');
   });
 
   it('lists broadcasts with duration and engagement in the sessions tab', async () => {

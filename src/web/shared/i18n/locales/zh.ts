@@ -434,6 +434,10 @@ export default {
       },
     },
     leaderboard: {
+      total: '当前合计',
+      average: '人均得分',
+      best: '最高得分',
+      clearSearch: '清除搜索',
       title: "排行榜",
       count: "{count} 位观众",
       search: "按 {'@'}用户名或昵称搜索…",

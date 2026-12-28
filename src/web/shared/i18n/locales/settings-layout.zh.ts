@@ -1,4 +1,10 @@
 export default {
+  scope: {
+    language: '立即更改菜单、控件和消息的语言。',
+    system: '选择“系统”后，将跟随设备的浅色或深色模式。',
+    motion: '减少工作区和 Stage 预览中的动画。',
+    cloud: '将主题和动态效果设置保存到你的帐户。',
+  },
   workspace: {
     audience: "观众",
     selection: "所选内容",

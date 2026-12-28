@@ -3,7 +3,8 @@ import DiagnosticStatusAction from "@/shared/diagnostics/DiagnosticStatusAction.
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
-import BaseGroupBox from '@/shared/ui/group-box/BaseGroupBox.vue';
+import { SettingsSection } from '@remakelive/ui';
+import IconUser from '@/shared/ui/icon/icons/IconUser.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import IconCopy from '@/shared/ui/icon/icons/IconCopy.vue';
 import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
@@ -64,11 +65,12 @@ onMounted(() => {
       source="account"
     />
   </div>
-  <BaseGroupBox
+  <SettingsSection
     v-else
     :title="t('account.group')"
     :description="t('account.description')"
   >
+    <template #icon><IconUser /></template>
     <div
       class="cloud-account"
       data-guide-scope="account"
@@ -202,5 +204,5 @@ onMounted(() => {
         </div>
       </template>
     </div>
-  </BaseGroupBox>
+  </SettingsSection>
 </template>

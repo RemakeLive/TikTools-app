@@ -25,6 +25,26 @@ test('Settings keeps only application sections, with a language picker', async (
   consoleCapture.assertClean();
 });
 
+test('phone settings keep navigation in view while scrolling and preserve arrow key navigation', async ({ page }) => {
+  const capture = await installFakeHost(page, emptyState());
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openApp(page, ROUTE.settings);
+  const tabs = page.getByRole('tablist', { name: t('settingsLayout.section') });
+  const general = tabs.getByRole('tab', { name: t('settingsLayout.labels.general') });
+  const account = tabs.getByRole('tab', { name: t('settingsLayout.labels.account') });
+  const groups = page.locator('.settings-page__content');
+  await page.getByRole('heading', { name: t('appUpdater.title') }).scrollIntoViewIfNeeded();
+  await expect(general).toBeInViewport();
+  expect(await groups.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  await general.press('ArrowRight');
+  await expect(account).toBeFocused();
+  await expect(account).toHaveAttribute('aria-selected', 'true');
+  await account.press('ArrowLeft');
+  await expect(general).toBeFocused();
+  await expect(page.locator('#settings-language')).toBeInViewport();
+  capture.assertClean();
+});
+
 test('the old globals link lands on Automations > Variables and saves through the same contract', async ({ page }) => {
   const state = emptyState();
   state.globals = { commandPort: '46665' };

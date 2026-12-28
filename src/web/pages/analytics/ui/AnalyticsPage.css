@@ -116,36 +116,33 @@
   min-height: 320px;
 }
 
-.analytics-page__main {
-  display: grid;
-  grid-template-columns: minmax(0, 2.1fr) minmax(280px, 1fr);
-  gap: var(--space-5);
-  align-items: start;
-  /* The tab panel stretches to the viewport height; without this the default
-     align-content distributes the surplus into the auto rows themselves,
-     opening dead gaps between the panels. */
-  align-content: start;
-}
-
-.analytics-page__side {
+.analytics-page__session {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.analytics-page__session bdi {
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.analytics-page__tab > .base-panel,
+.analytics-page .base-tabs__panel {
   min-width: 0;
 }
 
-@media (width >= 1100px) {
-  /* The main column is far taller than the sidebar; pinning it keeps the
-     key facts and KPI totals visible while scrolling the charts, instead
-     of leaving a blank column trailing the content. */
-  .analytics-page__side {
-    position: sticky;
-    top: var(--space-4);
-  }
+.analytics-page .base-tabs__panel {
+  overflow: auto;
 }
 
-.analytics-page__activity {
-  min-width: 0;
+.analytics-page__tab > .base-panel {
+  flex: none;
 }
 
 .analytics-page__contributors {
@@ -162,9 +159,6 @@
     padding: var(--space-4);
   }
 
-  .analytics-page__main {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (width < 720px) {

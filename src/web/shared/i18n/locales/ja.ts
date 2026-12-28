@@ -434,6 +434,10 @@ export default {
       },
     },
     leaderboard: {
+      total: '表示中の合計',
+      average: '視聴者平均',
+      best: '最高得点',
+      clearSearch: '検索をクリア',
       title: "リーダーボード",
       count: "視聴者{count}人",
       search: "{'@'}ユーザー名またはニックネームで検索…",

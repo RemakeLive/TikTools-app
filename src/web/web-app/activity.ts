@@ -9,7 +9,7 @@ import type { WebLiveEvent } from './api/live-client.ts';
 
 export const initialRates = { chat: 1, gift: 10, follow: 5, share: 3, like: 0, join: 0 };
 type Activity = keyof typeof initialRates;
-type Participant = ViewerRecord & { gifts: number; interactions: number };
+type Participant = ViewerRecord & { gifts: number };
 const metrics = { chat: 'chats', gift: 'gifts', follow: 'follows', share: 'shares', like: 'likes', join: 'joins' } as const;
 const labels = {
   chat: 'chatMessage', gift: 'giftSent', join: 'joinedLive', like: 'likeSent',
@@ -71,8 +71,10 @@ export function useWebActivity() {
       hours: Array.from(hours, ([hour, row]) => ({ hour, ...row })),
       topViewers: board.map(viewer => ({
         uniqueId: viewer.uniqueId, chats: viewer.totalChats, gifts: viewer.gifts, likes: viewer.totalLikes,
-        diamonds: 0, shares: viewer.totalShares, interactions: viewer.interactions, lastSeen: Math.floor(viewer.lastSeen / 1000),
-      })).sort((a, b) => b.interactions - a.interactions),
+        diamonds: 0, shares: viewer.totalShares, lastSeen: Math.floor(viewer.lastSeen / 1000),
+        // Match desktop viewer_daily quantities, including the final count of each gift streak.
+        interactions: viewer.totalChats + viewer.gifts + viewer.totalLikes + viewer.totalShares,
+      })).sort((a, b) => b.interactions - a.interactions || b.lastSeen - a.lastSeen),
       sessions: 1,
       sessionList: [{ startedAt: Math.floor(startedAt / 1000), endedAt: null, ...totals }],
       audience: { activeViewers: board.length, newViewers: 0 },
@@ -127,7 +129,7 @@ export function useWebActivity() {
     const now = Date.now();
     const previous = viewers.get(uniqueId) ?? {
       uniqueId, firstSeen: now, points: 0, isSubscriber: false,
-      totalLikes: 0, totalCoins: 0, totalChats: 0, totalShares: 0, gifts: 0, interactions: 0,
+      totalLikes: 0, totalCoins: 0, totalChats: 0, totalShares: 0, gifts: 0,
     };
     const rate = Number(rates[name]);
     const delta = Number.isSafeInteger(rate) && rate > 0 && rate <= 10000 ? rate * count : 0;
@@ -153,7 +155,7 @@ export function useWebActivity() {
     viewers.set(uniqueId, {
       ...previous, nickname, lastSeen: now, points: total, level, totalLikes: likes,
       totalChats: previous.totalChats + Number(name === 'chat'), totalShares: previous.totalShares + Number(name === 'share'),
-      gifts: previous.gifts + (name === 'gift' ? count : 0), interactions: previous.interactions + 1,
+      gifts: previous.gifts + (name === 'gift' ? count : 0),
     });
     return count > 0;
   }

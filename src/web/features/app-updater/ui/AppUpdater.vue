@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ownerIpc } from '@/shared/api/owner-ipc.ts';
-import { TaskProgress } from '@remakelive/ui';
+import { TaskProgress, SettingsSection } from '@remakelive/ui';
 import DiagnosticStatusAction from "@/shared/diagnostics/DiagnosticStatusAction.vue";
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -10,7 +10,6 @@ import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseSwitch from '@/shared/ui/switch/BaseSwitch.vue';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import SettingsRow from '@/shared/ui/settings-row/SettingsRow.vue';
-import BaseGroupBox from '@/shared/ui/group-box/BaseGroupBox.vue';
 import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
 import IconDownload from '@/shared/ui/icon/icons/IconDownload.vue';
 import IconHardDrive from '@/shared/ui/icon/icons/IconHardDrive.vue';
@@ -34,6 +33,7 @@ function setChannel(value: UpdateChannel | undefined): void {
 function install(): void {
   ownerIpc()?.postMessage(JSON.stringify({ type: 'app-update-install', locale: locale.value }));
 }
+const manual = computed(() => !status.value?.checkSupported || !status.value.installSupported || status.value.state === 'failed');
 const checking = computed(() => status.value?.state === 'checking');
 const downloading = computed(() => status.value?.state === 'downloading');
 const downloadFailed = computed(() => status.value?.state === 'failed' && status.value?.error?.code === 'download_failed');
@@ -55,13 +55,10 @@ function requestInstall(): void {
 </script>
 
 <template>
-  <BaseGroupBox :title="t('appUpdater.title')">
-    <div class="app-updater">
-      <div class="app-updater__header">
-        <div
-          v-if="status || checked"
-          class="app-updater__facts"
-        >
+  <SettingsSection class="app-updater" :title="t('appUpdater.title')">
+    <template #icon><IconDownload /></template>
+    <template v-if="status || checked" #description>
+      <div class="app-updater__facts">
         <p v-if="status">
           {{ t('appUpdater.installed', { version: status.currentVersion }) }}
         </p>
@@ -84,99 +81,98 @@ function requestInstall(): void {
           {{ t('appUpdater.lastChecked', { when: checked }) }}
         </p>
       </div>
-        <div class="app-updater__actions">
-          <BaseButton
-            :disabled="busy || !updater.preferencesLoaded || !status?.checkSupported"
-            :aria-label="t('appUpdater.check')"
-            @click="updater.check()"
-          >
-            <template #icon>
-              <IconRefresh :class="{ 'motion-spin': checking }" />
-            </template>
-            <span class="app-updater__label">{{ checking ? t('appUpdater.checking') : t('appUpdater.check') }}</span>
-          </BaseButton>
-          <BaseButton
-            v-if="(status?.state === 'available' || downloadFailed) && status?.installSupported && matchingChannel"
-            :variant="downloadFailed ? 'danger' : 'default'"
-            :disabled="busy"
-            :aria-label="t(downloadFailed ? 'appUpdater.retryDownload' : 'appUpdater.download')"
-            @click="updater.download()"
-          >
-            <template #icon>
-              <IconWarning v-if="downloadFailed" />
-              <IconDownload v-else />
-            </template>
-            <span class="app-updater__label">{{ t(downloadFailed ? 'appUpdater.retryDownload' : 'appUpdater.download') }}</span>
-          </BaseButton>
-          <BaseButton
-            v-if="status?.state === 'readyToInstall' && status.installSupported && matchingChannel"
-            variant="primary"
-            :disabled="installRequested"
-            :aria-label="t('appUpdater.install')"
-            @click="requestInstall"
-          >
-            <template #icon>
-              <IconHardDrive :class="{ 'motion-pulse': installRequested }" />
-            </template>
-            <span class="app-updater__label">{{ installRequested ? t('appUpdater.installing') : t('appUpdater.install') }}</span>
-          </BaseButton>
-        </div>
-      </div>
-      <TaskProgress
-        v-if="downloading || status?.state === 'verifying' || status?.state === 'installing'"
-        class="app-updater__progress"
-        :label="t(downloading ? 'appUpdater.downloading' : status?.state === 'verifying' ? 'appUpdater.verifying' : 'appUpdater.closing')"
-        :status="downloading && progress !== null ? t('appUpdater.progress', { percent: progress }) : ''"
-        :value="downloading ? progress : null"
+    </template>
+    <template #actions>
+      <BaseButton
+        :disabled="busy || !updater.preferencesLoaded || !status?.checkSupported"
+        :aria-label="t('appUpdater.check')"
+        @click="updater.check()"
       >
         <template #icon>
-          <IconDownload v-if="downloading" />
-          <IconHardDrive v-else />
+          <IconRefresh :class="{ 'motion-spin': checking }" />
         </template>
-      </TaskProgress>
-      <div class="app-updater__settings">
-        <SettingsRow
-          for="app-update-channel"
-          :label="t('appUpdater.channel')"
-        >
-          <BaseComboBox
-            id="app-update-channel"
-            class="app-updater__channel"
-            :model-value="updater.preferences.channel"
-            :options="channels"
-            :disabled="busy || !updater.preferencesLoaded"
-            @update:model-value="setChannel"
-          />
-        </SettingsRow>
-        <SettingsRow
-          for="app-update-automatic"
-          :label="t('appUpdater.automaticChecks')"
-          :description="t('formsDesign.automaticChecksHint')"
-          toggle
-        >
-          <BaseSwitch
-            id="app-update-automatic"
-            :aria-label="t('appUpdater.automaticChecks')"
-            :model-value="updater.preferences.automaticChecks"
-            :disabled="!updater.preferencesLoaded"
-            @update:model-value="updater.setPreference('automaticChecks', $event)"
-          />
-        </SettingsRow>
-        <SettingsRow
-          for="app-update-notifications"
-          :label="t('appUpdater.notifications')"
-          :description="t('formsDesign.notificationsHint')"
-          toggle
-        >
-          <BaseSwitch
-            id="app-update-notifications"
-            :aria-label="t('appUpdater.notifications')"
-            :model-value="updater.preferences.notifications"
-            :disabled="!updater.preferencesLoaded"
-            @update:model-value="updater.setPreference('notifications', $event)"
-          />
-        </SettingsRow>
-      </div>
+        {{ checking ? t('appUpdater.checking') : t('appUpdater.check') }}
+      </BaseButton>
+      <BaseButton
+        v-if="(status?.state === 'available' || downloadFailed) && status?.installSupported && matchingChannel"
+        :variant="downloadFailed ? 'danger' : 'default'"
+        :disabled="busy"
+        :aria-label="t(downloadFailed ? 'appUpdater.retryDownload' : 'appUpdater.download')"
+        @click="updater.download()"
+      >
+        <template #icon>
+          <IconWarning v-if="downloadFailed" />
+          <IconDownload v-else />
+        </template>
+        {{ t(downloadFailed ? 'appUpdater.retryDownload' : 'appUpdater.download') }}
+      </BaseButton>
+      <BaseButton
+        v-if="status?.state === 'readyToInstall' && status.installSupported && matchingChannel"
+        variant="primary"
+        :disabled="installRequested"
+        :aria-label="t('appUpdater.install')"
+        @click="requestInstall"
+      >
+        <template #icon>
+          <IconHardDrive :class="{ 'motion-pulse': installRequested }" />
+        </template>
+        {{ installRequested ? t('appUpdater.installing') : t('appUpdater.install') }}
+      </BaseButton>
+    </template>
+    <TaskProgress
+      v-if="downloading || status?.state === 'verifying' || status?.state === 'installing'"
+      class="app-updater__progress"
+      :label="t(downloading ? 'appUpdater.downloading' : status?.state === 'verifying' ? 'appUpdater.verifying' : 'appUpdater.closing')"
+      :status="downloading && progress !== null ? t('appUpdater.progress', { percent: progress }) : ''"
+      :value="downloading ? progress : null"
+    >
+      <template #icon>
+        <IconDownload v-if="downloading" />
+        <IconHardDrive v-else />
+      </template>
+    </TaskProgress>
+    <SettingsRow
+      for="app-update-channel"
+      :label="t('appUpdater.channel')"
+    >
+      <BaseComboBox
+        id="app-update-channel"
+        class="app-updater__channel"
+        :model-value="updater.preferences.channel"
+        :options="channels"
+        :disabled="busy || !updater.preferencesLoaded"
+        @update:model-value="setChannel"
+      />
+    </SettingsRow>
+    <SettingsRow
+      for="app-update-automatic"
+      :label="t('appUpdater.automaticChecks')"
+      :description="t('formsDesign.automaticChecksHint')"
+      toggle
+    >
+      <BaseSwitch
+        id="app-update-automatic"
+        :aria-label="t('appUpdater.automaticChecks')"
+        :model-value="updater.preferences.automaticChecks"
+        :disabled="!updater.preferencesLoaded"
+        @update:model-value="updater.setPreference('automaticChecks', $event)"
+      />
+    </SettingsRow>
+    <SettingsRow
+      for="app-update-notifications"
+      :label="t('appUpdater.notifications')"
+      :description="t('formsDesign.notificationsHint')"
+      toggle
+    >
+      <BaseSwitch
+        id="app-update-notifications"
+        :aria-label="t('appUpdater.notifications')"
+        :model-value="updater.preferences.notifications"
+        :disabled="!updater.preferencesLoaded"
+        @update:model-value="updater.setPreference('notifications', $event)"
+      />
+    </SettingsRow>
+    <template v-if="manual || updater.error || status?.error || (status?.releaseNotes && matchingChannel)" #footer>
       <p
         v-if="status?.releaseNotes && matchingChannel"
         class="app-updater__notes"
@@ -193,7 +189,7 @@ function requestInstall(): void {
         {{ t('appUpdater.retryHelp') }}
       </p>
       <p
-        v-if="!status?.checkSupported || !status?.installSupported || status?.state === 'failed'"
+        v-if="manual"
         class="app-updater__muted"
       >
         {{ t(status?.state === 'failed' && status.installSupported ? 'appUpdater.manualRecovery' : 'appUpdater.manual') }} <a
@@ -201,6 +197,6 @@ function requestInstall(): void {
           href="https://github.com/RemakeLive/TikTools-app/releases"
         >https://github.com/RemakeLive/TikTools-app/releases</a>
       </p>
-    </div>
-  </BaseGroupBox>
+    </template>
+  </SettingsSection>
 </template>
