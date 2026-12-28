@@ -3,14 +3,15 @@
 
 Follow TikTok LIVE chat, reward viewers with points, and trigger alerts in OBS.
 Sign in to use the web app or run Studio locally on Windows and Linux without an account.
-Desktop also supports Twitch and Kick. The command line works with Termux on Android.
+Desktop includes TikTok LIVE and Twitch. The experimental [Kick provider](https://github.com/RemakeLive/remakelive-studio-provider-kick) requires a local build.
+The command line works with Termux on Android.
 
 [Open the web app](https://remakelive.stream/remakelive-studio/app/) ·
 [Download a release](https://github.com/RemakeLive/remakelive-studio/releases) ·
 [Latest stable](https://github.com/RemakeLive/remakelive-studio/releases/latest) ·
 [Interactive demo](https://remakelive.stream/remakelive-studio/demo/)
 
-[![RemakeLive Studio: connect to a LIVE, watch events, automate reactions and reward viewers](https://remakelive.stream/remakelive-studio/social/remakelive-studio.png)](https://remakelive.stream/remakelive-studio/demo/)
+[![RemakeLive Studio: connect to a LIVE, watch events, automate reactions and reward viewers](https://remakelive.stream/remakelive-studio/social/remakelive-studio-en.jpg)](https://remakelive.stream/remakelive-studio/demo/)
 
 Documentation in your language:
 [English](https://remakelive.stream/remakelive-studio/en/user/) ·
@@ -25,7 +26,7 @@ Documentation in your language:
 
 ## For users
 
-The desktop installers include the dependencies you need.
+**Upgrading from TikTools?** Back up your profile. Once a `RemakeLive-Studio-…` installer appears in Releases, install it manually once and check your profile after restarting. [Update instructions](https://remakelive.stream/remakelive-studio/en/user/updates.html)
 
 1. **Install** — pick a release asset for your system and follow the
    [installation guide](https://remakelive.stream/remakelive-studio/en/user/installation.html).
