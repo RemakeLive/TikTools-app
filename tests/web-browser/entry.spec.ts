@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { entry, openTab, signIn } from './workspace.ts';
+import { entry, openController, openTab, signIn } from './workspace.ts';
 
 test('the main web app has no fictional demo host or preloaded events', async ({ page }) => {
   await page.goto(entry);
@@ -13,7 +13,7 @@ test('the main web app has no fictional demo host or preloaded events', async ({
 });
 
 test('signed-in preferences persist and LIVE shows an honest empty state', async ({ page }) => {
-  await signIn(page);
+  await openController(page);
   await expect(page.locator('[data-live-empty]')).toHaveText('No LIVE channel is connected.');
   await openTab(page, 'Settings');
   await expect(page.getByRole('button', { name: 'Save preferences' })).toBeVisible();

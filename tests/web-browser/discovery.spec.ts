@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signIn } from './workspace.ts';
+import { openController } from './workspace.ts';
 
 test('searching from the hosted explorer starts the public feed only after selecting a room', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 730 });
@@ -9,7 +9,7 @@ test('searching from the hosted explorer starts the public feed only after selec
   page.on('request', request => {
     if (request.method() === 'POST') calls.push(new URL(request.url()).pathname);
   });
-  await signIn(page);
+  await openController(page);
   const search = page.getByRole('searchbox', { name: 'Search live rooms' });
   await expect(search).toBeVisible();
   await expect(page.getByText('Connect manually', { exact: true })).toHaveCount(0);

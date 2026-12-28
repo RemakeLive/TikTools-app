@@ -1,19 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { entry, installStage, openTab, signIn } from './workspace.ts';
+import { createControllerLogin, installStage, openTab } from './workspace.ts';
 
-// The disposable backend allows ten sign-ins per minute. Share one real
-// sign-in across these tests, exclusively in the controller tab. Isolated
-// browser sources never receive the account session.
-let session: string | null = null;
+// The stale-save scenario revokes this login, so keep it separate from other specs.
+const openOverlayController = createControllerLogin();
 async function signInAndInstall(page: Page) {
-  if (session) {
-    await page.goto(entry);
-    await page.evaluate(token => sessionStorage.setItem('tiktools-web-session', token), session);
-    await page.reload();
-  } else {
-    await signIn(page);
-    session = await page.evaluate(() => sessionStorage.getItem('tiktools-web-session'));
-  }
+  await openOverlayController(page);
   await installStage(page);
 }
 
