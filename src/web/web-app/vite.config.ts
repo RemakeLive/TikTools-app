@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import vize from '@vizejs/vite-plugin';
 import { studioAssets } from '../../../scripts/lib/stage-package.ts';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { siteConfig } from '../../../scripts/lib/site-config.ts';
 import { buildProvenance } from '../../../scripts/lib/build-provenance.ts';
@@ -12,15 +13,20 @@ const backend = webBackendOrigin(process.env.VITE_TIKTOOLS_WEB_BACKEND || proces
 const overlay = overlayRelayOrigin(process.env.VITE_TIKTOOLS_WEB_OVERLAY || process.env.TIKTOOLS_WEB_OVERLAY || backend);
 
 function webAppCspPlugin(): Plugin {
+  // Standalone player tabs otherwise probe /favicon.ico outside the protected frame.
+  const icon = readFileSync(resolve(root, '../icon.svg')).toString('base64');
   return {
     name: 'web-app-csp',
     transformIndexHtml: {
       order: 'pre',
-      handler: html => html.includes('overlay-main.ts') || html.includes('plugin-main.ts')
-        ? html.replace("connect-src 'none';", html.includes('overlay-main.ts')
-          ? `connect-src ${overlay} ${overlay.replace('https://', 'wss://').replace('http://', 'ws://')};`
-          : "connect-src 'none';")
-        : webAppCsp(html, backend, overlay),
+      handler: html => ({
+        tags: [{ tag: 'link', attrs: { rel: 'icon', type: 'image/svg+xml', href: 'data:image/svg+xml;base64,' + icon } }],
+        html: html.includes('overlay-main.ts') || html.includes('plugin-main.ts')
+          ? html.replace("connect-src 'none';", html.includes('overlay-main.ts')
+            ? `connect-src ${overlay} ${overlay.replace('https://', 'wss://').replace('http://', 'ws://')};`
+            : "connect-src 'none';")
+          : webAppCsp(html, backend, overlay),
+      }),
     },
   };
 }
