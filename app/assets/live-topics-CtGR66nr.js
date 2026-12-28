@@ -1,0 +1,1 @@
+import{v as e}from"./control-client-CvkN70-U.js";var t=`org.remakelive.tiktok`,n=new Map;for(let t of e)t.v1&&(n.set(t.id,t),n.set(t.legacyId,t));function r(e){return n.get(e)}function i(e){let t=e.trim();return n.get(t)?.legacyId===t}export{i as n,r,t};

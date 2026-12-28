@@ -2246,7 +2246,7 @@
           },
           "documents": {
             "title": "Lee la revisión",
-            "description": "Busca la cifra tras la r. «preferences · r2» es el segundo guardado."
+            "description": "Descarga una revisión en JSON. Usa Importar JSON para revisarla antes de guardar. Los eventos se importan desactivados."
           },
           "conflict": {
             "title": "Resuelve un conflicto",
@@ -2358,7 +2358,7 @@
         "webPlugins": {
           "explore": {
             "title": "Explora los plugins web",
-            "description": "Busca overlays aquí. La voz, la moderación y los premios están en Automatizaciones."
+            "description": "Instala Local TTS o Neural Moderation aquí para añadir sus acciones. Para overlays, usa Stage Alerts."
           },
           "search": {
             "title": "Busca Stage Alerts",
@@ -3289,7 +3289,7 @@
           },
           "documents": {
             "title": "Read the revision",
-            "description": "Look for the number after r. “preferences · r2” is the second save."
+            "description": "Download a revision as JSON. Use Import JSON to review changes before saving. Imported events start disabled."
           },
           "conflict": {
             "title": "Resolve a conflict",
@@ -3401,7 +3401,7 @@
         "webPlugins": {
           "explore": {
             "title": "Explore web plugins",
-            "description": "Start here for overlays. Voice, moderation and bonuses are in Automations."
+            "description": "Install Local TTS or Neural Moderation here to unlock their actions. For overlays, use Stage Alerts."
           },
           "search": {
             "title": "Find Stage Alerts",
@@ -4332,7 +4332,7 @@
           },
           "documents": {
             "title": "Leia a revisão",
-            "description": "Confira o número após o r. “preferences · r2” é a segunda versão salva."
+            "description": "Baixe uma versão em JSON. Use Importar JSON para revisar antes de salvar. Os eventos importados começam desativados."
           },
           "conflict": {
             "title": "Resolva um conflito",
@@ -4444,7 +4444,7 @@
         "webPlugins": {
           "explore": {
             "title": "Explore os plugins web",
-            "description": "Busque sobreposições aqui. Voz, moderação e bônus ficam em Automações."
+            "description": "Instale Local TTS ou Neural Moderation aqui para adicionar ações. Para sobreposições, use Stage Alerts."
           },
           "search": {
             "title": "Busque Stage Alerts",
@@ -5375,7 +5375,7 @@
           },
           "documents": {
             "title": "Lire la révision",
-            "description": "Lisez le numéro après le r. « preferences · r2 » indique la deuxième version."
+            "description": "Téléchargez une version JSON. Vérifiez les changements à l’importation avant de les enregistrer. Les événements importés restent désactivés."
           },
           "conflict": {
             "title": "Résoudre un conflit",
@@ -5487,7 +5487,7 @@
         "webPlugins": {
           "explore": {
             "title": "Explorer les plugins web",
-            "description": "Cherchez les superpositions ici. Voix, modération et bonus sont dans Automatisations."
+            "description": "Installez Local TTS ou Neural Moderation ici pour ajouter leurs actions. Pour les superpositions, choisissez Stage Alerts."
           },
           "search": {
             "title": "Trouver Stage Alerts",
@@ -6418,7 +6418,7 @@
           },
           "documents": {
             "title": "リビジョンを確認",
-            "description": "r の後ろが保存回数です。「preferences · r2」は2回目の保存です。"
+            "description": "JSON で保存して、インポート時に変更点を確認します。読み込んだイベントは無効になっています。"
           },
           "conflict": {
             "title": "競合を解決",
@@ -6530,7 +6530,7 @@
         "webPlugins": {
           "explore": {
             "title": "ウェブ用プラグインを探す",
-            "description": "ここでオーバーレイを探します。読み上げ、チャット管理、ボーナスは自動化にあります。"
+            "description": "ここで Local TTS や Neural Moderation を導入すると、自動化で使えます。オーバーレイには Stage Alerts を選びます。"
           },
           "search": {
             "title": "Stage Alerts を検索",
@@ -7461,7 +7461,7 @@
           },
           "documents": {
             "title": "查看版本",
-            "description": "查看 r 后的数字。“preferences · r2”表示第二次保存。"
+            "description": "将版本下载为 JSON，导入时先检查更改再保存。导入的事件默认禁用。"
           },
           "conflict": {
             "title": "解决冲突",
@@ -7573,7 +7573,7 @@
         "webPlugins": {
           "explore": {
             "title": "浏览网页插件",
-            "description": "在这里查找叠加层。朗读、聊天管理和奖励在自动化中。"
+            "description": "在此安装 Local TTS 或 Neural Moderation 即可添加相应操作。叠加层请使用 Stage Alerts。"
           },
           "search": {
             "title": "搜索 Stage Alerts",
@@ -9969,12 +9969,16 @@
           "documents": [
             {
               "kind": "field",
-              "value": "preferences · r1"
+              "value": "preferences · r2"
             },
             {
-              "kind": "success",
-              "value": "preferences · r2",
+              "kind": "button",
+              "value": "Download",
               "active": true
+            },
+            {
+              "kind": "button",
+              "value": "Import JSON"
             }
           ],
           "conflict": [
@@ -10355,17 +10359,20 @@
           "explore": [
             {
               "kind": "select",
-              "value": "Explore",
-              "label": "Plugins",
+              "value": "Web plugins",
               "active": true
             },
             {
-              "kind": "search",
-              "value": "Stage Alerts"
+              "kind": "check",
+              "value": "Local TTS"
             },
             {
-              "kind": "button",
-              "value": "Install plugin"
+              "kind": "check",
+              "value": "Neural Moderation"
+            },
+            {
+              "kind": "check",
+              "value": "Stage Alerts"
             }
           ],
           "search": [
@@ -12854,12 +12861,16 @@
           "documents": [
             {
               "kind": "field",
-              "value": "preferences · r1"
+              "value": "preferences · r2"
             },
             {
-              "kind": "success",
-              "value": "preferences · r2",
+              "kind": "button",
+              "value": "Descargar",
               "active": true
+            },
+            {
+              "kind": "button",
+              "value": "Importar JSON"
             }
           ],
           "conflict": [
@@ -13240,17 +13251,20 @@
           "explore": [
             {
               "kind": "select",
-              "value": "Explorar",
-              "label": "Plugins",
+              "value": "Plugins web",
               "active": true
             },
             {
-              "kind": "search",
-              "value": "Stage Alerts"
+              "kind": "check",
+              "value": "Local TTS"
             },
             {
-              "kind": "button",
-              "value": "Instalar plugin"
+              "kind": "check",
+              "value": "Neural Moderation"
+            },
+            {
+              "kind": "check",
+              "value": "Stage Alerts"
             }
           ],
           "search": [
@@ -15739,12 +15753,16 @@
           "documents": [
             {
               "kind": "field",
-              "value": "preferences · r1"
+              "value": "preferences · r2"
             },
             {
-              "kind": "success",
-              "value": "preferences · r2",
+              "kind": "button",
+              "value": "Baixar",
               "active": true
+            },
+            {
+              "kind": "button",
+              "value": "Importar JSON"
             }
           ],
           "conflict": [
@@ -16125,17 +16143,20 @@
           "explore": [
             {
               "kind": "select",
-              "value": "Explorar",
-              "label": "Plugins",
+              "value": "Plugins web",
               "active": true
             },
             {
-              "kind": "search",
-              "value": "Stage Alerts"
+              "kind": "check",
+              "value": "Local TTS"
             },
             {
-              "kind": "button",
-              "value": "Instalar plugin"
+              "kind": "check",
+              "value": "Neural Moderation"
+            },
+            {
+              "kind": "check",
+              "value": "Stage Alerts"
             }
           ],
           "search": [
@@ -18624,12 +18645,16 @@
           "documents": [
             {
               "kind": "field",
-              "value": "preferences · r1"
+              "value": "preferences · r2"
             },
             {
-              "kind": "success",
-              "value": "preferences · r2",
+              "kind": "button",
+              "value": "Télécharger",
               "active": true
+            },
+            {
+              "kind": "button",
+              "value": "Importer un JSON"
             }
           ],
           "conflict": [
@@ -19010,17 +19035,20 @@
           "explore": [
             {
               "kind": "select",
-              "value": "Explorer",
-              "label": "Plugins",
+              "value": "Plugins web",
               "active": true
             },
             {
-              "kind": "search",
-              "value": "Stage Alerts"
+              "kind": "check",
+              "value": "Local TTS"
             },
             {
-              "kind": "button",
-              "value": "Installer un plugin"
+              "kind": "check",
+              "value": "Neural Moderation"
+            },
+            {
+              "kind": "check",
+              "value": "Stage Alerts"
             }
           ],
           "search": [
@@ -21509,12 +21537,16 @@
           "documents": [
             {
               "kind": "field",
-              "value": "preferences · r1"
+              "value": "preferences · r2"
             },
             {
-              "kind": "success",
-              "value": "preferences · r2",
+              "kind": "button",
+              "value": "下载",
               "active": true
+            },
+            {
+              "kind": "button",
+              "value": "导入 JSON"
             }
           ],
           "conflict": [
@@ -21895,17 +21927,20 @@
           "explore": [
             {
               "kind": "select",
-              "value": "探索",
-              "label": "插件",
+              "value": "网页插件",
               "active": true
             },
             {
-              "kind": "search",
-              "value": "Stage Alerts"
+              "kind": "check",
+              "value": "Local TTS"
             },
             {
-              "kind": "button",
-              "value": "安装插件"
+              "kind": "check",
+              "value": "Neural Moderation"
+            },
+            {
+              "kind": "check",
+              "value": "Stage Alerts"
             }
           ],
           "search": [
@@ -24394,12 +24429,16 @@
           "documents": [
             {
               "kind": "field",
-              "value": "preferences · r1"
+              "value": "preferences · r2"
             },
             {
-              "kind": "success",
-              "value": "preferences · r2",
+              "kind": "button",
+              "value": "ダウンロード",
               "active": true
+            },
+            {
+              "kind": "button",
+              "value": "JSON を読み込む"
             }
           ],
           "conflict": [
@@ -24780,17 +24819,20 @@
           "explore": [
             {
               "kind": "select",
-              "value": "探す",
-              "label": "プラグイン",
+              "value": "ウェブ版プラグイン",
               "active": true
             },
             {
-              "kind": "search",
-              "value": "Stage Alerts"
+              "kind": "check",
+              "value": "Local TTS"
             },
             {
-              "kind": "button",
-              "value": "プラグインをインストール"
+              "kind": "check",
+              "value": "Neural Moderation"
+            },
+            {
+              "kind": "check",
+              "value": "Stage Alerts"
             }
           ],
           "search": [
