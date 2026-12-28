@@ -3,12 +3,11 @@ import vize from '@vizejs/vite-plugin';
 import { resolve } from 'node:path';
 import { siteConfig } from '../../../scripts/lib/site-config.ts';
 import { buildProvenance } from '../../../scripts/lib/build-provenance.ts';
-import { liveRelayOrigin, overlayRelayOrigin, webAppCsp, webBackendOrigin } from './origins.ts';
+import { overlayRelayOrigin, webAppCsp, webBackendOrigin } from './origins.ts';
 
 const root = import.meta.dirname;
 const repository = resolve(root, '../../..');
 const backend = webBackendOrigin(process.env.VITE_TIKTOOLS_WEB_BACKEND || process.env.TIKTOOLS_WEB_BACKEND);
-const live = liveRelayOrigin(process.env.VITE_TIKTOOLS_WEB_LIVE || process.env.TIKTOOLS_WEB_LIVE);
 const overlay = overlayRelayOrigin(process.env.VITE_TIKTOOLS_WEB_OVERLAY || process.env.TIKTOOLS_WEB_OVERLAY || backend);
 
 function webAppCspPlugin(): Plugin {
@@ -20,7 +19,7 @@ function webAppCspPlugin(): Plugin {
         ? html.replace("connect-src 'none';", html.includes('overlay-main.ts')
           ? `connect-src ${overlay} ${overlay.replace('https://', 'wss://').replace('http://', 'ws://')};`
           : "connect-src 'none';")
-        : webAppCsp(html, backend, live, overlay),
+        : webAppCsp(html, backend, overlay),
     },
   };
 }
@@ -41,7 +40,6 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   define: {
     'import.meta.env.VITE_TIKTOOLS_WEB_BACKEND': JSON.stringify(backend),
-    'import.meta.env.VITE_TIKTOOLS_WEB_LIVE': JSON.stringify(live),
     'import.meta.env.VITE_TIKTOOLS_WEB_OVERLAY': JSON.stringify(overlay),
     __VUE_I18N_FULL_INSTALL__: true,
     __VUE_I18N_LEGACY_API__: false,

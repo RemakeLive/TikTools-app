@@ -1,7 +1,6 @@
 /** Official hosted origins and the loopback overrides used by E2E mocks. */
 
 export const DEFAULT_WEB_BACKEND_ORIGIN = 'https://tiktools-web-api-production.up.railway.app';
-export const DEFAULT_LIVE_RELAY_ORIGIN = 'https://live.remakelive.stream';
 export const DESKTOP_DOWNLOAD_URL = 'https://github.com/RemakeLive/TikTools-app/releases';
 
 export function allowedServiceOrigin(value: string, official: string): string {
@@ -14,7 +13,7 @@ export function allowedServiceOrigin(value: string, official: string): string {
   return url.origin;
 }
 
-function viteOverride(name: 'VITE_TIKTOOLS_WEB_BACKEND' | 'VITE_TIKTOOLS_WEB_LIVE' | 'VITE_TIKTOOLS_WEB_OVERLAY'): string {
+function viteOverride(name: 'VITE_TIKTOOLS_WEB_BACKEND' | 'VITE_TIKTOOLS_WEB_OVERLAY'): string {
   const env = import.meta.env;
   if (!env) return '';
   const value = env[name];
@@ -25,9 +24,6 @@ export function webBackendOrigin(override = viteOverride('VITE_TIKTOOLS_WEB_BACK
   return allowedServiceOrigin(override || DEFAULT_WEB_BACKEND_ORIGIN, DEFAULT_WEB_BACKEND_ORIGIN);
 }
 
-export function liveRelayOrigin(override = viteOverride('VITE_TIKTOOLS_WEB_LIVE')): string {
-  return allowedServiceOrigin(override || DEFAULT_LIVE_RELAY_ORIGIN, DEFAULT_LIVE_RELAY_ORIGIN);
-}
 
 export function overlayRelayOrigin(override = viteOverride('VITE_TIKTOOLS_WEB_OVERLAY')): string {
   return allowedServiceOrigin(override || webBackendOrigin(), DEFAULT_WEB_BACKEND_ORIGIN);
@@ -39,8 +35,8 @@ export function socketOrigin(httpOrigin: string): string {
   return url.origin;
 }
 
-export function webAppCsp(html: string, backend: string, live: string, overlay: string): string {
-  const connect = ["'self'", backend, socketOrigin(backend), live, socketOrigin(live), overlay, socketOrigin(overlay)];
+export function webAppCsp(html: string, backend: string, overlay: string): string {
+  const connect = ["'self'", backend, socketOrigin(backend), overlay, socketOrigin(overlay)];
   const unique = [...new Set(connect)];
   const directive = "connect-src 'none';";
   if (html.split(directive).length !== 2) throw new Error('Expected one web-app connect-src directive');

@@ -15,6 +15,20 @@ import IconFlow from '@/shared/ui/icon/icons/IconFlow.vue';
 import IconGear from '@/shared/ui/icon/icons/IconGear.vue';
 import IconLink from '@/shared/ui/icon/icons/IconLink.vue';
 
+export const builtinPages: ReadonlyArray<{ tab: BuiltinAppTab; label: string; icon: Component }> = [
+  { tab: 'feed', label: 'navigation.feed', icon: IconChat },
+  { tab: 'points', label: 'navigation.points', icon: IconCoins },
+  { tab: 'analytics', label: 'navigation.analytics', icon: IconChart },
+  { tab: 'connect', label: 'navigation.connections', icon: IconLink },
+  { tab: 'behavior', label: 'navigation.automations', icon: IconFlow },
+  { tab: 'plugins', label: 'navigation.plugins', icon: IconPuzzle },
+  // Rankings & competitions is still in development: the route stays
+  // reachable (#/rankings) and the ranking engine feeds the Live feed, but
+  // the page is not listed in navigation yet.
+  // { tab: 'rankings', label: 'navigation.rankings', icon: IconChart },
+  { tab: 'settings', label: 'navigation.settings', icon: IconGear },
+];
+
 export function useShellNavigation(
   pluginPages: Readonly<Ref<PluginNavigationPage[]>>,
   navigation: { activeTab: Readonly<Ref<AppTab>>; open: (tab: AppTab) => void },
@@ -27,20 +41,6 @@ export function useShellNavigation(
   const { activeTab } = navigation;
   // Match the public demo build for its extra reference pages.
   const publicDemo = import.meta.env.VITE_TIKTOOLS_PUBLIC_UI_KIT === '1';
-  const builtinPages: ReadonlyArray<{ tab: BuiltinAppTab; label: string; icon: Component }> = [
-    { tab: 'feed', label: 'navigation.feed', icon: IconChat },
-    { tab: 'points', label: 'navigation.points', icon: IconCoins },
-    { tab: 'analytics', label: 'navigation.analytics', icon: IconChart },
-    { tab: 'connect', label: 'navigation.connections', icon: IconLink },
-    { tab: 'behavior', label: 'navigation.automations', icon: IconFlow },
-    { tab: 'plugins', label: 'navigation.plugins', icon: IconPuzzle },
-    // Rankings & competitions is still in development: the route stays
-    // reachable (#/rankings) and the ranking engine feeds the Live feed, but
-    // the page is not listed in navigation yet.
-    // { tab: 'rankings', label: 'navigation.rankings', icon: IconChart },
-    { tab: 'settings', label: 'navigation.settings', icon: IconGear },
-  ];
-
   const builtinItems = computed<NavigationItem[]>(() =>
     builtinPages.map((page) => ({
       id: page.tab,

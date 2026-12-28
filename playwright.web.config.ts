@@ -21,7 +21,6 @@ export default defineConfig({
         'bun x --no-install vite build --config src/web/demo/vite.config.ts --outDir ../../../dist/web-e2e/demo',
         '&&',
         `VITE_TIKTOOLS_WEB_BACKEND=${backend}`,
-        `VITE_TIKTOOLS_WEB_LIVE=${backend}`,
         `VITE_TIKTOOLS_WEB_OVERLAY=${backend}`,
         'bun x --no-install vite build --config src/web/web-app/vite.config.ts --outDir ../../../dist/web-e2e/app',
         '&&',

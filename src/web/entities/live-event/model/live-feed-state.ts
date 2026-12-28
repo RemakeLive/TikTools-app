@@ -370,6 +370,7 @@ export function createLiveFeedState(control: ControlClient, callbacks: LiveFeedC
     error,
     streamContainerRef,
     resetEvents,
+    pushFeedEvent,
     setPresentationActive,
     scrollToBottom,
     handleToggleAutoScroll,
