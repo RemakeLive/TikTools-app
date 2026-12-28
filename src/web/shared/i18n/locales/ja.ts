@@ -269,6 +269,8 @@ export default {
     pair: "再度ペアリング",
   },
   globals: {
+    hostedHint: 'アクションでは {token} を使用します。変数はクラウドに最大 {limit} 個保存できます。パスワードやトークンは入力しないでください。',
+    hostedEmpty: '変数を追加すると、複数のアクションで値を再利用できます。',
     title: "実行時グローバル変数",
     hint: "イベント発生時に{token}として展開されるキーと値の組です。ここで編集すると、再インポートせずにすべてのルールの参照先を変更できます。連携先のホスト、ポート、トークンに適しています。",
     empty: "グローバル変数はまだありません。Minecraft CommandAPIのポートを示すcommandPortなどを追加してください。",
@@ -286,6 +288,10 @@ export default {
     discard: "変更を破棄",
     errors: {
       emptyKey: "値にはキーが必要です。",
+      reservedKey: 'このキーは予約されています。別の名前を選んでください。',
+      unsafeInteger: 'この整数を正確に保存できません。すべての桁を保持するにはテキストを選択してください。',
+      hostedText: '512 文字以内で入力し、ヌル文字は削除してください。',
+      hostedList: '各項目が 128 文字以内のテキストを最大 32 個含む JSON リストを使用してください。',
       invalidKey: "キーは英字または_で始まり、英数字、.、_、-を使用できます（最大64文字）。",
       duplicateKey: "キーが重複しています。",
       invalidNumber: "有限の数値を入力してください。",
@@ -965,6 +971,7 @@ export default {
       actions: "条件の操作",
       custom: "カスタムフィールド…",
       customPath: "カスタムパス",
+      unsupportedFields: 'このイベントには {fields} が含まれていません。該当する条件を変更または削除してください。',
       customPlaceholder: "event.data.field",
       empty: "条件なし：イベントは常に発火します。",
       missing: "この条件には値が必要です。",

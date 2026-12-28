@@ -1,0 +1,148 @@
+import { expect, test, type Locator } from '@playwright/test';
+import { entry, installStage, openTab, signIn } from './workspace.ts';
+
+const actionName = 'Welcome viewers';
+const alertName = 'Welcome alert';
+const eventName = 'Greet chat';
+const greeting = 'Thanks for joining';
+const template = '{{ globals.greeting }} {{ event.user.nickname }}';
+
+async function saveRecord(editor: Locator) {
+  await editor.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(editor.getByRole('button', { name: 'Delete…' })).toBeEnabled();
+  await editor.locator('[data-guide="automation-editor-close"]').click();
+}
+
+test('hosted rules use the shared editors and persist to the account across browsers', async ({ page, browser }) => {
+  const email = 'hosted-rules@example.test';
+  await page.goto(entry);
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByLabel('Email').fill(email);
+  await page.locator('#login-password').fill('web-test-password');
+  await page.locator('button[type=submit]').click();
+  await expect(page.locator('#live-handle')).toBeVisible();
+  await openTab(page, 'Automations');
+  await expect(page.locator('[data-guide="automation-profiles"], [data-guide="automation-templates"]')).toHaveCount(0);
+  await expect(page.locator('[data-guide="points-rules"], [data-test="automation-owner-scope"]')).toHaveCount(0);
+
+  await test.step('save a portable variable without local secrets', async () => {
+    await page.getByRole('tab', { name: 'Variables', exact: true }).click();
+    await page.getByRole('button', { name: 'Add global' }).click();
+    await page.getByRole('textbox', { name: 'Key', exact: true }).fill('greeting');
+    await page.getByRole('combobox', { name: 'Type' }).click();
+    await expect(page.getByRole('option', { name: 'Secret (local)' })).toHaveCount(0);
+    await page.getByRole('option', { name: 'Text', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Value', exact: true }).fill(greeting);
+    const save = page.getByRole('button', { name: 'Save globals' });
+    await save.click();
+    await expect(save).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Add global' })).toBeEnabled();
+  });
+
+  await test.step('save a log action using the variable', async () => {
+    await page.getByRole('tab', { name: /^Actions/ }).click();
+    await page.locator('[data-guide="automation-new-record"]').click();
+    const choices = page.locator('.type-picker__card');
+    await expect(choices).toHaveCount(1);
+    await choices.click();
+    const editor = page.locator('.action-editor');
+    await editor.getByRole('textbox', { name: 'Name', exact: true }).fill(actionName);
+    await editor.locator('[data-guide="action-editor-settings"]').getByRole('textbox').fill(template);
+    await saveRecord(editor);
+    await expect(page.locator('.automation-library tbody')).toContainText(actionName);
+  });
+
+  await test.step('install Stage and add its portable action to the same account', async () => {
+    await installStage(page);
+    await openTab(page, 'Automations');
+    await page.getByRole('tab', { name: /^Actions/ }).click();
+    await page.locator('[data-guide="automation-new-record"]').click();
+    const choices = page.locator('.type-picker__card');
+    await expect(choices).toHaveCount(2);
+    await choices.filter({ hasText: /show alert/i }).click();
+    const editor = page.locator('.action-editor');
+    await editor.getByRole('textbox', { name: 'Name', exact: true }).fill(alertName);
+    await editor.getByRole('combobox', { name: 'Alert text' }).fill(template);
+    await expect(editor.getByRole('textbox', { name: 'Target document' })).toHaveValue('main');
+    await expect(editor.getByText('Duration (ms)')).toHaveCount(0);
+    await saveRecord(editor);
+    await expect(page.locator('.automation-library tbody')).toContainText(alertName);
+  });
+
+  await test.step('link a supported LIVE event to the action', async () => {
+    await page.getByRole('tab', { name: /^Events/ }).click();
+    await page.locator('[data-guide="automation-new-record"]').click();
+    const editor = page.locator('.event-editor');
+    await editor.getByRole('textbox', { name: 'Name', exact: true }).fill(eventName);
+    await editor.locator('[data-guide="event-editor-trigger"]').click();
+    await expect(page.getByRole('option')).toHaveCount(6);
+    await page.getByRole('option', { name: 'Someone comments', exact: true }).click();
+    await editor.getByRole('checkbox', { name: actionName }).check();
+    await editor.getByRole('checkbox', { name: alertName }).check();
+  });
+
+  await test.step('offer supported chat presets and retain conditions when the trigger changes', async () => {
+    const editor = page.locator('.event-editor');
+    const conditions = editor.locator('[data-guide="event-editor-conditions"]');
+    await conditions.getByRole('button', { name: 'Templates…' }).click();
+    const catalog = page.getByRole('dialog', { name: 'Condition templates' });
+    await expect(catalog.locator('.condition-template__card')).toHaveCount(3);
+    await expect(catalog.getByRole('button', { name: /subscribers|moderators/i })).toHaveCount(0);
+    await catalog.getByRole('button', { name: 'Message contains text' }).click();
+    const configure = page.getByRole('dialog', { name: /Configure Message contains text/i });
+    await configure.getByRole('textbox').fill('hello');
+    await configure.getByRole('button', { name: 'Apply', exact: true }).click();
+
+    const trigger = editor.locator('[data-guide="event-editor-trigger"]');
+    await trigger.click();
+    await page.getByRole('option', { name: 'Someone sends a gift', exact: true }).click();
+    await expect(conditions.getByRole('alert')).toContainText('event.data.comment');
+    await expect(editor.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+    await trigger.click();
+    await page.getByRole('option', { name: 'Someone comments', exact: true }).click();
+    await expect(conditions.getByRole('alert')).toHaveCount(0);
+    await expect(conditions.getByRole('textbox', { name: 'Value', exact: true })).toHaveValue('hello');
+    await saveRecord(editor);
+    await expect(page.locator('.automation-library tbody')).toContainText(eventName);
+  });
+
+  await test.step('reload and verify the cloud copy without local browser data', async () => {
+    await page.reload();
+    await openTab(page, 'Automations');
+    await expect(page.locator('.automation-library tbody')).toContainText(eventName);
+    const second = await browser.newPage({ baseURL: new URL(page.url()).origin, reducedMotion: 'reduce' });
+    try {
+      await signIn(second, email);
+      await openTab(second, 'Automations');
+      const saved = second.locator('.automation-library tbody tr').filter({ hasText: eventName });
+      await expect(saved).toContainText(actionName);
+      await second.getByRole('tab', { name: 'Variables', exact: true }).click();
+      await expect(second.getByRole('textbox', { name: 'Value', exact: true })).toHaveValue(greeting);
+    } finally {
+      await second.close();
+    }
+  });
+
+  await test.step('enable the saved event and render a public chat message in Runs', async () => {
+    const enabled = page.getByRole('switch', { name: 'Enable ' + eventName });
+    await expect(enabled).not.toBeChecked();
+    await enabled.click();
+    await page.getByRole('button', { name: 'Confirm change' }).click();
+    await expect(enabled).toBeChecked();
+    const sent = page.waitForResponse(response => response.request().method() === 'POST'
+      && response.url().endsWith('/stage-alerts/events'));
+    await openTab(page, 'Connections');
+    await page.getByRole('textbox', { name: 'Creator', exact: true }).fill('local-test');
+    await page.getByRole('button', { name: 'Connect', exact: true }).click();
+    await expect(page.getByRole('log')).toContainText('hello');
+    const response = await sent;
+    expect(response.ok()).toBe(true);
+    expect(response.request().postDataJSON()).toEqual({ kind: 'alert', signal: 'chat', text: greeting + ' Ana' });
+    await openTab(page, 'Automations');
+    const run = page.locator('[data-guide="automation-runs"] tbody tr').filter({ hasText: eventName })
+      .filter({ hasText: actionName }).first();
+    await expect(run).toContainText(actionName);
+    await expect(run.locator('.automation-runs__result')).toHaveText(greeting + ' Ana');
+    await page.getByRole('button', { name: 'Disconnect', exact: true }).click();
+  });
+});

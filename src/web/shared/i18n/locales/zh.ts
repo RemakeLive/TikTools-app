@@ -269,6 +269,8 @@ export default {
     pair: "重新配对",
   },
   globals: {
+    hostedHint: '在操作中使用 {token}。最多可在云端保存 {limit} 个变量。请勿输入密码或令牌。',
+    hostedEmpty: '添加变量以在多个操作中重复使用同一个值。',
     title: "运行时全局变量",
     hint: "在事件发生时以 {token} 渲染的键值对。在此编辑一次即可更新所有规则的引用，无需重新导入。适合配置集成主机、端口和令牌。",
     empty: "尚无全局变量。请添加一个，例如用 commandPort 指定 Minecraft CommandAPI 端口。",
@@ -286,6 +288,10 @@ export default {
     discard: "丢弃更改",
     errors: {
       emptyKey: "值必须有键。",
+      reservedKey: '该键为保留名称。请选择其他名称。',
+      unsafeInteger: '此整数无法精确保存。请选择文本类型以保留所有数字。',
+      hostedText: '最多输入 512 个字符，请移除空字符。',
+      hostedList: '请使用最多包含 32 个文本项的 JSON 列表，每项不超过 128 个字符。',
       invalidKey: "键须以字母或 _ 开头，之后可使用字母、数字、.、_、-（最多 64 个字符）。",
       duplicateKey: "键重复。",
       invalidNumber: "请输入有限数值。",
@@ -965,6 +971,7 @@ export default {
       actions: "条件操作",
       custom: "自定义字段…",
       customPath: "自定义路径",
+      unsupportedFields: '此事件不包含 {fields}。请更改或移除相关条件。',
       customPlaceholder: "event.data.field",
       empty: "无条件：事件始终触发。",
       missing: "此条件需要一个值。",

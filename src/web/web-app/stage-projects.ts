@@ -6,8 +6,8 @@ import { isPlainRecord } from '@/shared/api/control-wire.ts';
 import { triggers, type Trigger } from './stage-live.ts';
 import { WebBackendError, type CloudRecord, type WebBackendClient } from './api/backend-client.ts';
 
-export const firstProject = 'stage-alerts';
-const webProject = /^stage-alerts(?:-[1-9][0-9]*)?$/;
+import { firstProject, webProject } from './stage-target.ts';
+export { firstProject } from './stage-target.ts';
 type Draft = { settings: AlertSettings; trigger: Trigger };
 
 // Before portable settings, the web relay created this empty placeholder.

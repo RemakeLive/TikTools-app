@@ -1,3 +1,4 @@
+import type { DiscoverLiveChannels } from '@/entities/live-room/api/live-rooms-api.ts';
 import { inject, type ComputedRef, type InjectionKey, type Ref } from 'vue';
 import type { PluginNavigationPage } from '@automation/plugins/declarative.ts';
 import type { useWebActivity } from '@/web-app/activity.ts';
@@ -17,7 +18,7 @@ export interface HostedWorkspace {
   rates: ReturnType<typeof useWebActivity>['rates'];
   plugins: HostedPlugins;
   pluginPages: ComputedRef<PluginNavigationPage[]>;
-  overlay: { open(): void; title: ComputedRef<string> };
+  discover: DiscoverLiveChannels;
   theme: Ref<WebThemePreference>;
   reducedMotion: Ref<boolean>;
   saving: Ref<boolean>;

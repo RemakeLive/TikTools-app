@@ -271,6 +271,8 @@ export default {
     pair: 'Associer à nouveau',
   },
   globals: {
+    hostedHint: 'Utilisez {token} dans vos actions. Vous pouvez enregistrer jusqu’à {limit} variables dans le cloud. Ne saisissez aucun mot de passe ni jeton.',
+    hostedEmpty: 'Ajoutez une variable pour réutiliser une valeur dans plusieurs actions.',
     title: 'Variables globales d’exécution',
     hint: 'Paires clé/valeur affichées au moment de l’événement sous la forme {token}. Une modification ici redirige toutes les règles, sans réimportation. Idéal pour les hôtes d’intégration, les ports et les jetons.',
     empty: 'Aucune variable globale pour l’instant. Ajoutez-en une, par exemple commandPort pour le port de votre CommandAPI Minecraft.',
@@ -288,6 +290,10 @@ export default {
     discard: 'Annuler les modifications',
     errors: {
       emptyKey: 'Une valeur doit avoir une clé.',
+      reservedKey: 'Cette clé est réservée. Choisissez un autre nom.',
+      unsafeInteger: 'Cet entier perdrait en précision. Sélectionnez Texte pour conserver tous les chiffres.',
+      hostedText: 'Utilisez 512 caractères maximum et supprimez les caractères nuls.',
+      hostedList: 'Utilisez une liste JSON de 32 textes maximum de 128 caractères chacun.',
       invalidKey: 'Les clés commencent par une lettre ou _, puis des lettres, chiffres, ., _, - (64 caractères maximum).',
       duplicateKey: 'Clé en double.',
       invalidNumber: 'Saisissez un nombre fini.',
@@ -967,6 +973,7 @@ export default {
       actions: 'Actions de la condition',
       custom: 'Champ personnalisé…',
       customPath: 'Chemin personnalisé',
+      unsupportedFields: 'Cet événement ne contient pas {fields}. Modifiez ou supprimez les conditions concernées.',
       customPlaceholder: 'event.data.champ',
       empty: 'Aucune condition : l’événement se déclenche toujours.',
       missing: 'Cette condition nécessite une valeur.',

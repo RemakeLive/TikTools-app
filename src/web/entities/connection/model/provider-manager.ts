@@ -218,9 +218,8 @@ function createProviderManager() {
   });
 
   function availableForTikTok(capability: string): boolean {
-    // Hosted sessions can follow one public handle. Only the native host
-    // owns provider packages, browsing, cookies and background monitoring.
-    if (relayOnly) return capability === 'live.connect';
+    // The relay can search and follow public rooms without a provider cookie.
+    if (relayOnly) return capability === 'live.connect' || capability === 'live.discovery';
     if (!loaded.value) return !available.value;
     const entry = entries.value.find(({ id }) => id === TIKTOK_PROVIDER_ID);
     return Boolean(entry?.enabled && !entry.error && entry.manifest?.capabilities?.includes(capability));

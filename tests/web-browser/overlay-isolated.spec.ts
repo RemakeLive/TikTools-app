@@ -134,7 +134,7 @@ test('only opted-in fresh chat from the account backend reaches Stage', async ({
   const feed = page.getByRole('log');
   await test.step('see the first chat without forwarding it', async () => {
     await expect(listen).toBeDisabled();
-    await openTab(page, 'Automations');
+    await openTab(page, 'Points');
     await page.getByRole('spinbutton', { name: /Gifts/ }).fill('0');
     await page.getByRole('spinbutton', { name: /Follows/ }).fill('0');
     const chatRate = page.getByRole('spinbutton', { name: /Chat messages/ });

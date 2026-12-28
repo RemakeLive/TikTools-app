@@ -217,7 +217,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: RemakeLive/RemakeBackend
-          ref: 4ef467a6ddcd1eb2504964b14e919ca1ab77788f
+          ref: 5edd7e480dc149c4c52a89ecbf2db2165382d861
           path: .backend-e2e
           sparse-checkout: minimal
           persist-credentials: false
@@ -226,7 +226,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .backend-e2e/minimal/target
-          key: remake-backend-hosted-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-4ef467a6ddcd1eb2504964b14e919ca1ab77788f
+          key: remake-backend-hosted-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-5edd7e480dc149c4c52a89ecbf2db2165382d861
           restore-keys: |
             remake-backend-hosted-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
       - name: Test the built web app in Chromium

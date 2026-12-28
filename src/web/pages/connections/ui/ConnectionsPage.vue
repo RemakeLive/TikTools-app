@@ -3,7 +3,6 @@ import { computed, inject, ref, watch } from 'vue';
 import { routerKey } from 'vue-router';
 import type { LiveChannel } from '@/types.ts';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
-import { useDiscoveryStore } from '@/entities/live-room/model/discovery-store.ts';
 import LiveConnectPanel from '@/features/connect-live/ui/LiveConnectPanel.vue';
 import LiveExplorerPanel from '@/features/explore-live-rooms/ui/LiveExplorerPanel.vue';
 import { loadViewState } from '@/shared/lib/view-state.ts';
@@ -29,7 +28,6 @@ const tiktokControlsVisible = computed(() => tiktokConnectAvailable.value
   || connection.status === 'retrying'
   || connection.monitorStatus?.enabled);
 const showTikTok = computed(() => tiktokControlsVisible.value || tiktokDiscoveryAvailable.value);
-const discovery = useDiscoveryStore();
 const saved = loadViewState().connections;
 watch(() => options.value.authentication, (authentication) => {
   if (!authentication) connection.useCookie = false;
@@ -82,9 +80,10 @@ function syncProvider(id: string): void {
 }
 
 function connectRoom(room: LiveChannel): void {
-  if (discovery.isStale()) {
-    discovery.markStale();
-    discovery.refresh();
+  if (hosted) {
+    if (hosted.busy.value || hosted.connected.value) return;
+    handle.value = room.uniqueId;
+    void hosted.connect();
     return;
   }
   connection.handleConnectRoom(room.uniqueId, room.roomId);

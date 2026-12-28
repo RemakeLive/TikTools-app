@@ -269,6 +269,8 @@ export default {
     pair: 'Pair again',
   },
   globals: {
+    hostedHint: 'Use {token} in your actions. Save up to {limit} variables in your cloud account. Never enter passwords or tokens.',
+    hostedEmpty: 'Add a variable to reuse a value across actions.',
     title: 'Runtime globals',
     hint: 'Key/value pairs rendered at event time as {token}. One edit here repoints every rule — no re-import needed. Ideal for integration hosts, ports, and tokens.',
     empty: 'No globals yet. Add one — e.g. commandPort for your Minecraft CommandAPI port.',
@@ -286,6 +288,10 @@ export default {
     discard: 'Discard changes',
     errors: {
       emptyKey: 'A value needs a key.',
+      reservedKey: 'This key is reserved. Choose another name.',
+      unsafeInteger: 'This integer is too large to store accurately. Choose Text to keep all digits.',
+      hostedText: 'Use up to 512 characters and remove any null characters.',
+      hostedList: 'Use a JSON list of up to 32 strings of 128 characters each.',
       invalidKey: 'Keys start with a letter or _, then letters, digits, ., _, - (max 64).',
       duplicateKey: 'Duplicate key.',
       invalidNumber: 'Enter a finite number.',
@@ -965,6 +971,7 @@ export default {
       actions: 'Condition actions',
       custom: 'Custom field…',
       customPath: 'Custom path',
+      unsupportedFields: 'This event does not include {fields}. Change or remove the affected conditions.',
       customPlaceholder: 'event.data.field',
       empty: 'No conditions: the event always fires.',
       missing: 'This condition needs a value.',

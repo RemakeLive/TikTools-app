@@ -7,7 +7,7 @@ import { usePointsStore } from '@/entities/points/model/points-store.ts';
 import type { AnalyticsTotals, UiEvent, ViewerRecord } from '@shared/messages.ts';
 import type { WebLiveEvent } from './api/live-client.ts';
 
-const initialRates = { chat: 1, gift: 10, follow: 5, share: 3, like: 0, join: 0 };
+export const initialRates = { chat: 1, gift: 10, follow: 5, share: 3, like: 0, join: 0 };
 type Activity = keyof typeof initialRates;
 type Participant = ViewerRecord & { gifts: number; interactions: number };
 const metrics = { chat: 'chats', gift: 'gifts', follow: 'follows', share: 'shares', like: 'likes', join: 'joins' } as const;

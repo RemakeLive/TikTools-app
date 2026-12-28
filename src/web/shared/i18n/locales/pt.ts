@@ -271,6 +271,8 @@ export default {
     pair: 'Emparelhar novamente',
   },
   globals: {
+    hostedHint: 'Use {token} nas suas ações. Você pode salvar até {limit} variáveis na nuvem. Não insira senhas nem tokens.',
+    hostedEmpty: 'Adicione uma variável para reutilizar um valor em várias ações.',
     title: 'Variáveis globais de execução',
     hint: 'Pares chave/valor exibidos no momento do evento como {token}. Uma edição aqui redireciona todas as regras — sem reimportar. Ideal para hosts de integração, portas e tokens.',
     empty: 'Nenhuma variável global ainda. Adicione uma — por exemplo, commandPort para a porta da sua CommandAPI do Minecraft.',
@@ -288,6 +290,10 @@ export default {
     discard: 'Descartar alterações',
     errors: {
       emptyKey: 'Um valor precisa de uma chave.',
+      reservedKey: 'Esta chave é reservada. Escolha outro nome.',
+      unsafeInteger: 'Este número perderia precisão. Escolha Texto para preservar todos os dígitos.',
+      hostedText: 'Use até 512 caracteres e remova os caracteres nulos.',
+      hostedList: 'Use uma lista JSON com até 32 textos de 128 caracteres cada.',
       invalidKey: 'As chaves começam com uma letra ou _, seguidas de letras, dígitos, ., _, - (máx. 64).',
       duplicateKey: 'Chave duplicada.',
       invalidNumber: 'Digite um número finito.',
@@ -967,6 +973,7 @@ export default {
       actions: 'Ações da condição',
       custom: 'Campo personalizado…',
       customPath: 'Caminho personalizado',
+      unsupportedFields: 'Este evento não inclui {fields}. Altere ou remova as condições afetadas.',
       customPlaceholder: 'event.data.campo',
       empty: 'Nenhuma condição: o evento sempre dispara.',
       missing: 'Esta condição precisa de um valor.',

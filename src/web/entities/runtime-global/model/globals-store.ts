@@ -15,6 +15,7 @@ export const useGlobalsStore = defineStore('runtime-globals', () => {
   const error = ref<string | null>(null);
   const typedSnapshot = shallowRef<RuntimeVariablesSnapshot | null>(null);
   let generation = 0;
+  let clearedAt = 0;
   const typedSupported = computed(() => capabilities.supports('globals.typed.list') === true && capabilities.supports('globals.typed.replace') === true);
   const variables = computed(() => typedSnapshot.value?.variables ?? textVariables(globals.value));
   const revision = computed(() => typedSnapshot.value?.revision ?? null);
@@ -22,6 +23,14 @@ export const useGlobalsStore = defineStore('runtime-globals', () => {
   function accept(snapshot: RuntimeVariablesSnapshot): void {
     typedSnapshot.value = snapshot;
     globals.value = Object.fromEntries(Object.entries(snapshot.variables).map(([name, variable]) => [name, variableText(variable)]));
+  }
+
+  function clear(): void {
+    clearedAt = ++generation;
+    globals.value = {};
+    typedSnapshot.value = null;
+    error.value = null;
+    loading.value = false;
   }
 
   // Reserve the load before discovery settles so mounted editors share this request.
@@ -76,12 +85,13 @@ export const useGlobalsStore = defineStore('runtime-globals', () => {
     error.value = null;
     try {
       const result = await replaceTypedGlobals(client, expectedRevision, next);
+      if (ticket < clearedAt) return;
       if (ticket === generation) accept(result);
       else await loadTyped();
     } catch (failure) {
       // Keep the caller's reviewed revision. A retry after a conflict must
       // not silently use a fresh revision to overwrite another window.
-      error.value = errorMessage(failure);
+      if (ticket === generation) error.value = errorMessage(failure);
       throw failure;
     }
   }
@@ -108,5 +118,5 @@ export const useGlobalsStore = defineStore('runtime-globals', () => {
     }
   }
 
-  return { globals, variables, revision, typedSupported, loading, error, load, loadTyped, loadAfterDiscovery, save, saveTyped };
+  return { globals, variables, revision, typedSupported, loading, error, load, loadTyped, loadAfterDiscovery, save, saveTyped, clear };
 });

@@ -7,8 +7,10 @@ import { useAutomationLibraryData } from '../model/use-automation-library-data.t
 import { useAutomationRecordSession } from '../model/use-automation-record-session.ts';
 import AutomationToggleDialog from '@/features/manage-automations/ui/AutomationToggleDialog.vue';
 import AutomationRecordEditor from './AutomationRecordEditor.vue';
-import PointsRulesPanel from '@/features/configure-points/ui/PointsRulesPanel.vue';
 import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
+import { isHostedTrigger } from '@/web-app/triggers.ts';
+import { useGlobalsStore } from '@/entities/runtime-global/model/globals-store.ts';
+import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
 import { storeToRefs } from 'pinia';
 import { computed, inject, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { routeLocationKey, routerKey } from 'vue-router';
@@ -52,6 +54,20 @@ import AutomationRunsPanel from '@/widgets/automation-runs/ui/AutomationRunsPane
 const { t } = useAutomationText();
 const hosted = useHostedWorkspace();
 const automation = useAutomationControls();
+if (hosted) {
+  // Desktop and the demo discover methods in the app runtime. The signed-in
+  // workspace only needs the typed variables exposed by its account adapter.
+  const globals = useGlobalsStore();
+  const capabilities = useCapabilityStore();
+  let disposed = false;
+  const discovery = capabilities.refresh('hosted-workspace').then(active => active && globals.typedSupported, () => false);
+  void globals.loadAfterDiscovery(discovery, () => disposed);
+  onBeforeUnmount(() => {
+    disposed = true;
+    capabilities.invalidate();
+    globals.clear();
+  });
+}
 // The template dialog asks for (source, context); the store signature is
 // (source, refresh, pluginId, context).
 const templateLoadOptions = (source: string, context?: JsonObject) =>
@@ -85,6 +101,7 @@ const templatesTab = ref<RuleTemplateTab>('templates');
 const route = inject(routeLocationKey, null);
 const router = inject(routerKey, null);
 function openTemplates(next: RuleTemplateTab = 'templates'): void {
+  if (hosted) return;
   templatesTab.value = isRuleTemplateTab(next) ? next : 'templates';
   templatesOpen.value = true;
 }
@@ -180,7 +197,7 @@ function onSheetKeydown(event: KeyboardEvent): void {
 function openRequestedTrigger(): void {
   const trigger = route?.query.trigger;
   if (typeof trigger !== 'string' || !/^[a-z][a-z0-9_.-]{0,127}$/.test(trigger)) return;
-  newEvent(trigger);
+  if (!hosted || isHostedTrigger(trigger)) newEvent(trigger);
   void router?.replace({ query: {} });
 }
 
@@ -221,9 +238,8 @@ useAutomationGuideActions({
 });
 
 onMounted(() => {
-  if (hosted) return;
   openRequestedTrigger();
-  void automation.loadCustomTemplates();
+  if (!hosted) void automation.loadCustomTemplates();
   window.addEventListener('keydown', onSheetKeydown);
 });
 
@@ -233,20 +249,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="hosted" class="automations-page" data-guide-scope="automations">
-    <header class="automations-page__toolbar">
-      <BaseButton @click="hosted.overlay.open()">{{ hosted.overlay.title.value }}</BaseButton>
-      <span>{{ hosted.copy.value.listen }}</span>
-    </header>
-    <PointsRulesPanel data-guide="points-rules" />
-  </div>
   <div
-    v-else
     ref="guideScope"
     class="automations-page"
     data-guide-scope="automations"
   >
-    <header class="automations-page__toolbar">
+    <header v-if="!hosted" class="automations-page__toolbar">
       <ProfileToolbar
         data-guide="automation-profiles"
         :packs="packs"
@@ -322,7 +330,7 @@ onBeforeUnmount(() => {
           @duplicate="duplicateRecord"
           @delete="requestDelete"
         >
-          <template #sync="{ kind }">
+          <template v-if="!hosted" #sync="{ kind }">
             <BaseCompactSelect
               v-model="ownerProfileId"
               :options="ownerOptions"
@@ -337,7 +345,7 @@ onBeforeUnmount(() => {
           </template>
           <template #variables>
             <RuntimeGlobalsEditor data-guide="automation-variables">
-              <template #sync="{ dirty }">
+              <template v-if="!hosted" #sync="{ dirty }">
                 <SyncButton
                   v-if="variableSync.supported.value"
                   :adapter="variableSync.adapter"
@@ -358,7 +366,7 @@ onBeforeUnmount(() => {
             <AutomationEditNotice
               :edit="editor.state.value"
               :host-changed="hostChanged"
-              :memory="automation.persistent.value === false"
+              :memory="!hosted && automation.persistent.value === false"
             />
             <AutomationRecordEditor
               data-guide="automation-editor"
@@ -398,6 +406,7 @@ onBeforeUnmount(() => {
       @open-plugins="automation.openPlugins()"
     />
     <RuleTemplateDialog
+      v-if="!hosted"
       :gifts="automation.gifts.value"
       v-model:open="templatesOpen"
       v-model:tab="templatesTab"
@@ -412,6 +421,7 @@ onBeforeUnmount(() => {
       @delete-custom="automation.deleteCustomTemplate"
     />
     <ProfileImportDialog
+      v-if="!hosted"
       v-model:open="profileImportOpen"
       :error="automation.profileError.value"
       :working="library.working.value || library.gate.busy.value"

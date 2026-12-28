@@ -12,6 +12,8 @@ import { templateVariables } from '@/entities/automation/lib/template-variables.
 import TestRunList from '@/entities/automation/ui/TestRunList.vue';
 import { fieldOptionsFor, optionContext, optionContextSignature, optionSources } from '@/entities/plugin/lib/plugin-options.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
+import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
+import { HOSTED_TRIGGERS, isHostedEventField } from '@/web-app/triggers.ts';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import RecordEditorActions from '@/features/edit-automation-record/ui/RecordEditorActions.vue';
 import BaseConfirmDialog from '@/shared/ui/dialog/BaseConfirmDialog.vue';
@@ -91,16 +93,21 @@ const config = computed<JsonObject>({
   },
 });
 
+const hosted = useHostedWorkspace();
 function suggestionsFor(field: string) {
-  return templateVariables({
+  // Unlinked actions normally suggest fields from every installed provider.
+  const triggers = hosted && !props.triggers?.length ? HOSTED_TRIGGERS : props.triggers;
+  const suggestions = templateVariables({
     scope: variableScope(draft.value.typeId, field),
     locale: locale.value,
     globals: props.globals,
     captures: props.captures,
-    triggers: props.triggers,
+    triggers,
     globalTypes: props.globalTypes,
     liveData: props.liveData,
   });
+  return hosted ? suggestions.filter(({ value }) =>
+    !value.startsWith('event.') || triggers?.some(trigger => isHostedEventField(trigger, value))) : suggestions;
 }
 
 // Contextual option sources (`optionSources.*.params`) re-resolve against

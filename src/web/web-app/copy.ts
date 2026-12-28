@@ -4,6 +4,7 @@ import { accessCopy } from '@/features/cloud-account/model/access-copy.ts';
 export const webAppCopy = {
   en: {
     ...accessCopy.en,
+    cloud: { invalid: "This version cannot open your cloud rules. Your saved rules are unchanged.", conflict: "Cloud data changed in another tab. Reload before saving.", failed: "Could not save to the cloud. Review your changes and try again.", size: "The web automation library is full. Shorten a rule or remove unused items." },
     platformSession: 'TikTok requires its own session for this stream. Connect from the desktop app.',
     inUse: 'Your account already has a stream. Disconnect it before opening another.',
     tooMany: 'Connection limit reached. Wait a minute and try again.',
@@ -61,6 +62,7 @@ export const webAppCopy = {
   },
   es: {
     ...accessCopy.es,
+    cloud: { invalid: "Esta versión no puede abrir tus reglas en la nube. Tus reglas guardadas se conservan.", conflict: "Otra pestaña cambió los datos en la nube. Recarga antes de guardar.", failed: "No se pudo guardar en la nube. Revisa los cambios e inténtalo de nuevo.", size: "La biblioteca web está llena. Acorta una regla o quita elementos sin usar." },
     platformSession: 'TikTok requiere una sesión propia para este directo. Puedes conectarte desde la app de escritorio.',
     inUse: 'Ya hay un directo conectado a tu cuenta. Desconéctalo antes de abrir otro.',
     tooMany: 'Se alcanzó el límite de conexiones. Espera un minuto y vuelve a intentarlo.',
@@ -118,6 +120,7 @@ export const webAppCopy = {
   },
   pt: {
     ...accessCopy.pt,
+    cloud: { invalid: "Esta versão não pode abrir suas regras na nuvem. Suas regras salvas foram preservadas.", conflict: "Os dados na nuvem mudaram em outra aba. Recarregue antes de salvar.", failed: "Não foi possível salvar na nuvem. Revise e tente novamente.", size: "A biblioteca está cheia. Reduza uma regra ou remova itens." },
     platformSession: 'O TikTok exige uma sessão própria para esta live. Conecte pelo aplicativo para computador.',
     inUse: 'Sua conta já está conectada a uma live. Desconecte antes de iniciar outra.',
     tooMany: 'Limite de conexões atingido. Tente de novo em um minuto.',
@@ -175,6 +178,7 @@ export const webAppCopy = {
   },
   fr: {
     ...accessCopy.fr,
+    cloud: { invalid: "Cette version ne peut pas ouvrir vos règles en ligne. Les règles enregistrées sont intactes.", conflict: "Données modifiées dans un autre onglet. Rechargez avant de sauvegarder.", failed: "Échec de la sauvegarde en ligne. Vérifiez vos modifications et réessayez.", size: "Bibliothèque pleine. Raccourcissez une règle ou retirez des éléments." },
     platformSession: 'TikTok demande une session pour ce direct. Utilisez l’application de bureau.',
     inUse: 'Un direct est déjà connecté à votre compte. Déconnectez-le avant de continuer.',
     tooMany: 'Limite de connexion atteinte. Réessayez dans une minute.',
@@ -232,6 +236,7 @@ export const webAppCopy = {
   },
   zh: {
     ...accessCopy.zh,
+    cloud: { invalid: "此版本无法打开云端规则。已保存的规则保持不变。", conflict: "其他标签页更改了云端数据。请刷新后再保存。", failed: "无法保存到云端。请检查更改并重试。", size: "规则库已满。请精简规则或删除未使用的项目。" },
     platformSession: '此直播需要登录 TikTok。请使用桌面应用连接。',
     inUse: '账号已连接直播，请先断开。',
     tooMany: '已达到连接上限，请稍等一分钟后重试。',
@@ -289,6 +294,7 @@ export const webAppCopy = {
   },
   ja: {
     ...accessCopy.ja,
+    cloud: { invalid: "このバージョンではクラウドのルールを開けません。保存したルールは変更されていません。", conflict: "別のタブで変更されました。再読み込みしてください。", failed: "クラウドに保存できません。変更を確認して再試行してください。", size: "容量が不足しています。ルールを短くするか不要な項目を削除してください。" },
     platformSession: 'この配信には TikTok のログインが必要です。デスクトップ版を利用してください。',
     inUse: 'すでに配信に接続しています。先に切断してください。',
     tooMany: '接続回数の上限です。1分後に再試行してください。',
@@ -344,6 +350,6 @@ export const webAppCopy = {
     copyFailed: 'オーバーレイ URL をコピーできませんでした。URL を選択して手動でコピーしてください。',
     declarativeUnavailable: '宣言的オーバーレイはウェブアプリではまだ利用できません。',
   },
-} as const satisfies Record<Locale, Record<string, string>>;
+} as const satisfies Record<Locale, Record<string, string | Record<'conflict' | 'failed' | 'size' | 'invalid', string>>>;
 
 export type WebAppCopy = (typeof webAppCopy)[Locale];

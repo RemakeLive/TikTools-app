@@ -7,6 +7,9 @@ import type { EventFilter, LiveEvent } from '@automation/behavior/types.ts';
 import type { HotkeyStatusData } from '@shared/messages.ts';
 import { rawHotkeyInputHint, requiresRawHotkeyInput } from '@/entities/automation/lib/hotkey-status.ts';
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
+import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
+import { isHostedEventField } from '@/web-app/triggers.ts';
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import IconFile from '@/shared/ui/icon/icons/IconFile.vue';
 import type { SearchOption } from '@/shared/ui/search-select/search-option.ts';
@@ -15,6 +18,7 @@ import ConditionsEditor from './ConditionsEditor.vue';
 import ConditionTemplateDialog from './ConditionTemplateDialog.vue';
 const props = defineProps<{
   event: LiveEvent;
+  unsupportedFields?: readonly string[];
   samples?: readonly unknown[];
   gifts: readonly SearchOption[];
   viewers: readonly SearchOption[];
@@ -55,7 +59,9 @@ function editGroup(index: number, filters: EventFilter[]): void {
 }
 
 const templatesOpen = ref(false);
-const templates = computed(() => builtinConditionTemplatesFor(props.event.trigger));
+const hosted = useHostedWorkspace();
+const templates = computed(() => builtinConditionTemplatesFor(props.event.trigger)
+  .filter(template => !hosted || template.rows.every(row => isHostedEventField(props.event.trigger, row.path))));
 const rawHotkey = computed(
   () =>
     props.event.trigger === 'hotkey.pressed' &&
@@ -83,6 +89,12 @@ const rawHotkey = computed(
         <IconFile />
       </BaseIconButton>
     </template>
+    <BaseAlert
+      v-if="unsupportedFields?.length"
+      inline
+      compact
+      :title="t('automations.conditions.unsupportedFields', { fields: unsupportedFields.join(', ') })"
+    />
     <ConditionsEditor
       :filters="main"
       :match-mode="event.matchMode"

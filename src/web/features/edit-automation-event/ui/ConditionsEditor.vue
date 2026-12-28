@@ -7,7 +7,6 @@ import { normalizeCapturedKey } from '@/entities/automation/lib/key-capture.ts';
 import {
   captureAlias,
   needsValue,
-  newFilter,
 } from '@/entities/automation/lib/conditions.ts';
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
 import { editedFilter, toSimple, useConditionRows } from '../model/use-condition-rows.ts';
@@ -43,7 +42,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useAutomationText();
-const { choices, conditions, rows, rules, captureToken, conditionLabel } = useConditionRows(
+const { choices, conditions, rows, rules, captureToken, conditionLabel, initialFilter } = useConditionRows(
   () => props.trigger, () => props.samples ?? [], toRef(props, 'filters'),
 );
 const id = useId();
@@ -133,7 +132,7 @@ function setMode(value: string | undefined): void {
 }
 
 function add(): void {
-  write([...conditions.value, newFilter(props.trigger)]);
+  write([...conditions.value, initialFilter()]);
 }
 
 function remove(index: number): void {
@@ -285,6 +284,7 @@ onBeforeUnmount(stopRecording);
           :id="`${id}-path-${index}`"
           class="conditions__path"
           :model-value="rows[index]?.filter.path"
+          :invalid="rows[index]?.unavailable"
           size="sm"
           :placeholder="t('automations.conditions.customPlaceholder')"
           :aria-label="t('automations.conditions.customPath')"

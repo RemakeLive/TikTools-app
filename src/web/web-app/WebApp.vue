@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, onUnmounted, provide, reactive, ref, watch } from 'vue';
+import { toRaw, computed, onBeforeUnmount, onMounted, onUnmounted, provide, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import App from '@/app/App.vue';
 import { builtinPages } from '@/app/model/use-shell-navigation.ts';
@@ -9,6 +9,12 @@ import { pluginPageRouteName } from '@/app/router/tab-routes.ts';
 import { hostedWorkspaceKey } from '@/shared/model/hosted-workspace.ts';
 import { appStorage, configureAppStorage } from '@/shared/lib/app-storage.ts';
 import { VIEW_STATE_STORAGE_KEY } from '@/shared/lib/view-state.ts';
+import { useControlClient } from '@/shared/api/use-control-client.ts';
+import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
+import { validLiveHandle, webLiveDiscovery } from './api/discovery.ts';
+import { hostedControl } from './workspace.ts';
+import { createHostedAutomation } from './hosted-automation.ts';
+import { rulesId } from './hosted-rules.ts';
 import { useWebActivity } from './activity.ts';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
@@ -63,6 +69,8 @@ const documents = ref<CloudRecord[]>([]);
 const liveHandle = ref('');
 const liveConnected = ref(false);
 const activity = useWebActivity();
+const automation = useAutomationStore();
+const control = hostedControl(useControlClient());
 const router = useRouter();
 const route = useRoute();
 const page = computed(() => route.meta.tab);
@@ -104,6 +112,7 @@ const stageStatus = ref('');
 watch([trigger, message], () => { stageStatus.value = ''; }, { flush: 'sync' });
 const stagePage = stageManifest.ui.pages[0];
 if (!stagePage) throw new Error('Missing Stage workspace page');
+const stageMounted = ref(false);
 const stageInstalled = computed(() => installed.has(STAGE_ALERTS_PLUGIN_ID));
 const stageActive = computed(() => route.name === pluginPageRouteName &&
   route.params.pluginId === STAGE_ALERTS_PLUGIN_ID && route.params.pageId === stagePage.id);
@@ -126,7 +135,7 @@ provide(hostedWorkspaceKey, {
   handle: liveHandle, busy: liveBusy, connected: liveConnected, connect: connectLive,
   disconnect: () => disconnectLive(), status, copy: t, rates: activity.rates,
   plugins: createHostedPlugins({ catalog, busy: overlayBusy, install: installPlugin, installed: stageInstalled, open: openStage, copy: t }),
-  overlay: { open: openStage, title: computed(() => t.value.stageAlerts) },
+  discover: webLiveDiscovery(client),
   pluginPages: computed(() => stageInstalled.value ? [{
     pluginId: STAGE_ALERTS_PLUGIN_ID, id: stagePage.id, title: { default: t.value.stageAlerts, i18key: '' },
     icon: stagePage.icon, connectionOnly: false,
@@ -164,6 +173,27 @@ async function loadWorkspace(owner: number): Promise<void> {
   // Cached pages persist searches on unmount. Reset the isolated view before the next account mounts.
   appStorage().removeItem(VIEW_STATE_STORAGE_KEY);
   activity.connection.setOpenFeedAfterConnect(true);
+  const rules = createHostedAutomation({
+    backend: client, record: toRaw(documents.value.find(row => row.id === rulesId)),
+    message: issue => t.value.cloud[issue],
+    notify: control.notify,
+    saved(record) {
+      if (account === owner) documents.value = [...documents.value.filter(item => item.id !== rulesId), record];
+    },
+    async publish(id, payload, signal) {
+      if (!stageInstalled.value || !projects.value.some(item => item.id === id && item.available)) throw Error('Unknown project');
+      await client.publishOverlaySignal(id, payload, signal);
+      if (owner === account && !signal.aborted && id === projectId.value) show(payload);
+    },
+  });
+  control.current = rules;
+  Object.assign(activity.rates, rules.rules.rates);
+  if (rules.rules.stage && catalog.value.some(row => row.id === STAGE_ALERTS_PLUGIN_ID && pluginInstallable(row))) {
+    installed.add(STAGE_ALERTS_PLUGIN_ID);
+  }
+  // The authenticated rules are ready. Opening IndexedDB must not delay the LIVE page.
+  void automation.refresh();
+  if (owner !== account) return;
   signedIn.value = true;
   scheduleExpiry();
   if (!signedIn.value) return;
@@ -204,6 +234,27 @@ async function signIn(email: string, password: string, registering: boolean): Pr
   }
 }
 
+let restoringRates = false;
+let rateEdit = 0;
+watch(activity.rates, rates => {
+  const rules = control.current;
+  if (!signedIn.value || !rules || restoringRates) return;
+  const next = { ...rates };
+  const edit = ++rateEdit;
+  void rules.saveRates(next).catch(error => {
+    if (control.current !== rules || edit !== rateEdit) return;
+    status.value = error instanceof Error ? error.message : t.value.cloud.failed;
+    restoringRates = true;
+    try { Object.assign(activity.rates, rules.rules.rates); } finally { restoringRates = false; }
+  });
+}, { flush: 'sync' });
+
+function closeRules() {
+  control.current?.close();
+  control.current = undefined;
+  automation.clearSession();
+}
+
 function clearLiveState(): void {
   disconnectLive(true);
   liveHandle.value = '';
@@ -215,6 +266,8 @@ function resetWorkspace(notify = true): void {
   storage.removeItem(expiryKey);
   const wasOpen = signedIn.value;
   account += 1;
+  closeRules();
+  stageMounted.value = false;
   clearLiveState();
   reset();
   outputReady.value = false;
@@ -279,8 +332,7 @@ async function savePreferences(): Promise<void> {
 async function connectLive(): Promise<void> {
   const handle = liveHandle.value.trim().replace(/^@/, '');
   if (liveBusy.value || !signedIn.value) return;
-  const local = new URL(client.origin).hostname === '127.0.0.1';
-  if (!(local && handle === 'local-test') && (!/^[a-zA-Z0-9._]{1,24}$/.test(handle) || handle.endsWith('.'))) {
+  if (!validLiveHandle(handle, client.origin)) {
     status.value = t.value.invalidChannel;
     return;
   }
@@ -299,7 +351,10 @@ async function connectLive(): Promise<void> {
         activity.start(handle, room);
         liveConnected.value = true;
       }, (room, event) => {
-        if (isCurrent() && activity.push(room, event)) observe(room, event);
+        if (isCurrent() && activity.push(room, event)) {
+          const routed = control.current?.observe(room, handle, event);
+          if (routed && !routed.has(projectId.value)) observe(room, event);
+        }
       }),
       reason => {
         if (reason === 'session-ended') return resetWorkspace();
@@ -328,6 +383,7 @@ async function connectLive(): Promise<void> {
 function disconnectLive(accountReset = false): void {
   attempt++;
   live.disconnect();
+  control.current?.disconnect();
   liveBusy.value = false;
   liveConnected.value = false;
   activity.reset(accountReset);
@@ -366,11 +422,19 @@ async function selectProject(record: CloudRecord) {
   listening.value = false;
   const token = await sources.select(record.id);
   project.activate(record);
+  stageMounted.value = true;
   setOverlayToken(token);
 }
 
+watch(stageActive, active => {
+  if (!active || stageMounted.value) return;
+  const first = projects.value.find(item => item.available);
+  const record = documents.value.find(item => item.id === first?.id);
+  if (record) void withOverlay(() => selectProject(record));
+});
+
 async function changeProject(id?: string) {
-  if (id === projectId.value) return;
+  if (stageMounted.value && id === projectId.value) return;
   await withOverlay(async () => {
     const record = id ? documents.value.find(item => item.id === id) : await project.create();
     if (record) await selectProject(record);
@@ -398,7 +462,13 @@ async function installPlugin(listing: WebPluginListing): Promise<void> {
       const record = documents.value.find(item => item.id === first?.id);
       await selectProject(record ?? await project.create());
     }
+    const rules = control.current;
+    if (!rules) return;
+    await rules.installStage();
+    if (control.current !== rules) return;
     installed.add(listing.id);
+    await automation.refresh();
+    if (control.current !== rules) return;
     openStage();
   });
 }
@@ -480,14 +550,13 @@ onMounted(() => {
   const owner = ++account;
   void loadWorkspace(owner).then(async () => {
     if (owner !== account) return;
-    if (!signedIn.value || !catalog.value.some(plugin => plugin.id === STAGE_ALERTS_PLUGIN_ID && pluginInstallable(plugin))) return;
+    if (!signedIn.value || !stageInstalled.value) return;
     const selected = sources.restore(projects.value.filter(item => item.available).map(item => item.id));
     const record = documents.value.find(item => item.id === selected);
     if (!record) return;
     await withOverlay(async () => {
       await selectProject(record);
-      installed.add(STAGE_ALERTS_PLUGIN_ID);
-      openStage();
+      if (owner === account) openStage();
     });
   }).catch(error => {
     if (owner !== account) return;
@@ -511,6 +580,7 @@ watch([theme, signedIn], ([value]) => {
 }, { immediate: true });
 onBeforeUnmount(() => {
   account += 1;
+  closeRules();
   client.setSession(undefined);
   removeGuard();
   stopTour();
@@ -545,78 +615,80 @@ onUnmounted(() => configureAppStorage(undefined));
 
     <App v-else>
       <template #plugin>
-        <div v-if="stageInstalled" v-show="stageActive" class="web-pages">
+        <div v-if="stageInstalled && (stageActive || stageMounted)" v-show="stageActive" class="web-pages">
           <div class="web-content">
             <BasePanel :title="t.stageAlerts" data-stage-alerts="true">
               <div class="web-stage">
                 <nav class="web-row" :aria-label="t.stageProjects">
                   <BaseButton
-                    v-for="item in projects" :key="item.id" :pressed="item.id === projectId"
+                    v-for="item in projects" :key="item.id" :pressed="stageMounted && item.id === projectId"
                     :disabled="overlayBusy || !item.available" :title="item.available ? undefined : t.stageUnsupported"
                     @click="changeProject(item.id)"
                   >{{ item.id }} · r{{ item.revision }}</BaseButton>
                   <BaseButton :disabled="overlayBusy" @click="changeProject()">{{ t.newOverlay }}</BaseButton>
                 </nav>
                 <p v-if="projects.some(item => !item.available)">{{ t.stageUnsupported }}</p>
-                <div class="web-row">
-                  <BaseSegmented v-model="trigger" :options="choices" :disabled="overlayBusy" />
-                  <label class="web-field">{{ t.alertMessage }}
-                    <BaseTextField
-                      v-model="message" :maxlength="messageLimit" :aria-label="t.alertMessage"
-                      :invalid="!preview" :disabled="overlayBusy"
-                    />
-                    <small>{{ variables }}</small>
-                  </label>
-                  <BaseButton :disabled="overlayBusy || !valid || conflict" @click="saveProject">{{ t.saveOverlay }}</BaseButton>
-                  <span data-overlay-test>
-                    <BaseButton
-                      variant="primary" :disabled="overlayBusy || !outputReady || !preview || !pluginReady"
-                      @click="withOverlay(sendTest)"
-                    >{{ t.test }}</BaseButton>
-                  </span>
-                </div>
-                <div v-if="conflict" class="web-row" role="alert">
-                  <p>{{ t.stageConflict }}</p>
-                  <BaseButton :disabled="overlayBusy" @click="withOverlay(project.reload)">{{ t.discardDraft }}</BaseButton>
-                </div>
-                <p v-else-if="stageStatus" role="status">{{ stageStatus }}</p>
-                <div class="web-stage__players">
-                  <figure>
-                    <figcaption>{{ t.preview }}</figcaption>
-                    <iframe
-                      data-plugin-frame class="web-frame" :title="t.pluginFrame"
-                      sandbox="allow-scripts" referrerpolicy="no-referrer" :src="pluginSrc" @load="syncMotion"
-                    />
-                  </figure>
-                  <figure v-if="overlayUrl">
-                    <figcaption>{{ t.obsOutput }}</figcaption>
-                    <iframe
-                      :key="overlayUrl" data-overlay-preview class="web-frame" :title="t.overlayPreview"
-                      referrerpolicy="no-referrer" :src="overlayUrl" @load="syncMotion"
-                    />
-                  </figure>
-                </div>
-                <div>
-                  <BaseCheckbox v-model="listening" :disabled="!liveConnected || !outputReady || !preview || overlayBusy || conflict">
-                    {{ t.listen }}
-                  </BaseCheckbox>
-                  <p>{{ liveConnected ? t.sendHint : t.connectForAlerts }}</p>
-                </div>
-                <div v-if="overlayUrl" data-overlay-url>
-                  <BaseTextField ref="overlayUrlField" :model-value="overlayUrl" readonly :aria-label="t.copyOverlay" />
-                </div>
-                <div class="web-row">
-                  <span data-overlay-copy>
-                    <BaseButton :disabled="overlayBusy" @click="withOverlay(copyOverlay)">{{ copied ? t.copied : t.copyOverlay }}</BaseButton>
-                  </span>
-                  <span data-overlay-rotate>
-                    <BaseButton :disabled="overlayBusy || !overlayToken" @click="withOverlay(rotateToken)">{{ t.rotateToken }}</BaseButton>
-                  </span>
-                  <span data-overlay-revoke>
-                    <BaseButton :disabled="overlayBusy || !overlayToken" @click="withOverlay(revokeToken)">{{ t.revokeToken }}</BaseButton>
-                  </span>
-                </div>
-                <p>{{ t.overlayHint }}</p>
+                <template v-if="stageMounted">
+                  <div class="web-row">
+                    <BaseSegmented v-model="trigger" :options="choices" :disabled="overlayBusy" />
+                    <label class="web-field">{{ t.alertMessage }}
+                      <BaseTextField
+                        v-model="message" :maxlength="messageLimit" :aria-label="t.alertMessage"
+                        :invalid="!preview" :disabled="overlayBusy"
+                      />
+                      <small>{{ variables }}</small>
+                    </label>
+                    <BaseButton :disabled="overlayBusy || !valid || conflict" @click="saveProject">{{ t.saveOverlay }}</BaseButton>
+                    <span data-overlay-test>
+                      <BaseButton
+                        variant="primary" :disabled="overlayBusy || !outputReady || !preview || !pluginReady"
+                        @click="withOverlay(sendTest)"
+                      >{{ t.test }}</BaseButton>
+                    </span>
+                  </div>
+                  <div v-if="conflict" class="web-row" role="alert">
+                    <p>{{ t.stageConflict }}</p>
+                    <BaseButton :disabled="overlayBusy" @click="withOverlay(project.reload)">{{ t.discardDraft }}</BaseButton>
+                  </div>
+                  <p v-else-if="stageStatus" role="status">{{ stageStatus }}</p>
+                  <div class="web-stage__players">
+                    <figure>
+                      <figcaption>{{ t.preview }}</figcaption>
+                      <iframe
+                        data-plugin-frame class="web-frame" :title="t.pluginFrame"
+                        sandbox="allow-scripts" referrerpolicy="no-referrer" :src="pluginSrc" @load="syncMotion"
+                      />
+                    </figure>
+                    <figure v-if="overlayUrl">
+                      <figcaption>{{ t.obsOutput }}</figcaption>
+                      <iframe
+                        :key="overlayUrl" data-overlay-preview class="web-frame" :title="t.overlayPreview"
+                        referrerpolicy="no-referrer" :src="overlayUrl" @load="syncMotion"
+                      />
+                    </figure>
+                  </div>
+                  <div>
+                    <BaseCheckbox v-model="listening" :disabled="!liveConnected || !outputReady || !preview || overlayBusy || conflict">
+                      {{ t.listen }}
+                    </BaseCheckbox>
+                    <p>{{ liveConnected ? t.sendHint : t.connectForAlerts }}</p>
+                  </div>
+                  <div v-if="overlayUrl" data-overlay-url>
+                    <BaseTextField ref="overlayUrlField" :model-value="overlayUrl" readonly :aria-label="t.copyOverlay" />
+                  </div>
+                  <div class="web-row">
+                    <span data-overlay-copy>
+                      <BaseButton :disabled="overlayBusy" @click="withOverlay(copyOverlay)">{{ copied ? t.copied : t.copyOverlay }}</BaseButton>
+                    </span>
+                    <span data-overlay-rotate>
+                      <BaseButton :disabled="overlayBusy || !overlayToken" @click="withOverlay(rotateToken)">{{ t.rotateToken }}</BaseButton>
+                    </span>
+                    <span data-overlay-revoke>
+                      <BaseButton :disabled="overlayBusy || !overlayToken" @click="withOverlay(revokeToken)">{{ t.revokeToken }}</BaseButton>
+                    </span>
+                  </div>
+                  <p>{{ t.overlayHint }}</p>
+                </template>
               </div>
             </BasePanel>
           </div>
