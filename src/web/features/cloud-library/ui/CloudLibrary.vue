@@ -11,7 +11,10 @@ import { createRequestScope } from '@/shared/lib/request-scope.ts';
 import type { Document, Kind, Meta, Page, Scope } from '@/entities/cloud-library/api/library-wire.ts';
 import { describeDocument } from '@/entities/cloud-library/lib/document-detail.ts';
 import { useCloudLibrary } from '@/entities/cloud-library/model/use-cloud-library.ts';
-import IconCloud from '@/shared/ui/icon/icons/IconCloud.vue';
+import TemplateRow from '@/shared/ui/template-row/TemplateRow.vue';
+import IconLayers from '@/shared/ui/icon/icons/IconLayers.vue';
+import IconUser from '@/shared/ui/icon/icons/IconUser.vue';
+import IconSearch from '@/shared/ui/icon/icons/IconSearch.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';
@@ -90,6 +93,12 @@ function previousPage(): void {
 }
 async function open(item: Meta): Promise<void> {
   if (loading.value || detailLoading.value || (scope.value === 'mine' && !mineAvailable.value)) return;
+  if (selected.value?.meta.id === item.id) {
+    importScope.invalidate();
+    selected.value = null;
+    importing.value = false;
+    return;
+  }
   const ticket = detailScope.begin();
   importScope.invalidate();
   const requestedScope = scope.value;
@@ -134,14 +143,6 @@ onUnmounted(clear);
     :is="bare ? 'div' : BaseGroupBox"
     v-bind="bare ? { class: 'cloud-library' } : { title: t('cloudLibrary.title'), description: t('cloudLibrary.description') }"
   >
-    <header class="cloud-library__heading">
-      <span class="cloud-library__emblem"><IconCloud /></span>
-      <div>
-        <h3>{{ t('cloudLibrary.title') }}</h3><p v-if="!bare">
-          {{ t('cloudLibrary.description') }}
-        </p>
-      </div>
-    </header>
     <form
       class="cloud-library__filters"
       @submit.prevent="search"
@@ -175,10 +176,13 @@ onUnmounted(clear);
           v-model="query"
           maxlength="100"
           type="search"
-        />
+        >
+          <template #prefix><IconSearch /></template>
+        </BaseTextField>
       </BaseFormRow>
       <BaseButton
         type="submit"
+        variant="primary"
         :disabled="loading || (scope === 'mine' && !mineAvailable)"
       >
         {{ t('cloudLibrary.search') }}
@@ -215,22 +219,82 @@ onUnmounted(clear);
         v-else
         class="cloud-library__list"
       >
-        <li
+        <TemplateRow
           v-for="item in shown.items"
           :key="item.id"
-          :class="{ 'cloud-library__card--selected': selected?.meta.id === item.id }"
+          :label="item.title"
+          :icon="item.kind === 'template' ? IconLayers : IconUser"
+          :description="[
+            t(`cloudLibrary.${item.kind}`),
+            t(`cloudLibrary.status.${item.status}`),
+            t('cloudLibrary.revision', { revision: item.revision }),
+          ].join(' · ')"
+          :expanded="selected?.meta.id === item.id"
+          :disabled="loading || detailLoading || importing"
+          @open="open(item)"
         >
-          <BaseButton
-            variant="ghost"
-            :disabled="loading || detailLoading"
-            @click="open(item)"
-          >
-            {{ item.title }}
-          </BaseButton>
-          <span>{{ t(`cloudLibrary.${item.kind}`) }} · {{ t(`cloudLibrary.status.${item.status}`) }} · {{ t('cloudLibrary.revision', { revision: item.revision }) }}</span>
-        </li>
+          <template #detail>
+            <section
+              v-if="selected && selected.meta.id === item.id"
+              class="cloud-library__detail"
+              :aria-label="selected.meta.title"
+            >
+              <p v-if="detail?.title && detail.title !== selected.meta.title">
+                {{ detail.title }}
+              </p>
+              <p v-if="detail?.description">
+                {{ detail.description }}
+              </p>
+              <p v-if="detail?.event">
+                {{ t('cloudLibrary.event', { name: detail.event }) }}
+              </p>
+              <div v-if="detail?.names.length">
+                <p>{{ t('cloudLibrary.actions') }}</p><ul>
+                  <li
+                    v-for="(name, index) in detail.names"
+                    :key="index"
+                  >
+                    {{ name }}
+                  </li>
+                </ul>
+              </div>
+              <div v-if="detail?.templates.length">
+                <p>{{ t('cloudLibrary.templates') }}</p><ul>
+                  <li
+                    v-for="(name, index) in detail.templates"
+                    :key="index"
+                  >
+                    {{ name }}
+                  </li>
+                </ul>
+              </div>
+              <template v-if="selected.meta.kind === 'template'">
+                <BaseButton
+                  variant="primary"
+                  :disabled="importing"
+                  @click="importTemplate"
+                >
+                  {{ t('cloudLibrary.import') }}
+                </BaseButton>
+                <BaseAlert
+                  v-if="staged"
+                  class="cloud-library__state"
+                  inline
+                  tone="info"
+                  :title="t('cloudLibrary.staged')"
+                />
+                <BaseAlert
+                  v-if="importError"
+                  inline
+                  :title="importError"
+                />
+              </template>
+            </section>
+          </template>
+        </TemplateRow>
       </ul>
       <nav
+        v-if="history.length || shown.nextCursor"
         class="cloud-library__pages"
         :aria-label="t('cloudLibrary.pages')"
       >
@@ -260,65 +324,5 @@ onUnmounted(clear);
       inline
       :title="detailError"
     />
-    <section
-      v-if="selected"
-      class="cloud-library__detail"
-      :aria-label="selected.meta.title"
-    >
-      <h3>{{ selected.meta.title }}</h3>
-      <p>{{ t('cloudLibrary.revision', { revision: selected.meta.revision }) }} · {{ t(`cloudLibrary.status.${selected.meta.status}`) }}</p>
-      <p v-if="detail?.title && detail.title !== selected.meta.title">
-        {{ detail.title }}
-      </p>
-      <p v-if="detail?.description">
-        {{ detail.description }}
-      </p>
-      <p v-if="detail?.event">
-        {{ t('cloudLibrary.event', { name: detail.event }) }}
-      </p>
-      <div v-if="detail?.names.length">
-        <p>{{ t('cloudLibrary.actions') }}</p><ul>
-          <li
-            v-for="(name, index) in detail.names"
-            :key="index"
-          >
-            {{ name }}
-          </li>
-        </ul>
-      </div>
-      <div v-if="detail?.templates.length">
-        <p>{{ t('cloudLibrary.templates') }}</p><ul>
-          <li
-            v-for="(name, index) in detail.templates"
-            :key="index"
-          >
-            {{ name }}
-          </li>
-        </ul>
-      </div>
-      <template v-if="selected.meta.kind === 'template'">
-        <BaseButton
-          :disabled="importing"
-          @click="importTemplate"
-        >
-          {{ t('cloudLibrary.import') }}
-        </BaseButton>
-        <BaseAlert
-          v-if="staged"
-          class="cloud-library__state"
-          inline
-          tone="info"
-          :title="t('cloudLibrary.staged')"
-        />
-        <BaseAlert
-          v-if="importError"
-          inline
-          :title="importError"
-        />
-      </template>
-      <BaseButton @click="selected = null">
-        {{ t('common.close') }}
-      </BaseButton>
-    </section>
   </component>
 </template>

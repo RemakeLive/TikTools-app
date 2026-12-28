@@ -21,7 +21,7 @@ const summary = (id = firstId, title = 'First document') => ({
   sha256: 'a'.repeat(64), status: 'published',
 });
 const button = (wrapper: ReturnType<typeof mountWithPlugins>, text: string) =>
-  defined(wrapper.findAll('button').find((item) => item.text() === text));
+  defined(wrapper.findAll('button').find((item) => item.attributes('aria-label') === text || item.text() === text));
 
 describe('CloudLibrary', () => {
   it('browses pages and reads the exact revision without importing or activating', async () => {
@@ -45,6 +45,7 @@ describe('CloudLibrary', () => {
     await wrapper.get('input[type="search"]').setValue('new filter');
     await button(wrapper, 'Next').trigger('click');
     await flushPromises();
+    expect(wrapper.find('.cloud-library__pages').exists()).toBe(true);
     expect(wrapper.text()).toContain('Second document');
     expect(wrapper.text()).not.toContain('Safe example');
     expect(calls.at(-1)).toEqual({ method: 'cloudLibrary.list', params: { scope: 'public', kind: null, query: null, after: nextId } });
@@ -98,6 +99,7 @@ describe('CloudLibrary', () => {
     await flushPromises();
     await pickOption(fieldByLabel(wrapper, t('cloudLibrary.scope')), t('cloudLibrary.mine'));
     await flushPromises();
+    expect(wrapper.find('.cloud-library__pages').exists()).toBe(false);
     await button(wrapper, 'Alice-private-001').trigger('click');
     account.working = true;
     await nextTick();

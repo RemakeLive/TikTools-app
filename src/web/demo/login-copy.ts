@@ -2,6 +2,9 @@ import type { DemoLocale } from './scenarios.ts';
 
 export const loginCopy = {
   es: {
+    practice: "Espacio de práctica",
+    backups: "Las copias de prueba se quedan en la demo. Al iniciar sesión abrirás tu propio espacio.",
+    save: "Guardar copia de prueba",
     title: "Prueba TikTools",
     detail: "Conecta un canal de ejemplo y prueba alertas con datos ficticios. Para guardar tus proyectos en la web, inicia sesión o crea una cuenta.",
     signIn: "Iniciar sesión o crear cuenta",
@@ -10,6 +13,9 @@ export const loginCopy = {
     setting: "Mostrar la bienvenida al abrir la demo",
   },
   en: {
+    practice: "Practice workspace",
+    backups: "Sample backups stay in this demo. Signing in opens your own workspace.",
+    save: "Save sample backup",
     title: "Try TikTools",
     detail: "Connect a sample channel and test alerts with fictional data. Sign in or create an account to save your projects on the web.",
     signIn: "Sign in or create an account",
@@ -18,6 +24,9 @@ export const loginCopy = {
     setting: "Show the welcome message when the demo opens",
   },
   pt: {
+    practice: "Espaço de prática",
+    backups: "As cópias de teste ficam na demonstração. Entre para abrir o seu espaço.",
+    save: "Salvar cópia de teste",
     title: "Experimente o TikTools",
     detail: "Conecte um canal de exemplo e teste alertas com dados fictícios. Entre ou crie uma conta para salvar seus projetos na web.",
     signIn: "Entrar ou criar conta",
@@ -26,6 +35,9 @@ export const loginCopy = {
     setting: "Mostrar as boas-vindas ao abrir a demo",
   },
   fr: {
+    practice: "Espace de démonstration",
+    backups: "Les sauvegardes de test restent dans la démo. Connectez-vous pour ouvrir votre espace.",
+    save: "Créer une sauvegarde de test",
     title: "Découvrir TikTools",
     detail: "Connectez une chaîne fictive et testez les alertes. Pour enregistrer vos projets en ligne, connectez-vous ou créez un compte.",
     signIn: "Se connecter ou créer un compte",
@@ -34,6 +46,9 @@ export const loginCopy = {
     setting: "Afficher le message de bienvenue dans la démo",
   },
   ja: {
+    practice: "練習用ワークスペース",
+    backups: "テスト用のバックアップはデモ内にのみ保存されます。ログインすると自分のワークスペースが開きます。",
+    save: "テスト用に保存",
     title: "TikTools を試す",
     detail: "架空のチャンネルでアラートを試せます。ウェブでプロジェクトを保存するにはログインするかアカウントを作成してください。",
     signIn: "ログインまたは新規登録",
@@ -42,6 +57,9 @@ export const loginCopy = {
     setting: "デモ開始時に案内を表示",
   },
   zh: {
+    practice: "练习空间",
+    backups: "测试备份仅保留在演示中。登录后将打开你自己的工作区。",
+    save: "保存测试备份",
     title: "体验 TikTools",
     detail: "连接示例频道，用模拟数据测试提醒。登录或注册后即可在线保存项目。",
     signIn: "登录或注册",

@@ -2,7 +2,7 @@
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { Badge } from '@remakelive/ui';
-import BaseButton from '@/shared/ui/button/BaseButton.vue';
+import TemplateRow from '@/shared/ui/template-row/TemplateRow.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { V1_EVENT_INPUT_TYPES } from '@automation/contracts/events.ts';
@@ -29,19 +29,21 @@ const entries = computed(() =>
     )
     .map((template) => {
       const requirements = missingRuleTemplateRequirements(template, availableTypes.value, knownTriggers.value);
+      const missing = requirements.missingTypeIds.map(id => localizedText({
+        i18key: 'automation.action.' + id + '.title',
+        default: id === 'core.points' ? t('automations.builtinTemplates.paramPoints') : id,
+      }));
       const problems = [
-        ...(requirements.missingTypeIds.length ? [t('automations.templates.requires', { name: requirements.missingTypeIds.join(', ') })] : []),
+        ...(missing.length ? [t('automations.templates.requires', { name: missing.join(', ') })] : []),
         ...(requirements.unknownTrigger ? [t('automations.templates.unknownTrigger', { name: template.event.trigger })] : []),
       ];
-      return { template, problems };
-    }),
+      return { template, problems, trigger: triggerName(template.event.trigger, props.snapshot.eventTypes ?? []) };
+    })
+    .sort((a, b) => Number(Boolean(a.problems.length)) - Number(Boolean(b.problems.length))),
 );
 </script>
 
 <template>
-  <p class="rule-templates__lead">
-    {{ t('automations.templates.lead') }}
-  </p>
   <div class="rule-templates__toolbar">
     <BaseTextField
       v-model="query"
@@ -68,41 +70,22 @@ const entries = computed(() =>
     role="none"
     :title="t('automations.templates.empty')"
   />
-  <div class="rule-templates__grid">
-    <BaseButton
+  <ul class="rule-templates__grid" :aria-label="t('automations.templates.lead')">
+    <TemplateRow
       v-for="entry in entries"
       :key="`${entry.template.custom ? 'custom' : 'builtin'}-${entry.template.id}`"
-      class="rule-templates__card"
-      variant="ghost"
+      button-class="rule-templates__card"
+      :icon="pluginIcon(entry.template.icon)"
+      :label="localizedText(entry.template.title)"
+      :description="localizedText(entry.template.description)"
       :disabled="entry.problems.length > 0"
-      :aria-label="localizedText(entry.template.title)"
-      @click="emit('configure', entry.template)"
+      @open="emit('configure', entry.template)"
     >
-      <span
-        class="rule-templates__card-icon"
-        aria-hidden="true"
-      >
-        <component
-          :is="pluginIcon(entry.template.icon)"
-          :size="20"
-        />
-      </span>
-      <span class="rule-templates__card-body">
-        <span class="rule-templates__card-title">
-          {{ localizedText(entry.template.title) }}
-          <Badge
-            v-if="entry.template.custom"
-            class="rule-templates__badge"
-          >{{ t('automations.templates.imported') }}</Badge>
-        </span>
-        <span class="rule-templates__card-description">{{ localizedText(entry.template.description) }}</span>
-        <span class="rule-templates__card-trigger">{{ triggerName(entry.template.event.trigger, snapshot.eventTypes ?? []) }}</span>
-        <span
-          v-for="problem in entry.problems"
-          :key="problem"
-          class="rule-templates__problem"
-        >{{ problem }}</span>
-      </span>
-    </BaseButton>
-  </div>
+      <template #badge>
+        <Badge class="rule-templates__badge">{{ entry.trigger }}</Badge>
+        <Badge v-if="entry.template.custom">{{ t('automations.templates.imported') }}</Badge>
+      </template>
+      <span v-for="problem in entry.problems" :key="problem" class="rule-templates__problem">{{ problem }}</span>
+    </TemplateRow>
+  </ul>
 </template>

@@ -91,3 +91,16 @@ test('the explicit account example keeps its fictional plan without opening web 
   await expect(page.locator('[data-guide="account-plan"]')).toBeVisible();
   await expect(page.locator('.demo-app-access')).toHaveCount(0);
 });
+
+test('practice backups and real account access stay separate in Settings', async ({ page }) => {
+  await page.goto(entry + '&scenario=settings');
+  await page.getByRole('tab', { name: 'Account & Cloud', exact: true }).click();
+  const workspace = page.locator('[data-guide-scope="account"]');
+  await expect(workspace.getByText(copy.practice)).toBeVisible();
+  await expect(workspace.getByText('Signed in', { exact: true })).toHaveCount(0);
+  await expect(workspace.getByRole('button', { name: copy.save })).toBeVisible();
+  await workspace.getByRole('button', { name: 'Sign in', exact: true }).click();
+  const access = page.locator('iframe.demo-app-access');
+  await expect(access).toHaveAttribute('src', /\/app\/\?.*entry=login/);
+  await expect(page.locator('input[type=email]')).toHaveCount(0);
+});
