@@ -27,7 +27,7 @@ fallback. See [#428](https://github.com/RemakeLive/TikTools-app/issues/428).
 
 ## Run the Web app, Stage and RemakeBackend locally
 
-Run `bun scripts/task.ts web-app local` after `bun ci`. The launcher uses the trusted checkout at `~/Documentos/GitHub/RemakeBackend`. On other machines set `REMAKE_BACKEND_DIR` to its root. Use revision `7323ccacdaaa7c1dbba0688a92717de99f982115` or a compatible successor. The first build requires Cargo and the dependencies for the hosted profile.
+Run `bun scripts/task.ts web-app local` after `bun ci`. The launcher uses the trusted checkout at `~/Documentos/GitHub/RemakeBackend`. On other machines set `REMAKE_BACKEND_DIR` to its root. Use revision `2ac269c60848600ef0ded7eb9dfdb41397c689d0` or a compatible successor for chat command filters. The first build requires Cargo and the dependencies for the hosted profile.
 
 1. Open the printed demo URL and click **Go to app**, or open the printed app URL directly. The local site and backend use loopback ports 4175 and 4180. Stop the launcher before running browser tests on the same ports.
 2. Use only the disposable Playwright fixture account `creator@example.test` with the synthetic password `web-test-password`. Each start creates a new temporary database.
@@ -36,6 +36,9 @@ Run `bun scripts/task.ts web-app local` after `bun ci`. The launcher uses the tr
 5. Stop with Ctrl+C. This stops the local services and removes the temporary build and database. Overlay URLs expire with the database.
 
 For automated coverage, run `bun x --no-install playwright test -c playwright.web.config.ts --workers=1` with Chromium installed. The suite starts its own temporary backend.
+
+For a desktop session without a cloud account, [run the local Stage player](dev/stage-local.md).
+It accepts the same project file and reads either LIVE events or the alerts emitted by the desktop plugin.
 
 ### Check browser access before signing in
 
