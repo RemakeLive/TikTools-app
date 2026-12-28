@@ -1,0 +1,1 @@
+var e=Symbol(`startup-login`),t=Symbol(`practice-account`);export{e as n,t};

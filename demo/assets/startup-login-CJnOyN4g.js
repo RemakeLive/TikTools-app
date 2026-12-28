@@ -1,1 +1,0 @@
-var e=Symbol(`startup-login`);export{e as t};
