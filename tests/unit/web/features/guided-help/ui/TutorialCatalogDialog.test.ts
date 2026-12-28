@@ -144,15 +144,15 @@ it('keeps the selected step and its instructions synchronized without an embedde
   const steps = tutorialSteps('en', 'automationEvents');
   expect(wrapper.findAll('.rm-tutorial-steps button')).toHaveLength(steps.length);
   expect(wrapper.find('iframe').exists()).toBe(false);
-  expect(wrapper.get('.rm-tutorial-preview__panel').text()).toContain(defined(steps[0]).title);
+  expect(wrapper.get('.rm-tutorial-preview__bar').text()).toContain(defined(steps[0]).title);
 
   const controls = wrapper.findAll('.tutorial-step-preview__controls button');
   await defined(controls.at(-1)).trigger('click');
-  expect(wrapper.get('.rm-tutorial-preview__panel').text()).toContain(defined(steps[1]).title);
+  expect(wrapper.get('.rm-tutorial-preview__bar').text()).toContain(defined(steps[1]).title);
   expect(wrapper.get('.rm-tutorial-steps button[aria-current=\'step\']').text()).toContain(defined(steps[1]).title);
 
   await defined(controls[0]).trigger('click');
-  expect(wrapper.get('.rm-tutorial-preview__panel').text()).toContain(defined(steps[0]).title);
+  expect(wrapper.get('.rm-tutorial-preview__bar').text()).toContain(defined(steps[0]).title);
   wrapper.unmount();
 });
 
@@ -173,7 +173,7 @@ it('moves focus into detail, restores it to the card and supports step arrow key
   toElement(defined(numbers[1]).element, HTMLElement).focus();
   await defined(numbers[1]).trigger('keydown', { key: 'ArrowRight' });
   await flushPromises();
-  expect(wrapper.get('.rm-tutorial-preview__panel').text()).toContain(defined(steps[2]).title);
+  expect(wrapper.get('.rm-tutorial-preview__bar').text()).toContain(defined(steps[2]).title);
   expect(document.activeElement).toBe(defined(numbers[2]).element);
 
   await wrapper.get('.tutorial-catalog__back').trigger('click');
@@ -383,4 +383,21 @@ it('finds hosted recipes by the examples in their steps without offering them on
   await defined(hosted.findAll('.rm-tutorial-steps button').at(-1)).trigger('click');
   expect(hosted.get('.rm-tutorial-preview__panel').text()).toContain(example);
   hosted.unmount();
+});
+
+it('lets the reader rehearse a web command without starting the guide or saving data', async () => {
+  const dialog = mountWithPlugins(TutorialCatalogDialog, {
+    attachTo: document.body,
+    props: { open: true, tours: hostedTutorialIds, signedIn: true, initialTour: 'webEvents' },
+  });
+  await flushPromises();
+  const practice = '.rm-guide-scene';
+  expect(dialog.get(practice).text()).toContain('Chat');
+  expect(dialog.find(practice + ' input').exists()).toBe(false);
+  await dialog.get(practice + ' button').trigger('click');
+  expect(dialog.get(practice).text()).toContain(testMessage('en', 'automations.library.newEvent'));
+  await defined(dialog.findAll('.rm-tutorial-steps button')[3]).trigger('click');
+  expect(dialog.get(practice + ' [data-active]').text()).toContain('!hello');
+  expect(startTour).not.toHaveBeenCalled();
+  dialog.unmount();
 });

@@ -4,7 +4,10 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import IconChevronLeft from '@/shared/ui/icon/icons/IconChevronLeft.vue';
 import type { LocalizedTutorialEntry } from '../../model/tutorial-catalog.ts';
-import { TutorialFrame, TutorialPreview, TutorialSteps } from '@remakelive/ui';
+import { TutorialFrame, TutorialPreview, TutorialScene, TutorialSteps } from '@remakelive/ui';
+import { isTourId, tourRegistry } from '../../model/registry.ts';
+import { tutorialScene } from '../../model/tutorial-scene.ts';
+import { normalizeLocale } from '@/shared/i18n/supported-locales.ts';
 import SandboxedTutorialFrame from './SandboxedTutorialFrame.vue';
 import { contextualTutorialTitle } from './tutorial-title.ts';
 import { tutorialToneClass } from './tutorial-tone.ts';
@@ -20,11 +23,21 @@ const emit = defineEmits<{
   start: [id: LocalizedTutorialEntry['id']];
   prepareRequirement: [id: LocalizedTutorialEntry['id']];
 }>();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const activeStep = ref(0);
 const displayTitle = computed(() => contextualTutorialTitle(props.entry.title, props.categoryLabel));
 const toneClass = computed(() => tutorialToneClass(props.entry.id));
 const current = computed(() => props.entry.steps[activeStep.value]);
+const scene = computed(() => {
+  const { id, dynamicTour, webviewTour } = props.entry;
+  if (!isTourId(id) || dynamicTour || webviewTour) return [];
+  const step = tourRegistry[id].steps.find(item => item.id === current.value?.id);
+  return step ? tutorialScene(id, step, normalizeLocale(locale.value) ?? 'en', key => t(key)) : [];
+});
+const last = computed(() => activeStep.value >= props.entry.steps.length - 1);
+function advance() {
+  activeStep.value = last.value ? 0 : activeStep.value + 1;
+}
 // The shared TutorialFrame synchronizes only same-origin documents. A docs
 // sandbox gives both the demo and its nested preview distinct opaque origins.
 const PreviewFrame = window.origin === 'null' && window.parent !== window ? SandboxedTutorialFrame : TutorialFrame;
@@ -67,7 +80,7 @@ const preview = computed(() => {
             />
           </span>
         </div>
-        <p>{{ entry.description }}</p>
+        <p v-if="!scene.length">{{ entry.description }}</p>
         <p
           v-if="entry.requirementsMet === false"
           class="tutorial-catalog__requirement"
@@ -119,13 +132,19 @@ const preview = computed(() => {
       />
       <TutorialPreview
         v-else-if="current"
-        :title="current.title"
-        :label="t('guides.catalog.stepPreview')"
+        :title="scene.length ? undefined : current.title"
+        :label="scene.length ? current.title : t('guides.catalog.stepPreview')"
       >
+        <TutorialScene
+          v-if="scene.length"
+          :rows="scene"
+          :advance-label="t(last ? 'guides.catalog.reset' : 'guides.next')"
+          @advance="advance"
+        />
         <p aria-live="polite">{{ current.description }}</p>
         <div class="tutorial-step-preview__controls">
           <BaseButton :disabled="activeStep === 0" @click="activeStep--">{{ t('guides.previous') }}</BaseButton>
-          <BaseButton :disabled="activeStep >= entry.steps.length - 1" @click="activeStep++">{{ t('guides.next') }}</BaseButton>
+          <BaseButton @click="advance">{{ t(last ? 'guides.catalog.reset' : 'guides.next') }}</BaseButton>
         </div>
       </TutorialPreview>
     </div>

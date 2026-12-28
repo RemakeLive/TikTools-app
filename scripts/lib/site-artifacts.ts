@@ -12,6 +12,7 @@ import { demoTourScenarios, demoTutorialIds } from '../../src/web/demo/tours.ts'
 import { tourCatalogs, tourRegistry } from '../../src/web/features/guided-help/model/registry.ts';
 import { tourModules } from '../../src/web/features/guided-help/tours/index.ts';
 import { tourCategory } from '../../src/web/features/guided-help/model/tutorial-taxonomy.ts';
+import { tutorialScene } from '../../src/web/features/guided-help/model/tutorial-scene.ts';
 import { supportedLocales } from '../../src/web/shared/i18n/supported-locales.ts';
 import enMessages from '../../src/web/shared/i18n/locales/en.ts';
 import esMessages from '../../src/web/shared/i18n/locales/es.ts';
@@ -120,6 +121,24 @@ export async function parseComponentApi(root: string, name: string): Promise<Com
  * public API of every documented component family.
  */
 export async function buildSiteApi(root: string) {
+  const catalogs = { en: enMessages, es: esMessages, pt: ptMessages, fr: frMessages, zh: zhMessages, ja: jaMessages };
+  const scenes = Object.fromEntries(supportedLocales.map(locale => {
+    function translate(key: string) {
+      let current: unknown = catalogs[locale];
+      for (const part of key.split('.')) {
+        current = current && typeof current === 'object' ? Reflect.get(current, part) : undefined;
+      }
+      if (typeof current !== 'string' || !current.trim()) throw new Error(`Missing guide label ${locale}.${key}`);
+      return current;
+    }
+    return [locale, Object.fromEntries(Object.entries(tourRegistry).map(([id, entry]) => [
+      id, Object.fromEntries(entry.steps.map(step => {
+        const rows = tutorialScene(id, step, locale, translate);
+        if (rows.filter(row => row.active).length !== 1) throw new Error(`Missing guide example ${id}.${step.id}`);
+        return [step.id, rows];
+      })),
+    ]))];
+  }));
   const families: Record<string, unknown> = {};
   for (const [family, definition] of Object.entries(componentFamilies)) {
     const components: ComponentApi[] = [];
@@ -171,9 +190,10 @@ export async function buildSiteApi(root: string) {
         })),
       }])),
       catalogs: tourCatalogs,
+      scenes,
     },
     messages: {
-      catalogs: { en: enMessages, es: esMessages, pt: ptMessages, fr: frMessages, zh: zhMessages, ja: jaMessages },
+      catalogs,
       host: { es: hostEs, pt: hostPt, fr: hostFr, ja: hostJa, zh: hostZh },
     },
     showcaseSteps: showcaseSteps.map((step) => ({ ...step, ops: step.ops.map((op) => ({ ...op })) })),

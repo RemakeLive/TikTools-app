@@ -56,3 +56,35 @@ test('the OBS guide explains an open overlay without sending a test or rotating 
   await finishGuide(page, 6);
   expect(writes).toEqual([]);
 });
+
+test('a phone can rehearse connection controls without contacting the LIVE relay', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openController(page);
+  const writes = trackWrites(page);
+  const liveRequests: string[] = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith('/v1/live/')) liveRequests.push(path);
+  });
+  await page.locator('.app-menu-bar').getByText('Help', { exact: true }).click();
+  await page.getByText('Guides and tutorials', { exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Guides and tutorials' });
+  await dialog.locator('input[type="search"]').fill('TikTok LIVE');
+  await dialog.locator('[data-tutorial-id="webConnection"]').click();
+  const scene = dialog.locator('.rm-guide-scene');
+  const advance = scene.getByRole('button');
+  await expect(advance).toHaveAccessibleName(/luna_live/);
+  await advance.focus();
+  await advance.press('Enter');
+  await expect(scene.locator('[data-active]')).toHaveAttribute('data-kind', 'search');
+  await expect(advance).toBeFocused();
+  await advance.click();
+  await expect(scene.locator('[data-active]')).toHaveAttribute('data-kind', 'toggle');
+  await advance.click();
+  await expect(scene.locator('[data-active]')).toHaveAttribute('data-kind', 'button');
+  await advance.click();
+  await expect(advance).toHaveAccessibleName(/luna_live/);
+  expect(liveRequests).toEqual([]);
+  expect(await scene.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  expect(writes).toEqual([]);
+});

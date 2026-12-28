@@ -301,17 +301,17 @@ export default {
     },
   },
   analytics: {
-    comparePrevious: '',
-    contributorsShare: '',
+    comparePrevious: '上一时段',
+    contributorsShare: '占比',
     insights: {
-      title: '',
-      bestDay: '',
-      peakHour: '',
-      perSession: '',
-      sessions: '',
-      mix: '',
+      title: '关键指标',
+      bestDay: '最佳日期',
+      peakHour: '高峰时段',
+      perSession: '每场平均',
+      sessions: '直播场次',
+      mix: '互动构成',
     },
-    
+
     title: "数据分析",
     refresh: "刷新",
     loading: "正在加载数据分析…",
