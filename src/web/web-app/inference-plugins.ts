@@ -30,4 +30,4 @@ export function selection(plugin: Manifest, record: CloudRecord): boolean {
 }
 
 export type WorkerRequest = { engine: Engine; files?: File[] } | { text: string; lang: string };
-export type WorkerResult = { progress: number } | 'ready' | 'error' | Speech | Verdict;
+export type WorkerResult = { progress: number } | 'ready' | 'skipped' | 'error' | Speech | Verdict;

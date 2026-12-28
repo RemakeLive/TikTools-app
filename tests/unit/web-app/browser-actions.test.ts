@@ -248,7 +248,7 @@ test('disconnect discards late verdicts before they can enter a new session', as
   host.close();
 });
 
-test('a busy model keeps the filter in effect without queuing comments and unloading rejects its last request', async () => {
+function startModeration() {
   class ModelWorker {
     onmessage?: (event: MessageEvent<WorkerResult>) => void;
     postMessage = vi.fn();
@@ -264,6 +264,29 @@ test('a busy model keeps the filter in effect without queuing comments and unloa
   const model = inferenceEngine('moderation');
   model.load();
   worker.reply('ready');
+  return { model, worker };
+}
+
+test('a rejected token budget keeps the filter and leaves the model ready for the next message', async () => {
+  const { model, worker } = startModeration();
+  const { host, publish } = browserHost('hide', { ...installed, classify: model.classify });
+  const admit = vi.fn(() => true);
+  const pending = host.observe(room, channel, message, admit);
+  worker.reply('skipped');
+  expect(await pending).toBeUndefined();
+  expect(admit).not.toHaveBeenCalled();
+  expect(publish).not.toHaveBeenCalled();
+  expect(model.state).toMatchObject({ busy: false, ready: true, failed: false });
+
+  const next = model.classify('hello');
+  worker.reply(low);
+  expect(await next).toEqual(low);
+  model.unload();
+  host.close();
+});
+
+test('a busy model keeps the filter in effect without queuing comments and unloading rejects its last request', async () => {
+  const { model, worker } = startModeration();
   const { host, publish } = browserHost('hide', { ...installed, classify: model.classify });
   const admit = vi.fn(() => true);
   const pending = host.observe(room, channel, message, admit);

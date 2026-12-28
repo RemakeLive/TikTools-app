@@ -49,12 +49,12 @@ export function inferenceEngine(engine: Engine) {
           window.clearTimeout(timer);
           state.ready = true;
           state.loading = false;
-        } else if ('progress' in data) {
+        } else if (data !== 'skipped' && 'progress' in data) {
           state.progress = data.progress;
         } else {
           window.clearTimeout(timer);
           state.busy = false;
-          pending?.(data);
+          pending?.(data === 'skipped' ? undefined : data);
           pending = undefined;
         }
       };

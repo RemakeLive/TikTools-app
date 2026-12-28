@@ -1,6 +1,6 @@
 import { env, InferenceSession, Tensor } from 'onnxruntime-web/wasm';
 import wasm from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
-import { createModeration, createSpeech, type LoadOptions, type Speech, type Verdict } from '@tiktools/browser-inference';
+import { ModerationInputError, createModeration, createSpeech, type LoadOptions, type Speech, type Verdict } from '@tiktools/browser-inference';
 import type { WorkerRequest, WorkerResult } from './inference-plugins.ts';
 
 env.wasm.numThreads = 1;
@@ -35,7 +35,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
     } else if (infer) {
       reply(await infer(data.text, data.lang));
     }
-  } catch {
-    reply('error');
+  } catch (error) {
+    reply(error instanceof ModerationInputError ? 'skipped' : 'error');
   }
 };
