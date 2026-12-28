@@ -477,7 +477,7 @@ describe('multi-owner manifests on a shared gh-pages branch', () => {
 
 test('only the authorized manual alpha opts out of updates and is published as a prerelease', async () => {
   const release = await readFile(new URL('../../../.github/workflows/release.yml', import.meta.url), 'utf8');
-  expect(release).toContain("if [[ \"$RELEASE_TAG\" == 'v4.8.0-alpha.6' ]]; then");
+  expect(release).toContain("if [[ \"$RELEASE_TAG\" == 'v4.8.0-alpha.7' ]]; then");
   expect(release).toContain("echo 'manual_download=false'");
   for (const setting of ['PUBLIC_KEY', 'FEED_ENABLED', 'INSTALL_ENABLED', 'NSIS_ENABLED']) {
     expect(release).toContain("TIKTOOLS_APP_UPDATE_" + setting + ": ${{ needs.version.outputs.manual_download != 'true'");
@@ -488,18 +488,19 @@ test('only the authorized manual alpha opts out of updates and is published as a
   expect(release).toContain('sha256sum --check SHA256SUMS.txt');
   expect(release).toContain(stageRelease);
   expect(release).toContain('smoke-manual-windows.ps1');
+  expect(release).toContain("Hold verified manual prerelease for installer checks\n        if: needs.version.outputs.manual_download == 'true'");
   expect(release).toContain("Publish verified draft\n        if: needs.version.outputs.manual_download == 'false'");
 });
 
 test('Windows checks the previous manual installer before tagging and upgrading', async () => {
   const ci = await readFile(new URL('../../../.github/workflows/ci.yml', import.meta.url), 'utf8');
   const smoke = await readFile(new URL('../../../scripts/ci/smoke-manual-windows.ps1', import.meta.url), 'utf8');
-  expect(ci).toContain("github.head_ref == 'release/v4.8.0-alpha.6'");
+  expect(ci).toContain("github.head_ref == 'release/v4.8.0-alpha.7'");
   expect(ci).toContain('smoke-manual-windows.ps1 -BaselineOnly');
-  expect(smoke).toContain('releases/download/v4.8.0-alpha.5');
-  expect(smoke).toContain('TikTools-4.8.0-alpha.5-windows-x86_64-installer.exe');
-  expect(smoke).toContain('bec8c55a7120b36634fcba333eb8f1c4d4326a088ce7802190a349b68102abe2');
-  expect(smoke).toContain("Install-Desktop $previous $upgrade '4.8.0-alpha.5'");
+  expect(smoke).toContain('releases/download/v4.8.0-alpha.6');
+  expect(smoke).toContain('TikTools-4.8.0-alpha.6-windows-x86_64-installer.exe');
+  expect(smoke).toContain('65844e37a581e35cd87deacbeeca10ae99291351bdd93f21fd7ff51b0bc0c5c8');
+  expect(smoke).toContain("Install-Desktop $previous $upgrade '4.8.0-alpha.6'");
   expect(smoke).toContain('Install-Desktop $candidate $upgrade $version');
   expect(smoke).toContain('Install-Desktop $candidate $fresh $version');
 });
@@ -542,7 +543,9 @@ test('manual alpha recovery requires an exact tag and commit with publication di
   expect(workflow).toContain("git rev-parse --verify 'refs/tags/v4.8.0-alpha.5^{commit}'");
   expect(workflow).toContain('test "$RELEASE_TAG" = v4.8.0-alpha.6');
   expect(workflow).toContain("git rev-parse --verify 'refs/tags/v4.8.0-alpha.6^{commit}'");
-  expect(workflow.match(/test "\$PUBLISH" = false/g)).toHaveLength(4);
+  expect(workflow).toContain('test "$RELEASE_TAG" = v4.8.0-alpha.7');
+  expect(workflow).toContain("git rev-parse --verify 'refs/tags/v4.8.0-alpha.7^{commit}'");
+  expect(workflow.match(/test "\$PUBLISH" = false/g)).toHaveLength(5);
   expect(workflow).toContain('manual_download: ${{ steps.source.outputs.manual_download }}');
   for (const setting of ['PUBLIC_KEY', 'FEED_ENABLED', 'INSTALL_ENABLED', 'NSIS_ENABLED']) {
     const variable = 'TIKTOOLS_APP_UPDATE_' + setting;
