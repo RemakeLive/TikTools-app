@@ -6,7 +6,8 @@ import { useControlClient } from '@/shared/api/use-control-client.ts';
 import { isLocale } from '@/shared/i18n/supported-locales.ts';
 import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
-import BaseGroupBox from '@/shared/ui/group-box/BaseGroupBox.vue';
+import { SettingsSection } from '@remakelive/ui';
+import IconUser from '@/shared/ui/icon/icons/IconUser.vue';
 import { accessCopy, type AccessIssue } from '../model/access-copy.ts';
 import AccountAccessForm from './AccountAccessForm.vue';
 import PortableAccount from './PortableAccount.vue';
@@ -155,14 +156,15 @@ onBeforeUnmount(() => {
         @sign-out="signOut"
         @refresh="refresh"
       />
-      <BaseGroupBox v-else class="desktop-account__access" data-guide-scope="account" :title="t('account.group')">
+      <SettingsSection v-else class="desktop-account__access" data-guide-scope="account" :title="t('account.group')">
+        <template #icon><IconUser /></template>
         <div v-if="!session" class="cloud-account__actions" role="status">
           {{ issue ? copy[issue] : t('account.loading') }}
           <BaseButton v-if="issue" :disabled="busy" @click="refresh">{{ t('connections.explore.retry') }}</BaseButton>
           <BaseButton v-if="issue" :disabled="busy" @click="signOut">{{ copy.signOut }}</BaseButton>
         </div>
         <AccountAccessForm v-else v-model:issue="issue" desktop :busy="busy" :authenticate="authenticate" />
-      </BaseGroupBox>
+      </SettingsSection>
       <p v-if="session?.signedIn && issue" role="alert">{{ copy[issue] }}</p>
       <BaseButton v-if="hasTools" class="desktop-account__switch" :disabled="busy" @click="toolsSelected = true">
         {{ copy.cloudTools }}

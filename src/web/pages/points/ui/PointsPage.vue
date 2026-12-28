@@ -44,17 +44,19 @@ usePersistentViewState('points', () => ({ searchQuery: query.value, ...storedSor
     class="points-page"
     data-guide-scope="points"
   >
-    <PointsRulesPanel
-      data-guide="points-rules"
-      class="points-page__rules"
-    />
-    <PointsLeaderboardPanel
-      v-model:query="query"
-      v-model:sort="sort"
-      data-guide="points-leaderboard"
-      class="points-page__leaderboard"
-      :locked="locked"
-      :readonly="!!hosted"
-    />
+    <div class="points-page__layout">
+      <PointsLeaderboardPanel
+        v-model:query="query"
+        v-model:sort="sort"
+        data-guide="points-leaderboard"
+        class="points-page__leaderboard"
+        :locked="locked"
+        :readonly="!!hosted"
+      />
+      <PointsRulesPanel
+        data-guide="points-rules"
+        class="points-page__rules"
+      />
+    </div>
   </div>
 </template>

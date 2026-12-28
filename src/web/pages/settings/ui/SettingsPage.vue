@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { inject, useTemplateRef, computed, defineComponent, h, markRaw, type Component } from 'vue';
+import { SettingsSection } from '@remakelive/ui';
 import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
-import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { guideAction } from '@/features/guided-help/model/guide-vocabulary.ts';
@@ -20,11 +20,15 @@ import type { Locale } from '@/shared/i18n/i18n.ts';
 import { currentAppAppearance, setAppAppearancePreference } from '@/shared/lib/app-theme.ts';
 import { appAccentColors, appThemePresets, presetAccent, type AppAccent, type AppThemePreset } from '@/shared/lib/app-appearance.ts';
 import AppearanceStudio from './AppearanceStudio.vue';
+import AppearanceSample from './AppearanceSample.vue';
 import SettingsRow from '@/shared/ui/settings-row/SettingsRow.vue';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
-import BaseGroupBox from '@/shared/ui/group-box/BaseGroupBox.vue';
+import IconCloudUpload from '@/shared/ui/icon/icons/IconCloudUpload.vue';
+import IconGitMerge from '@/shared/ui/icon/icons/IconGitMerge.vue';
 import IconGear from '@/shared/ui/icon/icons/IconGear.vue';
 import IconGlobe from '@/shared/ui/icon/icons/IconGlobe.vue';
+import IconSliders from '@/shared/ui/icon/icons/IconSliders.vue';
+import IconUser from '@/shared/ui/icon/icons/IconUser.vue';
 import ReviewModeSetting from '@/features/review-shared/ui/ReviewModeSetting.vue';
 import BaseTabs from '@/shared/ui/tabs/BaseTabs.vue';
 
@@ -32,20 +36,23 @@ import BaseTabs from '@/shared/ui/tabs/BaseTabs.vue';
  * Settings keeps what belongs to the application itself. Plugin preferences, webhooks,
  * variables and cloud documents live in the area they configure.
  */
-type SettingsSection = 'general' | 'account';
+type SectionId = 'general' | 'account';
 
-const sections: ReadonlyArray<{ id: SettingsSection; icon: Component }> = [
+const sections: ReadonlyArray<{ id: SectionId; icon: Component }> = [
   { id: 'general', icon: markRaw(IconGear) },
-  { id: 'account', icon: markRaw(IconGlobe) },
+  { id: 'account', icon: markRaw(IconUser) },
 ];
 
 const { t } = useI18n();
 const hosted = useHostedWorkspace();
 const webCopy = hosted?.copy;
+const lightPreview = () => h(AppearanceSample, { preset: 'tiktoolsLight' });
+const darkPreview = () => h(AppearanceSample, { preset: 'tiktoolsDark' });
+const systemPreview = () => h(AppearanceSample, { preset: 'tiktoolsLight', split: 'tiktoolsDark' });
 const webThemes = computed(() => webCopy ? [
-  { value: 'light', label: webCopy.value.themeLight },
-  { value: 'dark', label: webCopy.value.themeDark },
-  { value: 'system', label: webCopy.value.themeSystem },
+  { value: 'light', label: webCopy.value.themeLight, icon: lightPreview },
+  { value: 'dark', label: webCopy.value.themeDark, icon: darkPreview },
+  { value: 'system', label: webCopy.value.themeSystem, icon: systemPreview },
 ] : []);
 const route = useRoute();
 const router = useRouter();
@@ -56,7 +63,7 @@ const desktopAccount = window.__tiktoolsWebAccountAvailable === true;
 const tabs = computed(() => sections.map((entry) => ({ value: entry.id, label: t(`settingsLayout.labels.${entry.id}`), icon: entry.icon })));
 
 // An unknown (or moved) section lands on General; the router redirects the links of moved areas.
-const section = computed<SettingsSection>({
+const section = computed<SectionId>({
   get: () => sections.find((entry) => entry.id === String(route.query.section ?? ''))?.id ?? 'general',
   set: (value) => void router.replace({ query: { ...route.query, section: value } }),
 });
@@ -110,38 +117,58 @@ function changeAccent(value: AppAccent | undefined): void {
       v-model="section"
       data-guide="settings-sections"
       class="settings-page__tabs"
+      :label="t('settingsLayout.section')"
       :tabs="tabs"
     >
       <section
         class="settings-page__content"
-        :class="{ 'settings-page__content--wide': section === 'account' }"
         :aria-label="t(`settingsLayout.labels.${section}`)"
+        :key="section"
       >
         <template v-if="section === 'general'">
-          <BaseGroupBox data-guide="settings-language" :title="t('settings.language.group')">
+          <SettingsSection data-guide="settings-language" :title="t('settings.language.group')">
+            <template #icon><IconGlobe /></template>
             <SettingsRow
               for="settings-language"
               :label="t('settings.language.label')"
+              :description="t('settingsLayout.scope.language')"
             >
-              <LanguageSelect
-                id="settings-language"
-                v-model="locale"
-                class="settings-page__control"
+              <LanguageSelect id="settings-language" v-model="locale" />
+            </SettingsRow>
+          </SettingsSection>
+          <SettingsSection v-if="hosted && webCopy" data-guide="settings-appearance" :title="t('settingsLayout.appearance.group')">
+            <template #icon><IconSliders /></template>
+            <SettingsRow :label="webCopy.theme" :description="t('settingsLayout.scope.system')" class="settings-page__themes">
+              <BaseSegmented
+                v-model="hosted.theme.value"
+                :aria-label="webCopy.theme"
+                :options="webThemes"
+                :disabled="hosted.saving.value"
               />
             </SettingsRow>
-          </BaseGroupBox>
-          <BaseGroupBox v-if="hosted && webCopy" data-guide="settings-appearance" :title="webCopy.preferences">
-            <SettingsRow :label="webCopy.theme">
-              <BaseSegmented v-model="hosted.theme.value" :options="webThemes" />
+            <SettingsRow :label="webCopy.reducedMotion" :description="t('settingsLayout.scope.motion')" for="settings-motion" toggle>
+              <BaseSwitch
+                id="settings-motion"
+                v-model="hosted.reducedMotion.value"
+                :aria-label="webCopy.reducedMotion"
+                :disabled="hosted.saving.value"
+              />
             </SettingsRow>
-            <SettingsRow :label="webCopy.reducedMotion" for="settings-motion" toggle>
-              <BaseCheckbox id="settings-motion" v-model="hosted.reducedMotion.value" :aria-label="webCopy.reducedMotion" />
-            </SettingsRow>
-            <BaseButton variant="primary" :disabled="hosted.saving.value" @click="hosted.savePreferences()">
-              {{ webCopy.savePreferences }}
-            </BaseButton>
-          </BaseGroupBox>
-          <BaseGroupBox v-else data-guide="settings-appearance" :title="t('settingsLayout.appearance.group')">
+            <template #footer>
+              <span class="settings-page__scope">{{ t('settingsLayout.scope.cloud') }}</span>
+              <BaseButton
+                variant="primary"
+                :aria-busy="hosted.saving.value"
+                :disabled="hosted.saving.value"
+                @click="hosted.savePreferences()"
+              >
+                <template #icon><IconCloudUpload /></template>
+                {{ webCopy.savePreferences }}
+              </BaseButton>
+            </template>
+          </SettingsSection>
+          <SettingsSection v-else data-guide="settings-appearance" :title="t('settingsLayout.appearance.group')">
+            <template #icon><IconSliders /></template>
             <SettingsRow
               for="settings-theme"
               :label="t('settingsLayout.appearance.label')"
@@ -156,9 +183,12 @@ function changeAccent(value: AppAccent | undefined): void {
             <SettingsRow for="settings-accent" :label="t('settingsLayout.appearance.accent')">
               <BaseComboBox id="settings-accent" :model-value="appearance.accent" :options="accentOptions" @update:model-value="changeAccent" />
             </SettingsRow>
-            <AppearanceStudio :appearance="appearance" @apply="applyAppearance" />
-          </BaseGroupBox>
-          <BaseGroupBox v-if="!hosted" data-guide="settings-review" :title="t('settingsLayout.resolution.group')">
+            <template #footer>
+              <AppearanceStudio :appearance="appearance" @apply="applyAppearance" />
+            </template>
+          </SettingsSection>
+          <SettingsSection v-if="!hosted" data-guide="settings-review" :title="t('settingsLayout.resolution.group')">
+            <template #icon><IconGitMerge /></template>
             <SettingsRow
               for="settings-review-mode"
               :label="t('settingsLayout.resolution.label')"
@@ -166,12 +196,13 @@ function changeAccent(value: AppAccent | undefined): void {
             >
               <ReviewModeSetting id="settings-review-mode" />
             </SettingsRow>
-          </BaseGroupBox>
-          <BaseGroupBox v-if="startupLogin" :title="t('settingsLayout.labels.account')">
+          </SettingsSection>
+          <SettingsSection v-if="startupLogin" :title="t('settingsLayout.labels.account')">
+            <template #icon><IconUser /></template>
             <SettingsRow for="settings-startup-login" :label="startupLogin.label" toggle>
               <BaseSwitch id="settings-startup-login" v-model="startupLogin.enabled.value" :aria-label="startupLogin.label" />
             </SettingsRow>
-          </BaseGroupBox>
+          </SettingsSection>
           <AppUpdater v-if="!hosted" data-guide="settings-updater" />
         </template>
         <template v-else-if="section === 'account'">

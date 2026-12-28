@@ -1,4 +1,10 @@
 export default {
+  scope: {
+    language: 'Les menus, commandes et messages changent immédiatement.',
+    system: 'Le mode Système suit le thème clair ou sombre de votre appareil.',
+    motion: 'Réduire les animations dans l’espace de travail et les aperçus Stage.',
+    cloud: 'Enregistrez le thème et les réglages d’animation dans votre compte.',
+  },
   workspace: {
     audience: "Audience",
     selection: "Sélection",

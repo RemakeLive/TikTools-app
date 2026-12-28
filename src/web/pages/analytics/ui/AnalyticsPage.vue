@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { DataFilterBar } from '@remakelive/ui';
-import { AdaptiveHeader } from '@remakelive/ui';
+import { AdaptiveHeader, DataFilterBar } from '@remakelive/ui';
 import { storeToRefs } from 'pinia';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { routerKey } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
 import { analyticsMetrics, isAnalyticsMetricSelection, type AnalyticsMetricSelection } from '@/entities/analytics/lib/analytics-metrics.ts';
 import { provideAnalyticsMetrics } from '@/entities/analytics/model/metric-selection.ts';
+import { analyticsCopy } from '@/entities/analytics/lib/copy.ts';
 import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
 import {
   analyticsRangeKeys,
@@ -21,7 +22,6 @@ import {
 import { useAnalyticsStore } from '@/entities/analytics/model/analytics-store.ts';
 import AnalyticsContributorsTable from '@/entities/analytics/ui/AnalyticsContributorsTable.vue';
 import AnalyticsSessionsTable from '@/entities/analytics/ui/AnalyticsSessionsTable.vue';
-import AnalyticsInsights from '@/entities/analytics/ui/AnalyticsInsights.vue';
 import AnalyticsMetricStrip from '@/entities/analytics/ui/AnalyticsMetricStrip.vue';
 import { formatCount } from '@/shared/lib/intl.ts';
 import { useGuideActions } from '@/features/guided-help/model/use-guide-actions.ts';
@@ -30,6 +30,7 @@ import { loadViewState } from '@/shared/lib/view-state.ts';
 import { usePersistentViewState } from '@/shared/composables/use-persistent-view-state.ts';
 import AnalyticsRangeBar from '@/features/select-analytics-range/ui/AnalyticsRangeBar.vue';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
+import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import IconChart from '@/shared/ui/icon/icons/IconChart.vue';
@@ -44,9 +45,12 @@ import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import AnalyticsActivityPanel from '@/widgets/analytics-activity/ui/AnalyticsActivityPanel.vue';
 
 const { t, locale } = useI18n();
+const copy = computed(() => analyticsCopy(locale.value));
+const router = inject(routerKey, null);
 const hosted = useHostedWorkspace();
 // The guest provider supplies gift counts, but never the diamond value.
-if (hosted) provideAnalyticsMetrics(analyticsMetrics.filter(value => value !== 'diamonds'));
+const availableMetrics = hosted ? analyticsMetrics.filter(value => value !== 'diamonds') : analyticsMetrics;
+provideAnalyticsMetrics(availableMetrics);
 const connection = useConnectionStore();
 const store = useAnalyticsStore();
 const { summary, previous, loading, error } = storeToRefs(store);
@@ -55,7 +59,16 @@ const saved = loadViewState().analytics;
 const today = systemDay(Date.now());
 const savedRange = saved?.range;
 const range = ref<AnalyticsRangeKey>(savedRange !== undefined && analyticsRangeKeys.includes(savedRange) ? savedRange : '7d');
-const metric = ref<AnalyticsMetricSelection>(isAnalyticsMetricSelection(saved?.metric) ? saved.metric : 'chats');
+const chosen = ref<AnalyticsMetricSelection | undefined>(
+  isAnalyticsMetricSelection(saved?.metric) && (saved.metric === 'all' || availableMetrics.includes(saved.metric))
+    ? saved.metric : undefined,
+);
+// Start with a populated chart when the first signal is a gift, like or viewer count.
+// Keep an explicit selection even if a later range has no activity for that metric.
+const metric = computed<AnalyticsMetricSelection>({
+  get: () => chosen.value ?? availableMetrics.find(key => (summary.value?.totals[key] ?? 0) > 0) ?? 'chats',
+  set: value => { chosen.value = value; },
+});
 const query = ref(saved?.contributorQuery ?? '');
 const customStart = ref(saved?.customStart ?? dayToIsoDate(today - 6));
 const customEnd = ref(saved?.customEnd ?? dayToIsoDate(today));
@@ -146,14 +159,19 @@ function selectTab(next: typeof tab.value): boolean {
   return true;
 }
 
+function viewAllContributors(): void {
+  query.value = '';
+  selectTab('contributors');
+}
+
 usePersistentViewState('analytics', () => ({
   range: range.value,
-  metric: metric.value,
+  metric: chosen.value,
   contributorQuery: query.value,
   customStart: customStart.value,
   customEnd: customEnd.value,
   tab: tab.value,
-}), [range, metric, query, customStart, customEnd, tab]);
+}), [range, chosen, query, customStart, customEnd, tab]);
 </script>
 
 <template>
@@ -213,34 +231,58 @@ usePersistentViewState('analytics', () => ({
           <template #icon>
             <IconChart :size="32" />
           </template>
+          <BaseButton v-if="!loading && !hosted && summary && isSingleDaySpan(summary)" @click="range = '7d'">
+            {{ t('analytics.ranges.7d') }}
+          </BaseButton>
+          <BaseButton
+            v-else-if="router && !loading && connection.status !== 'connected'"
+            variant="primary"
+            @click="router.push('/connections')"
+          >
+            {{ t('navigation.connections') }}
+          </BaseButton>
         </BaseEmptyState>
         <div
           v-else-if="value === 'overview'"
           class="analytics-page__tab"
         >
-          <p v-if="hosted">{{ hosted.copy.value.sessionHint }}</p>
-          <div class="analytics-page__main">
-            <AnalyticsActivityPanel
-              data-guide="analytics-activity"
-              class="analytics-page__activity"
-              v-model:metric="metric"
-              :summary="summary"
-              :previous="previous"
+          <p v-if="hosted" class="analytics-page__session">
+            <bdi v-if="summary.creatorUniqueId">@{{ summary.creatorUniqueId }}</bdi>
+            {{ copy.session }}
+          </p>
+          <AnalyticsMetricStrip
+            data-guide="analytics-metrics"
+            :totals="summary.totals"
+            :previous-totals="previous?.totals ?? null"
+            :days="summary.days"
+            :hours="summary.hours"
+            :start-day="summary.startDay"
+            :end-day="summary.endDay"
+          />
+          <AnalyticsActivityPanel
+            v-model:metric="metric"
+            :summary="summary"
+            :previous="previous"
+          />
+          <BasePanel
+            v-if="summary.topViewers.length"
+            :title="t('analytics.contributors.title')"
+            :subtitle="audienceLabel"
+            flush
+          >
+            <template #actions>
+              <BaseButton size="sm" @click="viewAllContributors">
+                {{ copy.all }}
+                ({{ formatCount(summary.topViewers.length, locale) }})
+              </BaseButton>
+            </template>
+            <AnalyticsContributorsTable
+              v-model:sort="sort"
+              :viewers="summary.topViewers"
+              :limit="5"
+              query=""
             />
-            <aside class="analytics-page__side">
-              <BasePanel data-guide="analytics-facts" :title="t('analytics.insights.title')">
-                <AnalyticsInsights :summary="summary" />
-              </BasePanel>
-              <AnalyticsMetricStrip
-                data-guide="analytics-metrics"
-                :totals="summary.totals"
-                :previous-totals="previous?.totals ?? null"
-                :days="summary.days"
-                :start-day="summary.startDay"
-                :end-day="summary.endDay"
-              />
-            </aside>
-          </div>
+          </BasePanel>
         </div>
         <BasePanel
           v-else-if="value === 'contributors'"
@@ -282,6 +324,7 @@ usePersistentViewState('analytics', () => ({
         <BasePanel
           v-else
           data-guide="analytics-sessions"
+          :subtitle="!hosted && summary.sessionList?.length ? copy.estimates : undefined"
           :title="t('analytics.sessions.title')"
           flush
         >

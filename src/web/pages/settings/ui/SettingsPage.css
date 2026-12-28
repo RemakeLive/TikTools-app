@@ -1,72 +1,161 @@
-/* src/web/pages/settings/ui/SettingsPage.vue. */
-.settings-page { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; padding: var(--space-4); }
-.settings-page__tabs { flex: 1; min-height: 0; }
-.settings-page__tabs > .base-tabs__panel { display: flex; flex-direction: column; }
-.settings-page__content { display: flex; flex: 1; flex-direction: column; gap: var(--space-6); min-width: 0; max-width: 1120px; min-height: 0; overflow-y: auto; padding: var(--space-5) var(--space-2) var(--space-5) 0; }
-.settings-page__content--wide { max-width: 1480px; }
-.settings-page__control { max-width: 320px; }
-.settings-page__content .settings-row:not(.settings-row--toggle) { grid-template-columns: minmax(0, 1fr) minmax(180px, 240px); }
-.settings-page__content .settings-row__control > .base-combo-box, .settings-page__content .settings-row__control > .base-spin-box, .settings-page__content .settings-row__control > .base-search-select { width: 100%; }
-.settings-page__content .settings-row--toggle .settings-row__control { justify-content: flex-end; }
-.settings-page__content .base-spin-box { min-width: 110px; }
-.settings-page__content .base-group-box { margin: 0; border-radius: 0; background: var(--color-bg-panel); }
-.settings-page__content .settings-row__control { max-width: 100%; }
-.settings-page__content .settings-disclosure .base-group-box { border: 0; padding: 0; background: transparent; }
-.settings-page__content .base-switch { min-height: 32px; }
-@media (width < 900px) {
-  .settings-page { padding: var(--space-3); overflow-y: auto; }
-  .settings-page__tabs { flex: none; }
-  .settings-page__content { flex: none; width: 100%; max-width: none; overflow: visible; padding: var(--space-4) 0 var(--space-5); }
-  .settings-page__control { max-width: none; }
-  .settings-page__content .settings-row:not(.settings-row--toggle) { grid-template-columns: minmax(0, 1fr); }
-  .settings-page__content .settings-row__control > .base-spin-box { max-width: 160px; }
-  .settings-page__content .base-switch { min-height: 44px; }
-}
-@media (width < 900px) {
- .settings-page__tabs .base-tabs { min-width:0; }
- .settings-page__tabs > .base-tabs { min-width:0; max-width:100%; }
- .settings-page__tabs > .base-tabs .base-tabs__list { flex-wrap:nowrap; overflow-x:auto; min-width:0; max-width:100%; scrollbar-width:thin; }
- .settings-page__tabs > .base-tabs .base-tabs__tab { flex:none; white-space:nowrap; min-height:44px; }
-}
-@media (width < 600px) {
- .settings-page__tabs > .base-tabs .base-tabs__list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); overflow:visible; }
- .settings-page__tabs > .base-tabs .base-tabs__tab { justify-content:center; padding:0 var(--space-4); font-size:var(--font-size-sm); }
+/* The tab strip stays reachable as the selected pane scrolls. Size by the
+   workspace so an embedded demo follows the same rules as a narrow window. */
+.settings-page {
+  container: settings-page / inline-size;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  justify-content: center;
+  background: var(--color-bg-app);
 }
 
-.settings-page__swatch { display:inline-block; flex:none; width:14px; height:14px; border:1px solid var(--color-border-strong); border-radius:50%; }
+.settings-page__tabs {
+  width: min(100%, 64rem);
+  min-width: 0;
+  padding: var(--space-6) var(--space-7) 0;
+}
 
-.appearance-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; justify-content: flex-end; }
-.appearance-gallery { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); }
+.settings-page__tabs > .base-tabs__list > .base-tabs__tab {
+  height: auto;
+  min-height: var(--control-height-touch);
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-6);
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.settings-page__tabs > .base-tabs__panel {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.settings-page__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-6) var(--space-2) var(--space-7);
+  scroll-padding-block: var(--space-6);
+}
+
+.settings-page__content > * { flex-shrink: 0; }
+.settings-page__content .settings-row__control > :is(.base-combo-box, .base-search-select) {
+  width: 100%;
+  max-width: 100%;
+}
+
+.settings-page__content :is(.base-switch, .base-combo-box__trigger, .base-search-select) {
+  min-height: var(--control-height-lg);
+}
+.settings-page__scope {
+  flex: 1 1 16rem;
+  min-width: 0;
+  color: var(--color-text-muted);
+}
+.settings-page__swatch {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: 50%;
+}
+
+/* Keep the segmented control's roving radio selection and show the palette
+   on each option, including the two modes followed by System. */
+.settings-page__themes .base-segmented {
+  width: 100%;
+  height: auto;
+}
+.settings-page__themes .base-segmented__option {
+  flex: 1 1 0;
+  flex-direction: column;
+  padding: var(--space-4) var(--space-3);
+  gap: var(--space-3);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.settings-page__themes .base-segmented__label { max-width: 100%; }
+.settings-page__themes .base-segmented__option[aria-checked="true"] { font-weight: var(--font-weight-semibold); }
+.settings-page__themes .appearance-sample { height: 3rem; }
+
+.appearance-actions {
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+.appearance-gallery {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+}
 .appearance-gallery .appearance-tile {
   height: auto;
-  padding: var(--space-2);
+  padding: var(--space-3);
   white-space: normal;
   overflow-wrap: anywhere;
   flex-direction: column;
 }
 .appearance-gallery .appearance-tile > .base-button__label { width: 100%; }
 .appearance-tile[aria-pressed="true"] { outline: 2px solid var(--color-border-focus); }
+
 .appearance-sample {
-  display: block;
+  display: grid;
+  grid-template: 1fr / 1fr;
+  overflow: hidden;
   width: 100%;
-  height: 64px;
-  padding: 7px;
+  height: 4rem;
   border-radius: var(--radius-sm);
-  background: var(--preview-bg);
 }
 .appearance-sample > span {
-  display: block;
-  height: 100%;
-  border-left: 22px solid var(--preview-panel);
+  grid-area: 1 / 1;
   background:
-    linear-gradient(var(--preview-accent) 0 0) 8px 8px / 34% 6px,
-    linear-gradient(var(--preview-ink) 0 0) 8px 24px / 78% 2px,
-    linear-gradient(var(--preview-ink) 0 0) 8px 33px / 54% 2px;
+    linear-gradient(var(--preview-accent) 0 0) 9% 32% / 23% 18%,
+    linear-gradient(var(--preview-ink) 0 0) 73% 24% / 51% 6%,
+    linear-gradient(var(--preview-ink) 0 0) 58% 49% / 40% 5%,
+    linear-gradient(var(--preview-ink) 0 0) 51% 71% / 32% 5%,
+    linear-gradient(var(--preview-panel) 0 0) left / 32% 100%,
+    var(--preview-bg);
   background-repeat: no-repeat;
 }
+.appearance-sample > span + span { clip-path: polygon(64% 0, 100% 0, 100% 100%, 36% 100%); }
 .appearance-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .appearance-controls output, .feed-display output { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+@container settings-page (width < 42rem) {
+  .settings-page__tabs { padding: var(--space-4) var(--space-4) 0; }
+  .settings-page__tabs > .base-tabs__list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  }
+  .settings-page__tabs > .base-tabs__list > .base-tabs__tab {
+    min-width: 0;
+    padding-inline: var(--space-3);
+    justify-content: center;
+  }
+  .settings-page__content { gap: var(--space-5); padding-top: var(--space-5); }
+  .settings-page__content .rm-settings-section :is(.base-switch, .base-button, .base-combo-box__trigger, .base-search-select) {
+    min-height: var(--control-height-touch);
+  }
+}
+
+@container rm-settings (width < 32rem) {
+  .settings-page__content .rm-settings-section__footer > :is(.base-button, .appearance-actions) { width: 100%; }
+}
+
 @media (width < 480px) {
   .appearance-controls .settings-row { grid-template-columns: minmax(0, 1fr); }
-  .appearance-actions > * { flex: 1 1 auto; height: auto; white-space: normal; }
+}
+
+.appearance-actions > .base-button {
+  flex: 1 1 auto;
+  height: auto;
+  white-space: normal;
+  min-height: var(--control-height-lg);
 }

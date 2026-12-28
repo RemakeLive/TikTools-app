@@ -1,4 +1,10 @@
 export default {
+  scope: {
+    language: 'Applies immediately to menus, controls and messages.',
+    system: 'System follows your device’s light or dark mode.',
+    motion: 'Reduce animation in the workspace and Stage previews.',
+    cloud: 'Save the theme and motion settings to your account.',
+  },
   workspace: {
     audience: "Audience",
     selection: "Selection",

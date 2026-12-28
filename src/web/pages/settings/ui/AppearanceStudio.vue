@@ -3,15 +3,18 @@ import { computed, nextTick, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { defaultAppearance } from '@remakelive/ui/themes';
 import {
-  appThemePresets, appAppearanceTokens, themeAppearance, tuningChoices, tuningRanges, type AppearanceTuning,
+  appThemePresets, themeAppearance, tuningChoices, tuningRanges, type AppearanceTuning,
 } from '@/shared/lib/app-appearance.ts';
-import { parseThemeJson, systemTheme, type AppAppearancePreference } from '@/shared/lib/app-theme.ts';
+import { parseThemeJson, type AppAppearancePreference } from '@/shared/lib/app-theme.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
 import BaseSlider from '@/shared/ui/slider/BaseSlider.vue';
 import BaseTextArea from '@/shared/ui/text-area/BaseTextArea.vue';
 import SettingsRow from '@/shared/ui/settings-row/SettingsRow.vue';
+import IconImage from '@/shared/ui/icon/icons/IconImage.vue';
+import IconSliders from '@/shared/ui/icon/icons/IconSliders.vue';
+import AppearanceSample from './AppearanceSample.vue';
 
 const props = defineProps<{ appearance: AppAppearancePreference }>();
 const emit = defineEmits<{ apply: [value: AppAppearancePreference] }>();
@@ -26,20 +29,6 @@ const values = computed(() => ({
   ...(themeAppearance(props.appearance.preset) ?? { ...defaultAppearance(), radius: 3 }),
   ...props.appearance.tuning,
 }));
-const previews = computed(() => gallery.value ? appThemePresets.map(preset => {
-  const mode = themeAppearance(preset)?.mode ?? preset;
-  const light = mode === 'light' || (mode === 'system' && systemTheme() === 'light');
-  const tokens = appAppearanceTokens(preset, 'default', light ? 'light' : 'dark');
-  return {
-    preset,
-    style: {
-      '--preview-bg': tokens['--color-bg-app'] ?? (light ? '#f5f6f8' : '#1b1d23'),
-      '--preview-panel': tokens['--color-bg-panel'] ?? (light ? '#ffffff' : '#25272f'),
-      '--preview-ink': tokens['--color-text'] ?? (light ? '#1d2230' : '#f2f3f5'),
-      '--preview-accent': tokens['--color-accent'] ?? '#2a4ab4',
-    },
-  };
-}) : []);
 function tune(changes: AppearanceTuning) {
   emit('apply', { ...props.appearance, tuning: { ...props.appearance.tuning, ...changes } });
 }
@@ -61,17 +50,23 @@ function importJson() {
 
 <template>
   <div class="appearance-actions">
-    <BaseButton @click="gallery = true">{{ label('gallery') }}</BaseButton>
-    <BaseButton @click="customize = true">{{ label('customize') }}</BaseButton>
+    <BaseButton @click="gallery = true">
+      <template #icon><IconImage /></template>
+      {{ label('gallery') }}
+    </BaseButton>
+    <BaseButton @click="customize = true">
+      <template #icon><IconSliders /></template>
+      {{ label('customize') }}
+    </BaseButton>
   </div>
   <BaseDialog v-model:open="gallery" :title="label('gallery')" :width="760" mobile-fullscreen>
     <div class="appearance-gallery">
       <BaseButton
-        v-for="{ preset, style } in previews" :key="preset" class="appearance-tile"
+        v-for="preset in appThemePresets" :key="preset" class="appearance-tile"
         :pressed="appearance.preset === preset" :data-preset="preset"
         @click="emit('apply', { preset, accent: 'default' }); gallery = false"
       >
-        <span class="appearance-sample" :style="style" aria-hidden="true"><span /></span>
+        <AppearanceSample :preset="preset" />
         {{ t('settingsLayout.appearance.themes.' + preset) }}
       </BaseButton>
     </div>

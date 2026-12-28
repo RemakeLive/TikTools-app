@@ -68,10 +68,27 @@ describe('SettingsPage', () => {
   it('opens the general section with the language picker and app updates', async () => {
     const { wrapper } = shared;
     expect(selectedTab(wrapper)).toBe(t('settingsLayout.labels.general'));
-    expect(wrapper.get('legend').text()).toBe('Language');
+    expect(wrapper.get('[data-guide="settings-language"] h2').text()).toBe(t('settings.language.group'));
     expect(wrapper.get<HTMLInputElement>('#settings-language').element.value).toBe(t('menu.languages.en'));
     expect(wrapper.find('#app-update-automatic[role=switch]').exists()).toBe(true);
     expect(wrapper.get('#app-update-automatic').attributes('aria-label')).toBeTruthy();
+  });
+
+  it('keeps each guide on its named settings section and links descriptions to their controls', () => {
+    const { wrapper } = shared;
+    expect(wrapper.get('[role="tablist"]').attributes('aria-label')).toBe(t('settingsLayout.section'));
+    const sections = wrapper.findAll('.settings-page__content > section');
+    expect(sections.map(group => group.attributes('data-guide'))).toEqual([
+      'settings-language', 'settings-appearance', 'settings-review', 'settings-updater',
+    ]);
+    for (const group of sections) {
+      expect(group.get('h2').attributes('id')).toBeTruthy();
+      expect(group.attributes('aria-labelledby')).toBe(group.get('h2').attributes('id'));
+    }
+    const language = wrapper.get('[data-guide="settings-language"]');
+    const description = language.get('.settings-row__description');
+    expect(description.text()).toBe(t('settingsLayout.scope.language'));
+    expect(language.get('[role="group"]').attributes('aria-describedby')).toBe(description.attributes('id'));
   });
 
   it('lists only application-level sections as icon and label, without subtitles or a repeated heading', async () => {
@@ -85,7 +102,7 @@ describe('SettingsPage', () => {
     const { wrapper } = shared;
     await showSection('?section=account');
     expect(selectedTab(wrapper)).toBe(t('settingsLayout.labels.account'));
-    expect(wrapper.findAll('legend').length).toBeGreaterThanOrEqual(1);
+    expect(wrapper.get('.settings-page__content h2').text()).toBe(t('account.group'));
     expect(wrapper.text()).not.toContain(t('settingsLayout.diagnostics'));
     await showSection('');
   });

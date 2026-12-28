@@ -1,36 +1,32 @@
 /* src/web/pages/points/ui/PointsPage.vue. */
 .points-page {
+  container: points / inline-size;
   display: flex;
   flex: 1;
-  gap: var(--space-4);
   min-width: 0;
   min-height: 0;
   padding: var(--space-4);
 }
 
-.points-page__rules {
-  flex: none;
-  width: 440px;
-  overflow: hidden;
-}
-
-.points-page__leaderboard {
+.points-page__layout {
+  display: grid;
   flex: 1;
+  min-width: 0;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr) clamp(21rem, 34%, 27rem);
+  grid-template-rows: minmax(0, 1fr);
 }
 
-@media (width < 1100px) {
-  .points-page {
-    flex-direction: column;
+@container points (width < 52rem) {
+  .points-page__layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: clamp(21rem, 63dvh, 36rem) max-content;
+    align-content: start;
     overflow-y: auto;
   }
 
-  .points-page__rules {
-    width: auto;
-  }
-
-  .points-page__leaderboard {
+  .points-page__rules .base-panel__body {
     flex: none;
-    min-height: 420px;
+    overflow: visible;
   }
 }
-

@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { enableAutoUnmount } from '@vue/test-utils';
+import { nextTick } from 'vue';
 import type { AnalyticsTotals } from '@shared/messages.ts';
 import AnalyticsMetricStrip from '@/entities/analytics/ui/AnalyticsMetricStrip.vue';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
@@ -9,9 +10,6 @@ import { translator } from '@/shared/i18n/test-message.ts';
 const t = translator();
 
 enableAutoUnmount(afterEach);
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 const totals: AnalyticsTotals = {
   chats: 100,
@@ -40,31 +38,31 @@ function mountStrip() {
 }
 
 describe('AnalyticsMetricStrip preview', () => {
-  it('opens the preview after the hover delay and closes on leave', async () => {
-    vi.useFakeTimers();
+  it('replaces the visible sparkline with inline details on hover, then restores it', async () => {
     const card = mountStrip().get('button');
-    await card.trigger('pointerenter', { pointerType: 'mouse' });
     expect(card.attributes('aria-expanded')).toBe('false');
-    await vi.advanceTimersByTimeAsync(300);
+    const sparkline = card.get('.rm-metrics__preview svg');
+    expect(sparkline.isVisible()).toBe(true);
+    await card.trigger('pointerenter', { pointerType: 'mouse' });
     expect(card.attributes('aria-expanded')).toBe('true');
-    expect(card.get('.rm-metrics__preview').isVisible()).toBe(true);
-    expect(card.get('.rm-metrics__preview').text()).toContain('100');
+    expect(sparkline.isVisible()).toBe(false);
+    expect(card.get('.rm-metrics__stats').isVisible()).toBe(true);
+    expect(card.get('.rm-metrics__stats').text()).toContain('100');
     await card.trigger('pointerleave', { pointerType: 'mouse' });
     expect(card.attributes('aria-expanded')).toBe('false');
+    expect(sparkline.isVisible()).toBe(true);
   });
 
   it('closes a hover preview on Escape even when focus is elsewhere', async () => {
-    vi.useFakeTimers();
     const card = mountStrip().get('button');
     await card.trigger('pointerenter', { pointerType: 'mouse' });
-    await vi.advanceTimersByTimeAsync(300);
     expect(card.attributes('aria-expanded')).toBe('true');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    await vi.advanceTimersByTimeAsync(0);
+    await nextTick();
     expect(card.attributes('aria-expanded')).toBe('false');
   });
 
-  it('uses a localized peak date and the host total over the full span for the daily average', async () => {
+  it('retains the period peak but averages each daily peak across the full span', async () => {
     const wrapper = mountStrip();
     await wrapper.setProps({
       totals: { ...totals, peakViewers: 140 },
@@ -78,8 +76,22 @@ describe('AnalyticsMetricStrip preview', () => {
     expect(card.attributes('aria-expanded')).toBe('true');
     const stats = card.get('.rm-metrics__stats');
     expect(stats.text()).toContain(t('analytics.kpi.average'));
-    expect(stats.get('b').text()).toBe('20');
+    expect(card.get('.rm-metrics__value strong').text()).toBe('140');
+    expect(stats.get('b').text()).toBe('30');
     expect(stats.text()).toContain(formatDayLabel(20280, 'en') + ' · 140');
+  });
+
+  it('uses hourly samples for a single day while retaining its daily total', async () => {
+    const wrapper = mountStrip();
+    await wrapper.setProps({
+      startDay: 20281,
+      hours: [{ hour: 9, ...totals, chats: 35 }, { hour: 14, ...totals, chats: 65 }],
+    });
+    const card = wrapper.get('button');
+    await card.trigger('focus');
+    expect(card.get('.rm-metrics__value strong').text()).toBe('100');
+    expect(card.get('.rm-metrics__stats').text()).toContain(t('analytics.insights.peakHour'));
+    expect(card.get('.rm-metrics__stats').text()).toContain('14:00 · 65');
   });
 
   it('retains the half-percent threshold and marks growth from zero as new', async () => {

@@ -1,6 +1,6 @@
 import type { AnalyticsTopViewer } from '@shared/messages.ts';
 
-export type ContributorSortKey = 'rank' | 'uniqueId' | 'chats' | 'gifts' | 'diamonds' | 'interactions' | 'lastSeen';
+export type ContributorSortKey = 'rank' | 'uniqueId' | 'chats' | 'gifts' | 'likes' | 'shares' | 'diamonds' | 'interactions' | 'lastSeen';
 
 export interface RankedContributor extends AnalyticsTopViewer {
   rank: number;

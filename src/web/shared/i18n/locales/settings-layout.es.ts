@@ -1,4 +1,10 @@
 export default {
+  scope: {
+    language: 'Los menús, controles y mensajes cambian al instante.',
+    system: 'Sistema usa el modo claro u oscuro de tu dispositivo.',
+    motion: 'Reduce las animaciones de la app y las vistas previas de Stage.',
+    cloud: 'Guarda el tema y el movimiento en tu cuenta.',
+  },
   workspace: {
     audience: "Audiencia",
     selection: "Selección",

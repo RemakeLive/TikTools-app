@@ -1,4 +1,10 @@
 export default {
+  scope: {
+    language: 'メニュー、操作項目、メッセージにすぐに反映されます。',
+    system: '「システム」では端末のライトモードまたはダークモードに合わせます。',
+    motion: 'ワークスペースと Stage のプレビューでアニメーションを減らします。',
+    cloud: 'テーマと動きの設定をアカウントに保存します。',
+  },
   workspace: {
     audience: "視聴者",
     selection: "選択内容",

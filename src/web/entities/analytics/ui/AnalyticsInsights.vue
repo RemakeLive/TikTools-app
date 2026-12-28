@@ -2,134 +2,94 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { AnalyticsSummaryData } from '@shared/messages.ts';
-import { formatCount } from '@/shared/lib/intl.ts';
+import { cachedNumberFormat, formatCount } from '@/shared/lib/intl.ts';
 import BaseDateText from '@/shared/ui/date-text/BaseDateText.vue';
-import { formatHourLabel } from '../lib/analytics-metrics.ts';
+import { formatHourLabel, metricColor, type AnalyticsMetricSelection } from '../lib/analytics-metrics.ts';
 import { hourTotals, summarizeDaySeries, summarizeHourlySeries } from '../lib/analytics-insights.ts';
 
-/**
- * Derived answers instead of raw counters: best day, peak hour, per-session
- * averages and the engagement mix over event counts (comparable units — raw
- * like/gift quantities are not).
- */
 const props = defineProps<{
   summary: AnalyticsSummaryData;
+  metric: AnalyticsMetricSelection;
 }>();
 
 const { t, locale } = useI18n();
 
-const chats = computed(() => summarizeDaySeries(props.summary.days, props.summary.startDay, props.summary.endDay, 'chats'));
-const peakHour = computed(() => {
-  if (!props.summary.hours.length) return null;
-  const result = summarizeHourlySeries(hourTotals(props.summary.hours, 'chats'));
-  return result.peakValue > 0 && result.peakHour !== null ? result : null;
+// Keep the time highlights in the same unit as the chart. The all-metrics
+// overlay has no single peak because its series measure different quantities.
+const day = computed(() => {
+  const { metric, summary } = props;
+  if (metric === 'all' || summary.startDay === summary.endDay) return;
+  return summarizeDaySeries(summary.days, summary.startDay, summary.endDay, metric);
 });
-
+const hour = computed(() => {
+  if (props.metric === 'all') return;
+  return summarizeHourlySeries(hourTotals(props.summary.hours, props.metric));
+});
 const perSession = computed(() => {
-  const sessions = props.summary.sessions;
-  if (!sessions) return null;
-  return {
-    chats: Math.round((props.summary.totals.chats / sessions) * 10) / 10,
-    likes: Math.round((props.summary.totals.likes / sessions) * 10) / 10,
-  };
+  const { metric, summary } = props;
+  if (metric === 'all' || metric === 'peakViewers' || summary.sessions < 2) return;
+  return cachedNumberFormat(locale.value, { maximumFractionDigits: 1 }).format(summary.totals[metric] / summary.sessions);
 });
 
-/** Event-count mix: chats, gift events and like events are comparable units. */
+// Event counts share a denominator. Raw gift and like quantities do not.
 const mix = computed(() => {
+  const { chats, likeEvents, giftEvents } = props.summary.totals;
+  const total = chats + giftEvents + likeEvents;
+  const percent = cachedNumberFormat(locale.value, { style: 'percent', maximumFractionDigits: 1 });
   const entries = [
-    { key: 'chats' as const, labelKey: 'analytics.metrics.chats', value: Math.max(0, props.summary.totals.chats), color: 'var(--color-chart-1)' },
-    { key: 'likeEvents' as const, labelKey: 'analytics.facts.likeEvents', value: Math.max(0, props.summary.totals.likeEvents), color: 'var(--color-chart-3)' },
-    { key: 'giftEvents' as const, labelKey: 'analytics.facts.giftEvents', value: Math.max(0, props.summary.totals.giftEvents), color: 'var(--color-chart-2)' },
+    { key: 'chats', label: t('analytics.metrics.chats'), value: chats, color: metricColor.chats },
+    { key: 'giftEvents', label: t('analytics.facts.giftEvents'), value: giftEvents, color: metricColor.gifts },
+    { key: 'likeEvents', label: t('analytics.facts.likeEvents'), value: likeEvents, color: metricColor.likes },
   ];
-  const total = entries.reduce((sum, entry) => sum + entry.value, 0);
-  return {
-    total,
-    entries: entries.map((entry) => ({ ...entry, share: total > 0 ? entry.value / total : 0 })),
-  };
+  return entries.filter(entry => entry.value > 0).map(entry => ({
+    ...entry, width: `${entry.value / total * 100}%`, percentage: percent.format(entry.value / total),
+  }));
 });
-
 const social = computed(() =>
-  (['follows', 'shares', 'joins'] as const).map((key) => ({ key, label: t(`analytics.facts.${key}`), value: props.summary.totals[key] ?? 0 })),
+  (['follows', 'shares', 'joins'] as const).map((key) => ({ key, label: t(`analytics.facts.${key}`), value: props.summary.totals[key] })),
 );
 </script>
 
 <template>
   <div class="insights">
     <dl class="insights__rows">
-      <div class="insights__row">
+      <div v-if="day && day.peakDay !== null && day.peakValue > 0" class="insights__row">
         <dt>{{ t('analytics.insights.bestDay') }}</dt>
         <dd>
-          <template v-if="chats.peakDay !== null && chats.peakValue > 0">
-            <BaseDateText
-              :value="chats.peakDay * 86400"
-              utc
-            />
-            · {{ formatCount(chats.peakValue, locale) }}
-          </template>
-          <template v-else>
-            —
-          </template>
+          <BaseDateText :value="day.peakDay * 86400" utc />
+          · {{ formatCount(day.peakValue, locale) }}
         </dd>
       </div>
-      <div class="insights__row">
+      <div v-if="hour && hour.peakHour !== null" class="insights__row">
         <dt>{{ t('analytics.insights.peakHour') }}</dt>
-        <dd>{{ peakHour ? `${formatHourLabel(peakHour.peakHour ?? 0)} · ${formatCount(peakHour.peakValue, locale)}` : '—' }}</dd>
+        <dd>{{ formatHourLabel(hour.peakHour) }} · {{ formatCount(hour.peakValue, locale) }}</dd>
       </div>
-      <div class="insights__row">
+      <div v-if="perSession" class="insights__row">
         <dt>{{ t('analytics.insights.perSession') }}</dt>
-        <dd>
-          <template v-if="perSession">
-            {{ formatCount(perSession.chats, locale) }} {{ t('analytics.metrics.chats').toLowerCase() }} · {{ formatCount(perSession.likes, locale) }} {{ t('analytics.metrics.likes').toLowerCase() }}
-          </template>
-          <template v-else>
-            —
-          </template>
-        </dd>
+        <dd>{{ perSession }}</dd>
       </div>
       <div class="insights__row">
         <dt>{{ t('analytics.insights.sessions') }}</dt>
         <dd>{{ formatCount(summary.sessions, locale) }}</dd>
       </div>
     </dl>
-
-    <div
-      v-if="mix.total > 0"
-      class="insights__mix"
-    >
-      <span class="insights__mix-label">{{ t('analytics.insights.mix') }}</span>
-      <div
-        class="insights__mix-bar"
-        role="img"
-        :aria-label="mix.entries.map((entry) => `${t(entry.labelKey)} ${Math.round(entry.share * 100)}%`).join(', ')"
-      >
-        <span
-          v-for="entry in mix.entries"
-          :key="entry.key"
-          class="insights__mix-slice"
-          :style="{ width: `${entry.share * 100}%`, background: entry.color }"
-        />
+    <section v-if="mix.length" class="insights__mix">
+      <h3>{{ t('analytics.insights.mix') }}</h3>
+      <div class="insights__mix-bar" aria-hidden="true">
+        <span v-for="entry in mix" :key="entry.key" :style="{ width: entry.width, background: entry.color }" />
       </div>
-      <div class="insights__mix-legend">
-        <span
-          v-for="entry in mix.entries"
-          :key="entry.key"
-          class="insights__mix-entry"
-        >
-          <span
-            class="insights__mix-dot"
-            :style="{ background: entry.color }"
-          />
-          {{ t(entry.labelKey) }} {{ Math.round(entry.share * 100) }}%
-        </span>
-      </div>
-    </div>
-
-    <dl class="insights__rows insights__rows--social">
-      <div
-        v-for="row in social"
-        :key="row.key"
-        class="insights__row"
-      >
+      <dl class="insights__rows">
+        <div v-for="entry in mix" :key="entry.key" class="insights__mix-entry">
+          <dt>
+            <span class="insights__mix-dot" :style="{ background: entry.color }" aria-hidden="true" />
+            {{ entry.label }}
+          </dt>
+          <dd>{{ formatCount(entry.value, locale) }} <span>{{ entry.percentage }}</span></dd>
+        </div>
+      </dl>
+    </section>
+    <dl class="insights__social">
+      <div v-for="row in social" :key="row.key">
         <dt>{{ row.label }}</dt>
         <dd>{{ formatCount(row.value, locale) }}</dd>
       </div>

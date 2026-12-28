@@ -434,6 +434,10 @@ export default {
       },
     },
     leaderboard: {
+      total: 'Visible total',
+      average: 'Per viewer',
+      best: 'Top score',
+      clearSearch: 'Clear search',
       title: 'Leaderboard',
       count: '{count} viewers',
       search: "Search by {'@'}handle or nickname…",

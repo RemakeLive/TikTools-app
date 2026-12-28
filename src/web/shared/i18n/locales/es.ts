@@ -436,6 +436,10 @@ export default {
       },
     },
     leaderboard: {
+      total: 'Total visible',
+      average: 'Por espectador',
+      best: 'Máximo',
+      clearSearch: 'Borrar búsqueda',
       title: 'Clasificación',
       count: '{count} espectadores',
       search: "Buscar por {'@'}usuario o apodo…",

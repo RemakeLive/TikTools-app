@@ -16,3 +16,16 @@
   letter-spacing: 0.04em;
 }
 
+.sessions-table .base-table__sort {
+  white-space: normal;
+}
+
+.sessions-table .base-table__header,
+.sessions-table .base-table__cell {
+  height: var(--control-height-lg);
+}
+
+.sessions-table[data-density='compact'] .sessions-table__start {
+  flex-direction: column;
+  align-items: start;
+}
