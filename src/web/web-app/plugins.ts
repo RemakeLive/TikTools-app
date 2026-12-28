@@ -108,7 +108,6 @@ export function createHostedPlugins(host: HostedPluginOptions) {
         title: entry.title,
         summary: unsupported ? copy.declarativeUnavailable : entry.summary,
         installed: installed(entry.id),
-        installLabel: copy.install,
         unavailable: desktopOnly ? copy.desktopOnly : unsupported ? copy.declarativeUnavailable : undefined,
       };
     });

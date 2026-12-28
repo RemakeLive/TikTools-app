@@ -8,7 +8,6 @@ export interface ManagedPlugin {
   title: string;
   summary: string;
   installed: boolean;
-  installLabel: string;
   unavailable?: string;
 }
 

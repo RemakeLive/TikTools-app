@@ -102,10 +102,10 @@ test('a configured follow template reaches the preview and an isolated player on
 
 async function connectLocalLive(page: Page) {
   await openTab(page, 'Connections');
-  await page.getByLabel('Creator handle').fill('local-test');
+  await page.getByRole('textbox', { name: 'Creator', exact: true }).fill('local-test');
   const response = page.waitForResponse(res =>
     res.url() === 'http://127.0.0.1:4180/v1/live/tiktok' && res.request().method() === 'POST');
-  await page.getByRole('button', { name: 'Connect LIVE' }).click();
+  await page.getByRole('button', { name: 'Connect', exact: true }).click();
   const stream = await response;
   expect(stream.status()).toBe(200);
   expect(await stream.headerValue('content-type')).toContain('application/x-ndjson');

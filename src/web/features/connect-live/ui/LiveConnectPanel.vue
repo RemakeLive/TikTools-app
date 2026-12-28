@@ -25,9 +25,7 @@ const props = defineProps<{
   platform?: { name: string; manage?: () => void };
   status: ConnectionStatus;
   recents?: readonly string[];
-  handleLabel?: string;
   handleMaxLength?: number;
-  connectLabel?: string;
   error: string;
   reconnectAttempt?: number | null;
   reconnectDelayMs?: number | null;
@@ -115,7 +113,7 @@ useGuideTaskState(() => ({ 'connection.connected': props.status === 'connected' 
           v-model="handle"
           class="live-connect__field"
           :placeholder="t('connections.live.handlePlaceholder')"
-          :aria-label="handleLabel ?? t('connections.live.creator')"
+          :aria-label="t('connections.live.creator')"
           :maxlength="handleMaxLength"
           :title="live ? t('connections.live.lockedHint') : t('connections.live.handleHint')"
           :disabled="locked"
@@ -238,7 +236,7 @@ useGuideTaskState(() => ({ 'connection.connected': props.status === 'connected' 
           :disabled="!handle.trim()"
           @click.prevent="submit"
         >
-          {{ connectLabel ?? t('connection.connect') }}
+          {{ t('connection.connect') }}
         </BaseButton>
       </template>
     </template>

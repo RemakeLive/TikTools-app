@@ -179,7 +179,7 @@ function rowSub(row: Row): string {
         :title="row.entry.unavailable"
         :disabled="installDisabled || Boolean(row.entry.unavailable)"
         @click="emit('open', row.key)"
-      >{{ row.entry.installed ? t('plugins.menu.open') : row.entry.installLabel }}</BaseButton>
+      >{{ row.entry.installed ? t('plugins.menu.open') : t('plugins.details.install') }}</BaseButton>
       <BaseIconButton
         v-if="row.kind === 'local' && actionableUpdate"
         class="plugin-catalog__control"

@@ -16,7 +16,7 @@ test('a new web account can sign out locally even when revocation is offline', a
   await page.getByLabel('Email').fill('standalone@example.test');
   await page.locator('#login-password').fill('demo-8!🌹');
   await page.locator('button[type=submit]').click();
-  await expect(page.getByLabel('Creator handle')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Creator', exact: true })).toBeVisible();
   await page.route('**/v1/session', route => route.fulfill({ status: 503 }));
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeEnabled();
@@ -87,11 +87,11 @@ test('a delayed document list stays hidden until the current session finishes lo
   });
   await page.reload();
   await pending.promise;
-  await expect(page.getByLabel('Creator handle')).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Creator', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Save preferences' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
   release.resolve();
-  await expect(page.getByLabel('Creator handle')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Creator', exact: true })).toBeVisible();
 });
 
 test('sign-out clears preferences and ignores a delayed save response', async ({ page }) => {

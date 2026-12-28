@@ -21,7 +21,7 @@ test('signed-in preferences persist and LIVE shows an honest empty state', async
   await page.getByRole('button', { name: 'Save preferences' }).click();
   await expect(page.getByRole('status', { name: 'TikTools web' })).toHaveText('Preferences saved to RemakeBackend.');
   await page.reload();
-  await expect(page.getByLabel('Creator handle')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Creator', exact: true })).toBeVisible();
   await openTab(page, 'Settings');
   await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked();
   await page.getByRole('tab', { name: 'Account & Cloud' }).click();
@@ -37,7 +37,7 @@ test('a failed login keeps the desktop download accessible without exposing the 
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('status', { name: 'TikTools web' })).toContainText('Sign-in failed');
   await expect(page.getByLabel('Email')).toHaveValue('visitor@example.test');
-  await expect(page.getByLabel('Creator handle')).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Creator', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Save preferences' })).toHaveCount(0);
   const download = page.getByRole('link', { name: 'Download the desktop app' });
   await expect(download).toHaveAttribute('href', 'https://github.com/RemakeLive/TikTools-app/releases');
@@ -64,7 +64,7 @@ for (const { failure, message } of [
     await expect(page.getByText('Use TikTools on desktop without signing in.')).toBeVisible();
     const download = page.getByRole('link', { name: 'Download the desktop app' });
     await expect(download).toBeInViewport({ ratio: 1 });
-    await expect(page.getByLabel('Creator handle')).toHaveCount(0);
+    await expect(page.getByRole('textbox', { name: 'Creator', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Save preferences' })).toHaveCount(0);
     expect(await page.locator('#app').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   });
