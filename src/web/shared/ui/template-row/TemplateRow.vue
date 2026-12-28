@@ -6,14 +6,14 @@ import IconChevronDown from '../icon/icons/IconChevronDown.vue';
 import IconChevronRight from '../icon/icons/IconChevronRight.vue';
 import IconLock from '../icon/icons/IconLock.vue';
 
-defineProps<{
+withDefaults(defineProps<{
   label: string;
   buttonClass?: string;
   icon: Component;
   description: string;
   disabled?: boolean;
   expanded?: boolean;
-}>();
+}>(), { expanded: undefined });
 defineEmits<{ open: [] }>();
 const descriptionId = useId();
 </script>
@@ -43,7 +43,7 @@ const descriptionId = useId();
           </span>
         </span>
         <component
-          :is="disabled ? IconLock : expanded ? IconChevronDown : IconChevronRight"
+          :is="disabled && expanded === undefined ? IconLock : expanded ? IconChevronDown : IconChevronRight"
           class="template-row__indicator"
           :size="16"
           aria-hidden="true"

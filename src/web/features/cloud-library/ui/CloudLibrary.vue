@@ -145,6 +145,7 @@ onUnmounted(clear);
   >
     <form
       class="cloud-library__filters"
+      :aria-label="t('cloudLibrary.title')"
       @submit.prevent="search"
     >
       <BaseFormRow
