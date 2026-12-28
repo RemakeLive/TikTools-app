@@ -35,10 +35,10 @@ allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 allow-git = [
     "https://github.com/RemakeLive/RemakeBackend.git",
     "https://github.com/RemakeLive/host-runtime",
-    "https://github.com/RemakeLive/remakelive-studio-js-runtime",
-    "https://github.com/RemakeLive/remakelive-studio-plugin-runtime",
-    "https://github.com/RemakeLive/remakelive-studio-plugin-sdk.git",
-    "https://github.com/RemakeLive/remakelive-studio-provider-sdk",
-    "https://github.com/RemakeLive/remakelive-studio-toolchain",
+    "https://github.com/RemakeLive/tiktools-js-runtime",
+    "https://github.com/RemakeLive/tiktools-plugin-runtime",
+    "https://github.com/RemakeLive/tiktools-plugin-sdk.git",
+    "https://github.com/RemakeLive/tiktools-provider-sdk",
+    "https://github.com/RemakeLive/tiktools-toolchain",
     "https://github.com/RemakeLive/better-auth-rs.git",
 ]

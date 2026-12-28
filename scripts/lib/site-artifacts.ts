@@ -153,7 +153,7 @@ export async function buildSiteApi(root: string) {
   }
   return {
     version: 1,
-    generatedFrom: 'tiktools-app',
+    generatedFrom: 'remakelive-studio',
     demo: {
       routes: [...demoRoutes],
       scenarios: Object.fromEntries(Object.entries(scenarios).map(([id, scenario]) => [id, { route: scenario.route }])),

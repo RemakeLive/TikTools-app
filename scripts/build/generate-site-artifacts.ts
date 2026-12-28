@@ -44,7 +44,7 @@ export async function generateSiteArtifacts(outputDirectory = resolve(root, 'dis
   } catch { /* generated outside a checkout (tests) — provenance records it as unknown */ }
   await write(
     join(apiDirectory, 'provenance.json'),
-    `${JSON.stringify({ version: 1, generatedFrom: 'tiktools-app', sourceCommit: commit, files: hashes }, null, 2)}\n`,
+    `${JSON.stringify({ version: 1, generatedFrom: 'remakelive-studio', sourceCommit: commit, files: hashes }, null, 2)}\n`,
   );
   return written;
 }

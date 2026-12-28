@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { buildProviderPackages, providerArtifactRoot, stageProviderPackages } from '@repo/scripts/lib/provider-packaging.ts';
 
 const fixtureEnv: NodeJS.ProcessEnv = { ...process.env, TIKTOOLS_BUILD_PROVIDERS_FROM_SOURCE: '1' };
-const metadata = { name: 'TikTok LIVE', repository: 'tiktools-provider-tiktok', publicKey: 'a'.repeat(64), artifacts: {} };
+const metadata = { name: 'TikTok LIVE', repository: 'remakelive-studio-provider-tiktok', publicKey: 'a'.repeat(64), artifacts: {} };
 delete fixtureEnv.TIKTOOLS_NO_BUNDLED_PROVIDERS;
 delete fixtureEnv.TIKTOOLS_BUNDLED_PROVIDERS;
 delete fixtureEnv.TIKTOOLS_TIKTOK_PROVIDER_SOURCE;

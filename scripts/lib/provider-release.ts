@@ -35,7 +35,7 @@ async function download(url: string, limit: number): Promise<Buffer> {
 }
 
 export async function fetchRelease(pin: ReleasePin, target: string, cache?: string) {
-  if (!/^tiktools-provider-[a-z0-9-]+$/.test(pin.repository) || !/^\d+\.\d+\.\d+$/.test(pin.version)
+  if (!/^remakelive-studio-provider-[a-z0-9-]+$/.test(pin.repository) || !/^\d+\.\d+\.\d+$/.test(pin.version)
       || !/^[a-f0-9]{64}$/.test(pin.publicKey) || !/^[a-z0-9_-]+$/.test(target)) {
     throw new Error(`invalid release metadata for ${pin.id}`);
   }
