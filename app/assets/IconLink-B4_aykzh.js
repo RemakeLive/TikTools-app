@@ -1,0 +1,1 @@
+import{i as e,t}from"./icons-4r0_Ooi_.js";var n=e,r=t;export{n,r as t};

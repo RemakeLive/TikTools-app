@@ -1,0 +1,1 @@
+import{$ as e,I as t}from"./runtime-dom.esm-bundler-BvYQdX7K.js";import{a as n,n as r}from"./view-state-DJp-at5x.js";function i(i,a,o){let s=()=>n(i,a()),c=r(s);e(o,c),t(()=>{c.cancel(),s()})}export{i as t};

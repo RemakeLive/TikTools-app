@@ -1,0 +1,1 @@
+import{A as e,H as t,lt as n,pt as r}from"./runtime-dom.esm-bundler-BvYQdX7K.js";var i=Symbol(`guide-task-state`);function a(){let e=r(new Set);return t(i,e),()=>{let t={};for(let n of e)for(let[e,r]of Object.entries(n()))t[e]=t[e]===!0||r===!0;return t}}function o(t){let r=e(i,null);r&&(r.add(t),n(()=>{r.delete(t)}))}export{o as n,a as t};
