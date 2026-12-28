@@ -1,3 +1,4 @@
+import type { Extensions } from './inference-plugins.ts';
 import { localSpeech } from '@/shared/lib/local-speech.ts';
 import { actionMessages } from './browser-actions.ts';
 
@@ -25,7 +26,7 @@ async function findVoice(synth: SpeechSynthesis, locale: string, signal: AbortSi
 
 /** Keep a single utterance in the browser. Never let it choose a network
  * fallback voice or queue an unbounded backlog of old chat messages. */
-export function speechQueue() {
+export function speechQueue(extensions?: Extensions) {
   let tail = Promise.resolve();
   let pending = 0;
   return async (text: string, signal: AbortSignal, locale: string): Promise<string | undefined> => {
@@ -35,6 +36,8 @@ export function speechQueue() {
     pending++;
     const play = tail.then(async () => {
       if (signal.aborted) return;
+      const neural = extensions?.play?.(text, locale, signal);
+      if (neural) { await neural; return; }
       const voice = window.speechSynthesis && await findVoice(window.speechSynthesis, locale, signal);
       if (!voice) return copy.noVoice;
       const timeout = AbortSignal.timeout(playbackLimitMs);

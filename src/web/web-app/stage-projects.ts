@@ -10,6 +10,12 @@ import { firstProject, webProject } from './stage-target.ts';
 export { firstProject } from './stage-target.ts';
 type Draft = { settings: AlertSettings; trigger: Trigger };
 
+export function nextStageId(records: readonly CloudRecord[]): string {
+  let name = firstProject;
+  for (let suffix = 2; records.some(record => record.id === name); suffix++) name = firstProject + '-' + suffix;
+  return name;
+}
+
 // Before portable settings, the web relay created this empty placeholder.
 // Never adopt a different document just because its cloud key happens to match.
 function placeholder({ id, document }: CloudRecord): boolean {
@@ -77,8 +83,7 @@ export function useStageProjects(
   }
 
   async function create(retry = true): Promise<CloudRecord> {
-    let name = firstProject;
-    for (let suffix = 2; records.value.some(record => record.id === name); suffix++) name = firstProject + '-' + suffix;
+    const name = nextStageId(records.value);
     const document = stageDocument({ ...defaultAlerts(locale.value), document: name });
     try {
       const record = await client.putDocument(name, 0, document);

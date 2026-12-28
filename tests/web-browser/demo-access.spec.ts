@@ -170,3 +170,17 @@ test('registration from the welcome starts a real session without copying demo s
   await expect(page.getByRole('button', { name: 'Ir a la app' })).toBeVisible();
   await expect(page.locator('#live-handle')).toBeVisible();
 });
+
+test('the permanent login link and the workspace share one authenticated session', async ({ page }) => {
+  await page.goto('/TikTools-app/app/login.html?locale=es');
+  await page.locator('input[type=email]').fill('creator@example.test');
+  await page.locator('input[type=password]').fill('web-test-password');
+  await page.locator('button[type=submit]').click();
+  const home = page.getByRole('link', { name: 'Inicio de TikTools' });
+  await expect(home).toHaveAttribute('href', /\/TikTools-app\/landing\/es\/$/);
+  await expect(page).toHaveURL(/\/app\/\?locale=es/);
+  await page.goto(demo);
+  await expect(page.getByRole('button', { name: 'Ir a la app' })).toBeVisible();
+  await page.goto('/TikTools-app/app/login.html?locale=es');
+  await expect(home).toBeVisible();
+});

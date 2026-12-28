@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { entry, installStage, openTab, signIn } from './workspace.ts';
+import { entry, installEngine, installStage, openTab, signIn } from './workspace.ts';
 
 const actionName = 'Welcome viewers';
 const alertName = 'Welcome alert';
@@ -80,7 +80,9 @@ test('hosted rules use the shared editors and persist to the account across brow
     await page.getByRole('tab', { name: /^Actions/ }).click();
     await page.locator('[data-guide="automation-new-record"]').click();
     const choices = page.locator('.type-picker__card');
-    await expect(choices).toHaveCount(4);
+    await expect(choices).toHaveCount(2);
+    await expect(choices.filter({ hasText: speak })).toHaveCount(0);
+    await expect(choices.filter({ hasText: moderate })).toHaveCount(0);
     await choices.filter({ hasText: 'Write to the log' }).click();
     const editor = page.locator('.action-editor');
     await editor.getByRole('textbox', { name: 'Name', exact: true }).fill(actionName);
@@ -89,11 +91,17 @@ test('hosted rules use the shared editors and persist to the account across brow
     await expect(page.locator('.automation-library tbody')).toContainText(actionName);
   });
 
-  await test.step('save browser actions before installing any plugin', async () => {
+  await test.step('install the providers and save their actions alongside bonus points', async () => {
+    await installEngine(page, 'tts');
+    await installEngine(page, 'moderation');
+    await openTab(page, 'Automations');
+    await page.getByRole('tab', { name: /^Actions/ }).click();
     const editor = page.locator('.action-editor');
     for (const title of [speak, moderate, bonus]) {
       await page.locator('[data-guide="automation-new-record"]').click();
-      await page.locator('.type-picker__card').filter({ hasText: title }).click();
+      const group = title === speak ? 'Local TTS' : title === moderate ? 'Neural Moderation' : 'Built-in';
+      const provider = page.locator('.type-picker__group').filter({ hasText: group });
+      await provider.locator('.type-picker__card').filter({ hasText: title }).click();
       if (title === speak) {
         const field = editor.locator('[data-guide="action-editor-settings"]').getByRole('textbox');
         await field.fill(' ');

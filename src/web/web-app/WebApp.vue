@@ -16,13 +16,20 @@ import { validLiveHandle, webLiveDiscovery } from './api/discovery.ts';
 import { hostedControl } from './workspace.ts';
 import { createHostedAutomation } from './hosted-automation.ts';
 import { rulesId } from './hosted-rules.ts';
+import InferenceDialog from './InferenceDialog.vue';
+import { engineFor, providers } from './inference-plugins.ts';
+import { useInferencePlugins } from './useInferencePlugins.ts';
 import { useHostedProfiles } from './profile-controls.ts';
 import { useWebActivity } from './activity.ts';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
-import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
-import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
+import IconLayers from '@/shared/ui/icon/icons/IconLayers.vue';
+import IconPlus from '@/shared/ui/icon/icons/IconPlus.vue';
+import StageComposer from './StageComposer.vue';
+import StageMonitors from './StageMonitors.vue';
+import StageSource from './StageSource.vue';
+import { stageCopy } from './stage-copy.ts';
 import { useI18n } from 'vue-i18n';
 import { isLocale } from '@/shared/i18n/supported-locales.ts';
 import { webAppCopy } from './copy.ts';
@@ -32,10 +39,11 @@ import WebResourceLink from './WebResourceLink.vue';
 import { overlayRelayOrigin } from './origins.ts';
 import { overlayPlayerUrl, WebBackendClient, WebBackendError, type CloudRecord, type OverlayToken } from './api/backend-client.ts';
 import { connectWebLive } from './api/live-client.ts';
-import { messageLimit, stageManifest } from '@tiktools/stage-alerts';
+import { stageManifest } from '@tiktools/stage-alerts';
 import { stageSources } from './stage-sources.ts';
 import { accountStorage } from './session-storage.ts';
 import { useStageProjects } from './stage-projects.ts';
+import { createDocumentFiles } from './document-files.ts';
 import { useStageAlerts } from './useStageAlerts.ts';
 import { copyText } from './clipboard.ts';
 import { createLiveSessionController } from './live-session.ts';
@@ -82,13 +90,17 @@ watch(page, () => { if (!liveBusy.value) status.value = ''; });
 const liveBusy = ref(false);
 const catalog = ref<WebPluginListing[]>([...WEB_PLUGIN_CATALOG]);
 const installed = reactive(new Set<string>());
+const inference = useInferencePlugins({
+  client, owner: () => control.current, installed, records: documents, refresh: automation.refresh, copy: t,
+});
+const activePlugin = inference.active;
 const overlayToken = ref<OverlayToken>();
 const overlayBusy = ref(false);
 const overlayUrl = ref('');
 const copied = ref(false);
 const pluginReady = ref(false);
 const live = createLiveSessionController();
-const overlayUrlField = ref<{ focus(): void; select(): void }>();
+const sourcePanel = ref<InstanceType<typeof StageSource>>();
 const storage = accountStorage();
 const sources = stageSources(client, storage);
 const sessionKey = 'tiktools-web-session';
@@ -105,6 +117,9 @@ function scheduleExpiry() {
 }
 const pluginSrc = computed(() => new URL('plugin.html#locale=' + locale.value, document.baseURI).href);
 const outputReady = ref(false);
+const outputPlaying = ref(false);
+const stageText = computed(() => ({ ...t.value, ...stageCopy[locale.value] }));
+watch(outputReady, ready => { if (!ready) outputPlaying.value = false; }, { flush: 'sync' });
 const { settings, trigger, choices, message, variables, listening, preview, show, observe, reset } = useStageAlerts(
   locale, liveConnected,
   (value, abort): Promise<void> => client.publishOverlaySignal(projectId.value, value, abort),
@@ -130,7 +145,11 @@ const openStage = () => {
 provide(guideCatalogContextKey, {
   signedIn: true,
   get tours() {
-    return stageInstalled.value && stageMounted.value ? hostedTutorialIds : hostedTutorialIds.filter(id => id !== 'webStageAlerts');
+    return hostedTutorialIds.filter(id => {
+      if (id === 'webStageAlerts') return stageInstalled.value && stageMounted.value;
+      const provider = providers.find(item => item.tutorial === id);
+      return !provider || installed.has(provider.id);
+    });
   },
 });
 const removeGuard = router.beforeEach(to => {
@@ -140,18 +159,36 @@ const removeGuard = router.beforeEach(to => {
   return builtinPages.some(item => item.tab === to.meta.tab) || '/connections';
 });
 
+const home = computed(() => new URL(locale.value === 'en' ? '../' : '../landing/' + locale.value + '/', document.baseURI).href);
+
 provide(hostedWorkspaceKey, {
+  home,
   email: accountEmail, profiles: profiles.controls,
   handle: liveHandle, busy: liveBusy, connected: liveConnected, connect: connectLive,
   disconnect: () => disconnectLive(), status, copy: t, rates: activity.rates,
-  plugins: createHostedPlugins({ catalog, busy: overlayBusy, install: installPlugin, installed: stageInstalled, open: openStage, copy: t }),
+  neuralSpeech: inference.neuralSpeech,
+  plugins: createHostedPlugins({
+    catalog, busy: computed(() => overlayBusy.value || inference.busy.value), install: installPlugin,
+    installed: id => installed.has(id), copy: t, error: inference.error,
+    open: id => id === STAGE_ALERTS_PLUGIN_ID ? openStage() : inference.open(id),
+  }),
   discover: webLiveDiscovery(client),
   pluginPages: computed(() => stageInstalled.value ? [{
     pluginId: STAGE_ALERTS_PLUGIN_ID, id: stagePage.id, title: { default: t.value.stageAlerts, i18key: '' },
     icon: stagePage.icon, connectionOnly: false,
   }] : []),
   theme, reducedMotion, saving, savePreferences, signOut,
-  documents: computed(() => documents.value.map(({ id, revision }) => ({ id, revision }))),
+  documents: createDocumentFiles({
+    records: () => documents.value,
+    owner: () => signedIn.value ? control.current : undefined,
+    locale: () => locale.value,
+    write: savePortableDocument,
+    rulesChanged() {
+      restoringRates = true;
+      try { Object.assign(activity.rates, control.current?.rules.rates); } finally { restoringRates = false; }
+      void automation.refresh();
+    },
+  }),
 });
 
 function demoHref(): string {
@@ -162,7 +199,10 @@ async function refreshDocuments(owner: number): Promise<void> {
   const records = await client.listDocuments();
   if (owner !== account) return;
   documents.value = records;
-  const preferences = documents.value.find((record) => record.id === 'preferences');
+  applyPreferences(records.find(record => record.id === 'preferences'));
+}
+
+function applyPreferences(preferences?: CloudRecord) {
   if (preferences?.document.schema === 'preferences/v1') {
     preferenceRevision.value = preferences.revision;
     if (isWebThemePreference(preferences.document.theme)) {
@@ -184,6 +224,7 @@ async function loadWorkspace(owner: number): Promise<void> {
   appStorage().removeItem(VIEW_STATE_STORAGE_KEY);
   activity.connection.setOpenFeedAfterConnect(true);
   const rules = createHostedAutomation({
+    extensions: inference.extensions,
     backend: client, record: toRaw(documents.value.find(row => row.id === rulesId)),
     message: issue => t.value.cloud[issue],
     notify: control.notify,
@@ -199,6 +240,7 @@ async function loadWorkspace(owner: number): Promise<void> {
     },
   });
   control.current = rules;
+  inference.restore();
   profiles.sync();
   Object.assign(activity.rates, rules.rules.rates);
   if (rules.rules.stage && catalog.value.some(row => row.id === STAGE_ALERTS_PLUGIN_ID && pluginInstallable(row))) {
@@ -208,6 +250,11 @@ async function loadWorkspace(owner: number): Promise<void> {
   void automation.refresh();
   if (owner !== account) return;
   signedIn.value = true;
+  if (!loginOnly && location.pathname.endsWith('/login.html')) {
+    const app = new URL('./', location.href);
+    app.searchParams.set('locale', locale.value);
+    history.replaceState(history.state, '', app);
+  }
   scheduleExpiry();
   if (!signedIn.value) return;
   if (loginOnly) {
@@ -266,6 +313,7 @@ watch(activity.rates, rates => {
 
 function closeRules() {
   control.current?.close();
+  inference.reset();
   control.current = undefined;
   profiles.clear();
   accountEmail.value = '';
@@ -326,24 +374,33 @@ async function signOut(): Promise<void> {
   }
 }
 
-async function savePreferences(): Promise<void> {
-  if (saving.value || !signedIn.value) return;
+async function savePortableDocument({ id, revision, document }: CloudRecord): Promise<void> {
+  if (saving.value || !signedIn.value) throw Error('Workspace unavailable');
   const owner = account;
   saving.value = true;
   try {
-    const record = await client.putDocument('preferences', preferenceRevision.value, {
+    const record = await client.putDocument(id, revision, document);
+    if (owner !== account) throw Error('Session changed');
+    if (revision && record.revision !== revision + 1) throw new WebBackendError(409, 'Revision changed');
+    documents.value = [...documents.value.filter(item => item.id !== record.id), record];
+    if (id === 'preferences') applyPreferences(record);
+  } finally {
+    if (owner === account) saving.value = false;
+  }
+}
+
+async function savePreferences(): Promise<void> {
+  if (saving.value || !signedIn.value) return;
+  const owner = account;
+  try {
+    await savePortableDocument({ id: 'preferences', revision: preferenceRevision.value, document: {
       schema: 'preferences/v1',
       theme: theme.value,
       reduced_motion: reducedMotion.value,
-    });
-    if (owner !== account) return;
-    preferenceRevision.value = record.revision;
-    documents.value = [...documents.value.filter(item => item.id !== record.id), record];
-    status.value = t.value.preferencesSaved;
+    } });
+    if (owner === account) status.value = t.value.preferencesSaved;
   } catch {
     if (owner === account) status.value = t.value.preferencesFailed;
-  } finally {
-    if (owner === account) saving.value = false;
   }
 }
 
@@ -375,7 +432,11 @@ async function connectLive(): Promise<void> {
           return;
         }
         const routed = control.current?.observe(room, handle, event, bonus => activity.push(room, event, bonus));
-        if (routed && !routed.has(projectId.value)) observe(room, event);
+        const forward = (targets?: Set<string>) => {
+          if (isCurrent() && targets && !targets.has(projectId.value)) observe(room, event);
+        };
+        if (routed instanceof Promise) void routed.then(forward);
+        else forward(routed);
       }),
       reason => {
         if (reason === 'session-ended') return resetWorkspace();
@@ -477,6 +538,7 @@ async function saveProject() {
 
 async function installPlugin(listing: WebPluginListing): Promise<void> {
   if (!pluginInstallable(listing)) return;
+  if (listing.runtime === 'browser') return inference.change(listing.id, true);
   await withOverlay(async () => {
     if (listing.id === STAGE_ALERTS_PLUGIN_ID) {
       const first = projects.value.find(item => item.available);
@@ -502,15 +564,14 @@ async function copyOverlay(): Promise<void> {
   copied.value = success;
   if (copied.value) return;
   status.value = t.value.copyFailed;
-  overlayUrlField.value?.focus();
-  overlayUrlField.value?.select();
+  await sourcePanel.value?.selectForCopy();
 }
 
 async function sendTest(): Promise<void> {
   const value = preview.value;
   if (!value || !outputReady.value || !overlayToken.value) return;
   await client.publishOverlaySignal(projectId.value, value);
-  show(value);
+  if (value === preview.value) show(value, true);
 }
 
 async function rotateToken(): Promise<void> {
@@ -531,6 +592,7 @@ function onPluginMessage(event: MessageEvent): void {
     const frame = document.querySelector<HTMLIFrameElement>('iframe[data-overlay-preview]');
     if (frame && event.source === frame.contentWindow) {
       outputReady.value = event.data.ready === true;
+      outputPlaying.value = outputReady.value && event.data.playing === true;
       if (!outputReady.value) listening.value = false;
     }
     return;
@@ -620,7 +682,7 @@ onUnmounted(() => configureAppStorage(undefined));
 <template>
   <div ref="workspace" :class="signedIn ? 'web-workspace' : ['web-app web-app--login', { 'web-app--embedded': loginOnly }]" data-web-app="true">
     <header v-if="!loginOnly && !signedIn" class="web-row web-heading">
-      <h1>{{ t.title }}</h1>
+      <h1><a :href="home" :title="t.home">{{ t.title }}</a></h1>
       <a :href="demoHref()">{{ t.demoLink }}</a>
     </header>
 
@@ -636,77 +698,49 @@ onUnmounted(() => configureAppStorage(undefined));
       <template #plugin>
         <div v-if="stageInstalled && (stageActive || stageMounted)" v-show="stageActive" class="web-pages">
           <div class="web-content">
-            <BasePanel :title="t.stageAlerts" data-stage-alerts="true">
+            <BasePanel :title="t.stageAlerts" header-layout="inline" data-stage-alerts="true">
+              <template #leading><IconLayers /></template>
+              <template #actions>
+                <BaseButton :disabled="overlayBusy" @click="changeProject()">
+                  <template #icon><IconPlus /></template>
+                  {{ t.newOverlay }}
+                </BaseButton>
+              </template>
               <div class="web-stage" data-guide-scope="stage">
-                <nav class="web-row" data-guide="stage-projects" :aria-label="t.stageProjects">
+                <nav class="web-stage__projects" data-guide="stage-projects" :aria-label="t.stageProjects">
                   <BaseButton
                     v-for="item in projects" :key="item.id" :pressed="stageMounted && item.id === projectId"
                     :disabled="overlayBusy || !item.available" :title="item.available ? undefined : t.stageUnsupported"
                     @click="changeProject(item.id)"
                   >{{ item.id }} · r{{ item.revision }}</BaseButton>
-                  <BaseButton :disabled="overlayBusy" @click="changeProject()">{{ t.newOverlay }}</BaseButton>
                 </nav>
                 <p v-if="projects.some(item => !item.available)">{{ t.stageUnsupported }}</p>
                 <template v-if="stageMounted">
-                  <div class="web-row">
-                    <BaseSegmented v-model="trigger" :options="choices" :disabled="overlayBusy" />
-                    <label class="web-field" data-guide="stage-message">{{ t.alertMessage }}
-                      <BaseTextField
-                        v-model="message" :maxlength="messageLimit" :aria-label="t.alertMessage"
-                        :invalid="!preview" :disabled="overlayBusy"
-                      />
-                      <small>{{ variables }}</small>
-                    </label>
-                    <BaseButton :disabled="overlayBusy || !valid || conflict" @click="saveProject">{{ t.saveOverlay }}</BaseButton>
-                    <span data-overlay-test data-guide="stage-test">
-                      <BaseButton
-                        variant="primary" :disabled="overlayBusy || !outputReady || !preview || !pluginReady"
-                        @click="withOverlay(sendTest)"
-                      >{{ t.test }}</BaseButton>
-                    </span>
-                  </div>
+                  <StageComposer
+                    v-model:trigger="trigger" v-model:message="message" :text="stageText" :choices="choices"
+                    :variables="variables" :busy="overlayBusy" :can-save="valid && !conflict" :invalid="!preview"
+                    @save="saveProject"
+                  />
                   <div v-if="conflict" class="web-row" role="alert">
                     <p>{{ t.stageConflict }}</p>
                     <BaseButton :disabled="overlayBusy" @click="withOverlay(project.reload)">{{ t.discardDraft }}</BaseButton>
                   </div>
                   <p v-else-if="stageStatus" role="status">{{ stageStatus }}</p>
-                  <div class="web-stage__players" data-guide="stage-players">
-                    <figure>
-                      <figcaption>{{ t.preview }}</figcaption>
-                      <iframe
-                        data-plugin-frame class="web-frame" :title="t.pluginFrame"
-                        sandbox="allow-scripts" referrerpolicy="no-referrer" :src="pluginSrc" @load="syncMotion"
-                      />
-                    </figure>
-                    <figure v-if="overlayUrl">
-                      <figcaption>{{ t.obsOutput }}</figcaption>
-                      <iframe
-                        :key="overlayUrl" data-overlay-preview class="web-frame" :title="t.overlayPreview"
-                        referrerpolicy="no-referrer" :src="overlayUrl" @load="syncMotion"
-                      />
-                    </figure>
-                  </div>
-                  <div data-guide="stage-listen">
+                  <StageMonitors
+                    :text="stageText" :preview-src="pluginSrc" :output-src="overlayUrl" :output-ready="outputReady"
+                    :playing="outputPlaying" :invalid="!preview" :can-test="!overlayBusy && outputReady && !!preview && pluginReady"
+                    @test="withOverlay(sendTest)" @load="syncMotion"
+                  />
+                  <div class="web-stage__listen" data-guide="stage-listen">
                     <BaseCheckbox v-model="listening" :disabled="!liveConnected || !outputReady || !preview || overlayBusy || conflict">
                       {{ t.listen }}
                     </BaseCheckbox>
                     <p>{{ liveConnected ? t.sendHint : t.connectForAlerts }}</p>
                   </div>
-                  <div v-if="overlayUrl" data-overlay-url>
-                    <BaseTextField ref="overlayUrlField" :model-value="overlayUrl" readonly :aria-label="t.copyOverlay" />
-                  </div>
-                  <div class="web-row" data-guide="stage-obs">
-                    <span data-overlay-copy>
-                      <BaseButton :disabled="overlayBusy" @click="withOverlay(copyOverlay)">{{ copied ? t.copied : t.copyOverlay }}</BaseButton>
-                    </span>
-                    <span data-overlay-rotate>
-                      <BaseButton :disabled="overlayBusy || !overlayToken" @click="withOverlay(rotateToken)">{{ t.rotateToken }}</BaseButton>
-                    </span>
-                    <span data-overlay-revoke>
-                      <BaseButton :disabled="overlayBusy || !overlayToken" @click="withOverlay(revokeToken)">{{ t.revokeToken }}</BaseButton>
-                    </span>
-                  </div>
-                  <p>{{ t.overlayHint }}</p>
+                  <StageSource
+                    v-if="stageActive" ref="sourcePanel" :text="stageText" :url="overlayUrl" :busy="overlayBusy" :copied="copied"
+                    @copy="withOverlay(copyOverlay)" @rotate="withOverlay(rotateToken)" @revoke="withOverlay(revokeToken)"
+                  />
                 </template>
               </div>
             </BasePanel>
@@ -714,5 +748,12 @@ onUnmounted(() => configureAppStorage(undefined));
         </div>
       </template>
     </App>
+    <InferenceDialog
+      v-if="signedIn && activePlugin" :key="activePlugin.id" :plugin="activePlugin" :locale="locale"
+      :engine="inference.engines[engineFor(activePlugin)]" :text="t.inference"
+      :busy="inference.busy.value" :error="inference.error.value"
+      @stop="control.current?.cancelPending()" @close="activePlugin = undefined; inference.error.value = ''"
+      @remove="inference.change(activePlugin.id, false)"
+    />
   </div>
 </template>

@@ -12,6 +12,7 @@ import { templateVariables } from '@/entities/automation/lib/template-variables.
 import TestRunList from '@/entities/automation/ui/TestRunList.vue';
 import { fieldOptionsFor, optionContext, optionContextSignature, optionSources } from '@/entities/plugin/lib/plugin-options.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
+import { useMissingVoice } from '@/shared/composables/use-missing-voice.ts';
 import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
 import { speechId, validSpeechText } from '@/web-app/browser-action-ids.ts';
 import { HOSTED_TRIGGERS, isHostedEventField } from '@/web-app/triggers.ts';
@@ -70,18 +71,7 @@ const { draftInvalid: invalidForm, formRevision, setDraftErrors, resetDraft } = 
 const hosted = useHostedWorkspace();
 const invalidSpeech = computed(() => !!hosted && draft.value.typeId === speechId && !validSpeechText(draft.value.config.text));
 const draftInvalid = computed(() => invalidForm.value || invalidSpeech.value);
-const missingVoice = ref(false);
-watch(() => !!hosted && draft.value.typeId === speechId, (speech, _, cleanup) => {
-  missingVoice.value = false;
-  if (!speech) return;
-  const synth = window.speechSynthesis;
-  const refresh = () => {
-    missingVoice.value = typeof SpeechSynthesisUtterance === 'undefined' || !synth?.getVoices().some(voice => voice.localService);
-  };
-  refresh();
-  synth?.addEventListener('voiceschanged', refresh);
-  cleanup(() => synth?.removeEventListener('voiceschanged', refresh));
-}, { immediate: true });
+const missingVoice = useMissingVoice(() => !!hosted && !hosted.neuralSpeech.value && draft.value.typeId === speechId);
 const deleteOpen = ref(false);
 
 const type = computed(() => actionTypeOf(draft.value, props.actionTypes));

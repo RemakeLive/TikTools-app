@@ -30,12 +30,12 @@ export default defineHostedTour({
       zh: ['确认账号', '核对邮箱。在共用设备上用完请退出。'],
     },
     documents: {
-      en: ['Read the revision', 'Look for the number after r. “preferences · r2” is the second save.'],
-      es: ['Lee la revisión', 'Busca la cifra tras la r. «preferences · r2» es el segundo guardado.'],
-      pt: ['Leia a revisão', 'Confira o número após o r. “preferences · r2” é a segunda versão salva.'],
-      fr: ['Lire la révision', 'Lisez le numéro après le r. « preferences · r2 » indique la deuxième version.'],
-      ja: ['リビジョンを確認', 'r の後ろが保存回数です。「preferences · r2」は2回目の保存です。'],
-      zh: ['查看版本', '查看 r 后的数字。“preferences · r2”表示第二次保存。'],
+      en: ['Read the revision', 'Download a revision as JSON. Use Import JSON to review changes before saving. Imported events start disabled.'],
+      es: ['Lee la revisión', 'Descarga una revisión en JSON. Usa Importar JSON para revisarla antes de guardar. Los eventos se importan desactivados.'],
+      pt: ['Leia a revisão', 'Baixe uma versão em JSON. Use Importar JSON para revisar antes de salvar. Os eventos importados começam desativados.'],
+      fr: ['Lire la révision', 'Téléchargez une version JSON. Vérifiez les changements à l’importation avant de les enregistrer. Les événements importés restent désactivés.'],
+      ja: ['リビジョンを確認', 'JSON で保存して、インポート時に変更点を確認します。読み込んだイベントは無効になっています。'],
+      zh: ['查看版本', '将版本下载为 JSON，导入时先检查更改再保存。导入的事件默认禁用。'],
     },
     conflict: {
       en: ['Resolve a conflict', 'If another tab saved first, note your edits privately before reloading.'],

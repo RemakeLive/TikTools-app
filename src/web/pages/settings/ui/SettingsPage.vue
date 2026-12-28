@@ -207,7 +207,13 @@ function changeAccent(value: AppAccent | undefined): void {
           <AppUpdater v-if="!hosted" data-guide="settings-updater" />
         </template>
         <template v-else-if="section === 'account'">
-          <PortableAccount v-if="hosted" :email="hosted.email.value" :documents="hosted.documents.value" />
+          <PortableAccount
+            v-if="hosted"
+            :email="hosted.email.value"
+            :documents="hosted.documents.rows.value"
+            :files="hosted.documents"
+            :busy="hosted.saving.value"
+          />
           <DesktopWebAccount v-else-if="desktopAccount">
             <CloudAccountEditor />
           </DesktopWebAccount>

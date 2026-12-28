@@ -54,5 +54,5 @@ export function planEvent(event: AutomationEvent, rules: LiveEvent[], actions: L
       cooldown.set(cooldownKey, event.timestamp + rule.cooldownMs);
     }
   }
-  return { hidden, bonus, matches, commitCooldowns };
+  return { hidden, muted, bonus, matches, commitCooldowns };
 }

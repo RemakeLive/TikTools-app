@@ -9,6 +9,7 @@ import { isConnectionBusy } from '@/entities/connection/lib/connection-status.ts
 import { supportedLocales, type Locale } from '@/shared/i18n/i18n.ts';
 import { localeLabel } from '@/shared/i18n/locale-label.ts';
 import { currentAppTheme } from '@/shared/lib/app-theme.ts';
+import IconCompass from '@/shared/ui/icon/icons/IconCompass.vue';
 import IconGear from '@/shared/ui/icon/icons/IconGear.vue';
 import IconGlobe from '@/shared/ui/icon/icons/IconGlobe.vue';
 import IconMenu from '@/shared/ui/icon/icons/IconMenu.vue';
@@ -162,13 +163,14 @@ function onSelect(action: MenuAction): void {
       hide-button
       :task-state="guideTaskState"
     />
-    <BaseIconButton
-      v-if="hosted"
-      class="app-menu-bar__title"
-      size="sm"
-      :label="hosted.copy.value.signOut"
-      @click="hosted.signOut()"
-    ><IconLogOut /></BaseIconButton>
+    <nav v-if="hosted" class="app-menu-bar__title web-account-links" :aria-label="hosted.copy.value.title">
+      <a :href="hosted.home.value" target="_top" :title="hosted.copy.value.home" :aria-label="hosted.copy.value.home">
+        <IconCompass :size="15" /><span>TikTools</span>
+      </a>
+      <BaseIconButton size="sm" :label="hosted.copy.value.signOut" @click="hosted.signOut()">
+        <IconLogOut />
+      </BaseIconButton>
+    </nav>
     <component :is="accessory" v-else-if="accessory" />
     <span v-else class="app-menu-bar__title">TikTools</span>
   </header>

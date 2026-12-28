@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { installStage, openController } from './workspace.ts';
+import { installEngine, installStage, openController } from './workspace.ts';
 
 async function startGuide(page: Page, category: string, id: string) {
   await page.locator('.app-menu-bar').getByText('Help', { exact: true }).click();
@@ -40,6 +40,7 @@ test('the hosted chat guide opens a disabled draft without saving or firing a ru
 test('the hosted speech guide switches to Actions before opening a draft on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 850 });
   await openController(page);
+  await installEngine(page, 'tts');
   const writes = trackWrites(page);
   await startGuide(page, 'Automations', 'webSpeak');
   await expect(page.locator('[data-guide="automation-new-record"]')).toHaveAccessibleName(/New action/);

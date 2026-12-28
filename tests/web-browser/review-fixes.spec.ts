@@ -59,7 +59,11 @@ test('clipboard failure keeps the overlay URL available for manual copy', async 
     'The overlay URL could not be copied. Select the URL and copy it manually.',
   );
   await expect(page.getByRole('button', { name: 'Copied' })).toHaveCount(0);
-  await expect(page.locator('[data-overlay-url]')).toBeVisible();
+  const source = page.locator('[data-overlay-url] input');
+  await expect(source).toBeFocused();
+  await expect(source).toHaveAttribute('type', 'text');
+  await source.blur();
+  await expect(source).toHaveAttribute('type', 'password');
 });
 
 test('reduced motion applies to the workspace and both Stage previews', async ({ page }) => {

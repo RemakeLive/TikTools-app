@@ -1,7 +1,11 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { ACTION_TYPE } from '@tests/shared/actions.ts';
+import { ERROR_CODE } from '@tests/shared/errors.ts';
 import { EVENT_KIND } from '@tests/shared/events.ts';
 import { RPC } from '@tests/shared/rpc.ts';
+import { defined } from '@tests/shared/assert.ts';
+import type { Verdict } from '@tiktools/browser-inference';
+import { manifests } from '@tiktools/browser-inference/models';
 import { overlayAction } from '@tiktools/overlay-sdk';
 import type { LiveAction, LiveEvent } from '@automation/behavior/types.ts';
 import { defaultActionConfig } from '@automation/behavior/action-config.ts';
@@ -9,6 +13,8 @@ import { createHostedAutomation } from '@/web-app/hosted-automation.ts';
 import { bonusId, moderationId, speechId } from '@/web-app/browser-action-ids.ts';
 import { browserActions } from '@/web-app/browser-actions.ts';
 import { hostedSnapshot, readRules, rulesId, rulesSchema, supportedAction } from '@/web-app/hosted-rules.ts';
+import { inferenceEngine } from '@/web-app/inference-engine.ts';
+import type { Extensions, WorkerResult } from '@/web-app/inference-plugins.ts';
 import { speechQueue } from '@/web-app/speech-queue.ts';
 
 const room = 'show';
@@ -25,7 +31,10 @@ const decision: LiveEvent = {
   ...rule, id: 'filter', name: 'Filter', actionIds: [moderationId], cooldownMs: 0, filters: [filter],
 };
 
-function browserHost(mode = 'hide') {
+const installed: Extensions = { enabled: () => true };
+const low: Verdict = { severity: 'low', confidence: 0.99 };
+
+function browserHost(mode = 'hide', extensions: Extensions = installed) {
   const workspace = readRules();
   workspace.stage = true;
   workspace.events.push(rule, decision);
@@ -43,7 +52,7 @@ function browserHost(mode = 'hide') {
   const publish = vi.fn(async () => {});
   const notify = vi.fn();
   const host = createHostedAutomation({
-    record, publish, notify, backend: { putDocument }, saved: vi.fn(), message: key => key,
+    record, publish, notify, extensions, backend: { putDocument }, saved: vi.fn(), message: key => key,
   });
   return { host, notify, publish, putDocument };
 }
@@ -69,9 +78,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test('browser presets work without Stage and reject network and malformed config', () => {
+test('only logging and points are built in, and saved presets still reject network and malformed config', () => {
   const snapshot = hostedSnapshot(readRules());
-  expect(snapshot.actionTypes.map(type => type.id)).toEqual([ACTION_TYPE.coreLog, speechId, moderationId, bonusId]);
+  expect(snapshot.actionTypes.map(type => type.id)).toEqual([ACTION_TYPE.coreLog, bonusId]);
+  expect(snapshot.plugins).toEqual([]);
   const base: LiveAction = { schemaVersion: 2, id: 'test', name: 'Test', enabled: true, typeId: speechId, config: {} };
   for (const type of browserActions) {
     expect(supportedAction({ ...base, typeId: type.id, config: defaultActionConfig(type) })).toBe(true);
@@ -81,6 +91,56 @@ test('browser presets work without Stage and reject network and malformed config
   expect(supportedAction({ ...base, config: { text: 'a'.repeat(513) } })).toBe(false);
   expect(supportedAction({ ...base, typeId: ACTION_TYPE.coreFetch })).toBe(false);
   expect(supportedAction({ ...base, typeId: bonusId, config: { amount: '999' } })).toBe(false);
+});
+
+test('inference actions appear under their installed plugin and independent of Stage Alerts', () => {
+  for (const plugin of Object.values(manifests)) {
+    const snapshot = hostedSnapshot(readRules(), { enabled: id => id === plugin.id });
+    expect(snapshot.plugins).toMatchObject([{
+      installed: true, enabled: true, available: true, running: true,
+      descriptor: { id: plugin.id, version: plugin.version, actionTypeIds: [plugin.webAction] },
+    }]);
+    expect(snapshot.actionTypes.filter(type => type.source.kind === 'plugin')).toMatchObject([{
+      id: plugin.webAction, source: { kind: 'plugin', pluginId: plugin.id },
+    }]);
+  }
+});
+
+test('legacy actions stay editable for removal but cannot be created, enabled, tested or fired without installation', async () => {
+  const { host, publish, putDocument } = browserHost('hide', { enabled: () => false });
+  const record = defined(host.rules.actions.find(action => action.typeId === speechId), 'saved speech action');
+  const unavailable = { code: ERROR_CODE.capabilityUnavailable };
+  const action = { kind: 'action', record };
+  const create = { ...action, record: { ...record, id: 'new' } };
+  await expect(host.request(RPC.automationCreate, create)).rejects.toMatchObject(unavailable);
+  await expect(host.request(RPC.automationTest, action)).rejects.toMatchObject(unavailable);
+  await expect(host.request(RPC.automationFire, { record: rule })).rejects.toMatchObject(unavailable);
+  expect(publish).not.toHaveBeenCalled();
+  expect(putDocument).not.toHaveBeenCalled();
+
+  const target = { kind: 'action', id: record.id };
+  await host.request(RPC.automationDisable, target, { expectedRevision: '1' });
+  await expect(host.request(RPC.automationEnable, target, { expectedRevision: '2' })).rejects.toMatchObject(unavailable);
+  await host.request(RPC.automationDelete, target, { expectedRevision: '2' });
+  expect(host.rules.actions.some(item => item.id === record.id)).toBe(false);
+  expect(putDocument).toHaveBeenCalledTimes(2);
+  host.close();
+});
+
+test('uninstalled legacy filters protect matching chat while unrelated rows still receive points and alerts', () => {
+  const play = vi.fn();
+  const classify = vi.fn();
+  const { host, publish } = browserHost('hide', { enabled: () => false, play, classify });
+  const admit = vi.fn(() => true);
+  expect(host.observe(room, channel, message, admit)).toBeUndefined();
+  expect(admit).not.toHaveBeenCalled();
+  expect(publish).not.toHaveBeenCalled();
+  host.observe(room, channel, { ...message, msgId: '2', comment: 'hello' }, admit);
+  expect(admit).toHaveBeenCalledExactlyOnceWith(10);
+  expect(publish).toHaveBeenCalledOnce();
+  expect(classify).not.toHaveBeenCalled();
+  expect(play).not.toHaveBeenCalled();
+  host.close();
 });
 
 test('moderation requires explicit nonblank filters on every chat branch before upload', async () => {
@@ -115,6 +175,109 @@ test('later moderation stops dispatch, listener, text logs and points without co
   expect(admit).toHaveBeenCalledExactlyOnceWith(10);
   expect(publish).toHaveBeenCalledTimes(1);
   await vi.waitFor(() => expect(speak).toHaveBeenCalledWith(expect.objectContaining({ voice: local, text: 'Ana: hello' })));
+  host.close();
+});
+
+test('a low verdict releases a pending comment once to the feed, points, speech and its own overlay', async () => {
+  const result = Promise.withResolvers<Verdict>();
+  const play = vi.fn(async () => {});
+  const classify = vi.fn(() => result.promise);
+  const { host, publish, notify } = browserHost('hide', { ...installed, classify, play });
+  const admit = vi.fn(() => true);
+  const pending = host.observe(room, channel, message, admit);
+  expect(host.observe(room, channel, message, admit)).toBeUndefined();
+  expect(classify).toHaveBeenCalledExactlyOnceWith(message.comment);
+  expect(admit).not.toHaveBeenCalled();
+  expect(play).not.toHaveBeenCalled();
+  expect(publish).not.toHaveBeenCalled();
+  expect(notify).not.toHaveBeenCalled();
+
+  result.resolve(low);
+  expect(await pending).toEqual(new Set(['stage-alerts']));
+  expect(admit).toHaveBeenCalledExactlyOnceWith(10);
+  expect(publish).toHaveBeenCalledOnce();
+  expect(play).toHaveBeenCalledExactlyOnceWith('Ana: promo', document.documentElement.lang, expect.any(AbortSignal));
+  host.close();
+});
+
+test.each(['medium', 'high', 'error'] as const)('a %s classification preserves the explicit hide rule', async severity => {
+  const play = vi.fn();
+  const classify = vi.fn(async (): Promise<Verdict> => {
+    if (severity === 'error') throw new Error('Classifier busy');
+    return { severity, confidence: 0.9 };
+  });
+  const { host, publish, notify } = browserHost('hide', { ...installed, classify, play });
+  const admit = vi.fn(() => true);
+  expect(await host.observe(room, channel, message, admit)).toBeUndefined();
+  expect(classify).toHaveBeenCalledOnce();
+  expect(admit).not.toHaveBeenCalled();
+  expect(play).not.toHaveBeenCalled();
+  expect(publish).not.toHaveBeenCalled();
+  expect(JSON.stringify(notify.mock.calls)).not.toContain(message.comment);
+  host.close();
+});
+
+test('a pending verdict rechecks the reward cooldown after another chat message is admitted', async () => {
+  const result = Promise.withResolvers<Verdict>();
+  const classify = vi.fn(() => result.promise);
+  const { host, publish } = browserHost('hide', { ...installed, classify, play: async () => {} });
+  const admit = vi.fn(() => true);
+  const pending = host.observe(room, channel, message, admit);
+  host.observe(room, channel, { ...message, msgId: '2', comment: 'hello' }, admit);
+  expect(classify).toHaveBeenCalledExactlyOnceWith(message.comment);
+  result.resolve(low);
+  expect(await pending).toEqual(new Set());
+  expect(admit.mock.calls).toEqual([[10], [0]]);
+  expect(publish).toHaveBeenCalledOnce();
+  host.close();
+});
+
+test('disconnect discards late verdicts before they can enter a new session', async () => {
+  const result = Promise.withResolvers<Verdict>();
+  const play = vi.fn();
+  const { host, publish, notify } = browserHost('hide', { ...installed, classify: () => result.promise, play });
+  const admit = vi.fn(() => true);
+  const pending = host.observe(room, channel, message, admit);
+  host.disconnect();
+  result.resolve(low);
+  expect(await pending).toBeUndefined();
+  expect(admit).not.toHaveBeenCalled();
+  expect(play).not.toHaveBeenCalled();
+  expect(publish).not.toHaveBeenCalled();
+  expect(notify).not.toHaveBeenCalled();
+  host.close();
+});
+
+test('a busy model keeps the filter in effect without queuing comments and unloading rejects its last request', async () => {
+  class ModelWorker {
+    onmessage?: (event: MessageEvent<WorkerResult>) => void;
+    postMessage = vi.fn();
+    terminate = vi.fn();
+    reply(data: WorkerResult) {
+      this.onmessage?.(new MessageEvent('message', { data }));
+    }
+  }
+  const worker = new ModelWorker();
+  vi.stubGlobal('Worker', vi.fn(function () {
+    return worker;
+  }));
+  const model = inferenceEngine('moderation');
+  model.load();
+  worker.reply('ready');
+  const { host, publish } = browserHost('hide', { ...installed, classify: model.classify });
+  const admit = vi.fn(() => true);
+  const pending = host.observe(room, channel, message, admit);
+  expect(model.state.busy).toBe(true);
+  expect(await host.observe(room, channel, { ...message, msgId: '2' }, admit)).toBeUndefined();
+  expect(worker.postMessage).toHaveBeenCalledTimes(2);
+
+  model.unload();
+  worker.reply(low);
+  expect(await pending).toBeUndefined();
+  expect(model.state).toMatchObject({ busy: false, ready: false });
+  expect(worker.terminate).toHaveBeenCalledOnce();
+  expect(admit).not.toHaveBeenCalled();
+  expect(publish).not.toHaveBeenCalled();
   host.close();
 });
 
@@ -182,4 +345,20 @@ test('speech waits for initial voice discovery and refuses remote fallback or qu
   session.abort();
   await Promise.all(pending);
   expect(speak).toHaveBeenCalledTimes(1);
+});
+
+test('neural speech shares the bounded queue and never falls through to device speech after a model error', async () => {
+  const { speak } = device();
+  const active = Promise.withResolvers<void>();
+  const play = vi.fn(() => active.promise);
+  const queue = speechQueue({ ...installed, play });
+  const session = new AbortController();
+  const pending = [1, 2, 3].map(n => queue(String(n), session.signal, 'en'));
+  expect(await queue('four', session.signal, 'en')).toContain('queue is full');
+  expect(play).toHaveBeenCalledExactlyOnceWith('1', 'en', session.signal);
+  session.abort();
+  active.reject(new Error('Model stopped'));
+  await Promise.all(pending);
+  expect(play).toHaveBeenCalledOnce();
+  expect(speak).not.toHaveBeenCalled();
 });

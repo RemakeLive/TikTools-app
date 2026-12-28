@@ -33,6 +33,7 @@ function matches(type: ActionTypeDefinition): boolean {
     localizedText(type.title),
     localizedText(type.description),
     pluginId,
+    localizedText(props.plugins.find(plugin => plugin.descriptor.id === pluginId)?.descriptor.name),
   );
 }
 
@@ -80,6 +81,7 @@ function browsePlugins(): void {
       {{ t('automations.picker.lead') }}
     </p>
     <BaseTextField
+      class="type-picker__search"
       v-model="query"
       type="search"
       :placeholder="t('automations.picker.search')"
@@ -104,7 +106,7 @@ function browsePlugins(): void {
       >
         <h3 class="type-picker__heading">
           {{ group.title }}
-          <span class="type-picker__note">{{ group.note }}</span>
+          <span v-if="group.note" class="type-picker__note">{{ group.note }}</span>
         </h3>
         <div class="type-picker__grid">
           <BaseButton

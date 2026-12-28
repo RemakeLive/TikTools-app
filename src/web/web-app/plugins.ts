@@ -1,8 +1,9 @@
 import { computed, type Ref } from 'vue';
 import type { ManagedPlugin } from '@/widgets/plugin-catalog/model/catalog-types.ts';
+import { providers, engineFor } from './inference-plugins.ts';
 import type { WebAppCopy } from './copy.ts';
 
-export type PluginRuntime = 'iframe' | 'declarative' | 'native';
+export type PluginRuntime = 'browser' | 'iframe' | 'declarative' | 'native';
 export type PluginTarget = 'web' | 'desktop';
 
 export interface WebPluginListing {
@@ -15,11 +16,12 @@ export interface WebPluginListing {
 
 interface HostedPluginOptions {
   readonly catalog: Readonly<Ref<readonly WebPluginListing[]>>;
+  readonly error: Readonly<Ref<string>>;
   readonly busy: Readonly<Ref<boolean>>;
-  readonly installed: Readonly<Ref<boolean>>;
+  installed(id: string): boolean;
   readonly copy: Readonly<Ref<WebAppCopy>>;
   install(listing: WebPluginListing): Promise<void>;
-  open(): void;
+  open(id: string): void;
 }
 
 export type HostedPlugins = ReturnType<typeof createHostedPlugins>;
@@ -35,6 +37,10 @@ export const WEB_PLUGIN_CATALOG: readonly WebPluginListing[] = [
     targets: ['web'],
     runtime: 'iframe',
   },
+  ...providers.map((plugin): WebPluginListing => ({
+    id: plugin.id, title: () => plugin.name, targets: ['web'], runtime: 'browser',
+    summary: copy => copy.inference[engineFor(plugin)],
+  })),
   {
     id: 'overlay.declarative',
     title: copy => copy.declarativeTitle,
@@ -90,14 +96,14 @@ export function pluginSupportsWeb(listing: WebPluginListing): boolean {
   return listing.targets.includes('web') && listing.runtime !== 'native';
 }
 
-/** Stage Alerts is the only web plugin with a runtime in this limited web app. */
 export function pluginInstallable(listing: WebPluginListing): boolean {
-  return pluginSupportsWeb(listing) && listing.runtime === 'iframe';
+  if (!pluginSupportsWeb(listing)) return false;
+  if (listing.runtime === 'iframe') return listing.id === STAGE_ALERTS_PLUGIN_ID;
+  return listing.runtime === 'browser' && providers.some(plugin => plugin.id === listing.id);
 }
 
 /** Project only the actions this host owns into the shared plugin catalog. */
 export function createHostedPlugins(host: HostedPluginOptions) {
-  const installed = (id: string) => id === STAGE_ALERTS_PLUGIN_ID && host.installed.value;
   const entries = computed<ManagedPlugin[]>(() => {
     const copy = host.copy.value;
     return host.catalog.value.map(entry => {
@@ -108,7 +114,7 @@ export function createHostedPlugins(host: HostedPluginOptions) {
         title: entry.title(copy),
         summary: entry.summary(copy),
         group: desktopOnly ? { id: 'desktop', label: copy.desktopPlugins } : { id: 'web', label: copy.webPlugins },
-        installed: installed(entry.id),
+        installed: host.installed(entry.id),
         unavailable: desktopOnly ? copy.desktopOnly : unsupported ? copy.declarativeUnavailable : undefined,
       };
     });
@@ -116,10 +122,10 @@ export function createHostedPlugins(host: HostedPluginOptions) {
   function activate(id: string): void {
     const listing = host.catalog.value.find(entry => entry.id === id);
     if (!listing || !pluginInstallable(listing) || host.busy.value) return;
-    if (installed(id)) host.open();
+    if (host.installed(id)) host.open(id);
     else void host.install(listing);
   }
-  return { entries, busy: host.busy, activate };
+  return { entries, error: host.error, busy: host.busy, activate };
 }
 
 export function mergeCatalogTargets(
@@ -127,6 +133,8 @@ export function mergeCatalogTargets(
   remote: readonly { id: string; targets?: readonly string[] }[],
 ): WebPluginListing[] {
   return local.map((entry) => {
+    // The native registry describes desktop binaries, not these bundled adapters.
+    if (entry.runtime === 'browser') return entry;
     const match = remote.find((item) => item.id === entry.id);
     if (!match?.targets?.length) return entry;
     const targets = match.targets.filter((target): target is PluginTarget => target === 'web' || target === 'desktop');

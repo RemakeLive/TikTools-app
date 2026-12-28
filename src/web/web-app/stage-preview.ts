@@ -16,22 +16,32 @@ window.addEventListener('message', event => {
   document.documentElement.toggleAttribute('data-reduced-motion', event.data.reduced === true);
 });
 
-/** The sandbox and the independent browser source mount the same reviewed card. */
-export function stagePreview(node: HTMLElement, text: string, kind: unknown = 'gift', style?: unknown): () => void {
+function prepare(text: string, kind: unknown, style: unknown) {
   const settings = previewSettings(kind, style);
-  if (!settings) return () => undefined;
+  if (!settings) return;
   const rule = appearance(settings, kind);
-  if (!rule) return () => undefined;
-  const alert = fromAction(settings, {
+  if (!rule) return;
+  return fromAction(settings, {
     document: settings.document, kind, eventId: crypto.randomUUID(), text, durationMs: rule.seconds * 1000,
   });
-  if (!alert) return () => undefined;
-  const still = document.documentElement.hasAttribute('data-reduced-motion');
+}
+
+/** Share one Stage display per player so edits reuse its Vue root and WebGL context. */
+export function createStagePreview(node: HTMLElement) {
   const display = createDisplay(node);
-  display.show(alert, alertCopy[locale][alert.kind], still);
-  const timer = window.setTimeout(display.clear, alert.durationMs);
-  return () => {
+  let timer: number | undefined;
+  function clear() {
     clearTimeout(timer);
     display.clear();
-  };
+  }
+  function show(text: string, kind: unknown = 'gift', style?: unknown, onEnd?: () => void) {
+    const alert = prepare(text, kind, style);
+    if (!alert) return clear();
+    clearTimeout(timer);
+    // An editable draft stays still until the next edit. Test and LIVE alerts expire.
+    const still = !onEnd || document.documentElement.hasAttribute('data-reduced-motion');
+    display.show(alert, alertCopy[locale][alert.kind], still);
+    if (onEnd) timer = window.setTimeout(onEnd, alert.durationMs);
+  }
+  return { show, clear };
 }

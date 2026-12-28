@@ -20,15 +20,29 @@ test('an isolated overlay context receives Test alerts and reconnects after relo
   await expect(overlay.locator('body')).toHaveAttribute('data-ready', 'true');
   const preview = page.frameLocator('iframe[data-overlay-preview]');
   await expect(preview.locator('body')).toHaveAttribute('data-ready', 'true');
+  const idle = page.locator('[data-stage-idle]');
+  await expect(idle).toContainText('Waiting for an alert');
+  await expect(overlay.locator('body')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(page.locator('iframe[data-plugin-frame]')).toHaveCSS('color-scheme', 'normal');
+  await expect(page.locator('[data-overlay-url] input')).toHaveAttribute('type', 'password');
+  const rose = '[data-gift="rose"] canvas';
+  const draft = page.frameLocator('[data-plugin-frame]');
+  const canvas = await draft.locator(rose).elementHandle();
+  const message = page.getByLabel('Alert message');
+  const original = await message.inputValue();
+  await message.fill('Thank you, {name}');
+  await expect(draft.locator('strong')).toHaveText('Thank you, Luna');
+  expect(await canvas.evaluate(node => node.isConnected)).toBe(true);
+  await message.fill(original);
   await page.locator('[data-overlay-test]').getByRole('button').click();
   await expect(overlay.locator('[data-overlay-alert] strong')).toHaveText('Luna sent Rose!');
 
   await expect(preview.locator('[data-overlay-alert] strong')).toHaveText('Luna sent Rose!');
-  const rose = '[data-gift="rose"] canvas';
+  await expect(idle).toBeHidden();
   await expect(overlay.locator(rose)).toBeVisible();
   await expect(preview.locator(rose)).toBeVisible();
-  await expect(page.frameLocator('[data-plugin-frame]').locator(rose)).toBeVisible();
-  await expect(page.frameLocator('[data-plugin-frame]').locator('#plugin-alert [data-stage]')).toHaveAttribute('data-stage', 'gift');
+  await expect(draft.locator(rose)).toBeVisible();
+  await expect(draft.locator('#plugin-alert [data-stage]')).toHaveAttribute('data-stage', 'gift');
   await overlay.reload();
   await expect(overlay.locator('body')).toHaveAttribute('data-ready', 'true');
   await expect(overlay.locator('[data-overlay-alert]')).toHaveCount(0);
@@ -43,6 +57,10 @@ test('an isolated overlay context receives Test alerts and reconnects after relo
   await expect(overlay.locator('[data-overlay-alert]')).toHaveCount(0);
   await page.locator('[data-overlay-test]').getByRole('button').click();
   await expect(overlay.locator('[data-overlay-alert] strong')).toHaveText('Luna sent Rose!');
+  const alertExpiryLimit = 8000;
+  await expect(idle).toBeVisible({ timeout: alertExpiryLimit });
+  await expect(preview.locator('[data-overlay-alert]')).toHaveCount(0);
+  await expect(draft.locator(rose)).toBeVisible();
   await isolated.close();
 });
 
@@ -79,7 +97,14 @@ test('a configured follow template reaches the preview and an isolated player on
   await overlay.goto(url);
   await expect(overlay.locator('body')).toHaveAttribute('data-ready', 'true');
   await page.getByRole('radio', { name: 'Follow' }).click();
-  await page.getByLabel('Alert message').fill('Welcome <b>{name}</b>');
+  const message = page.getByLabel('Alert message');
+  await message.fill('Welcome <b>guest</b>');
+  await message.evaluate(input => {
+    if (input instanceof HTMLInputElement) input.setSelectionRange(11, 16);
+  });
+  await page.getByRole('button', { name: 'Insert {name}' }).click();
+  await expect(message).toBeFocused();
+  await expect(message).toHaveValue('Welcome <b>{name}</b>');
   const plugin = page.frameLocator('[data-plugin-frame]');
   await expect(plugin.locator('[data-stage="follow"] strong')).toHaveText('Welcome <b>Luna</b>');
   await expect(overlay.locator('[data-overlay-alert]')).toHaveCount(0);

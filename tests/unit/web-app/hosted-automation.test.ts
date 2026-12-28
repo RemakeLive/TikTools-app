@@ -40,6 +40,18 @@ function setup(schema = rulesSchema) {
   return { host, publish, saved, notify, putDocument };
 }
 
+test('restoring rules retains installed plugins, disables triggers and refuses stale replacements', async () => {
+  const { host, publish, putDocument } = setup();
+  await host.restore({ ...host.rules, stage: false }, 4);
+  expect(host.rules.stage).toBe(true);
+  expect(host.rules.events[0]?.enabled).toBe(false);
+  host.observe('room', 'channel', message);
+  expect(publish).not.toHaveBeenCalled();
+  await expect(host.restore(readRules(), 4)).rejects.toMatchObject({ code: ERROR_CODE.revisionConflict });
+  expect(putDocument).toHaveBeenCalledTimes(1);
+  host.close();
+});
+
 test('action and event previews do not publish or borrow a sample viewer for custom input', async () => {
   const { host, publish } = setup();
   const event = { type: chat, data: { comment: 'hey' } };

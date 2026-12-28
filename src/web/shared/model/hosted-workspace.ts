@@ -3,12 +3,14 @@ import { inject, type ComputedRef, type InjectionKey, type Ref } from 'vue';
 import type { PluginNavigationPage } from '@automation/plugins/declarative.ts';
 import type { useWebActivity } from '@/web-app/activity.ts';
 import type { WebAppCopy } from '@/web-app/copy.ts';
+import type { DocumentFiles } from '@/web-app/document-files.ts';
 import type { HostedPlugins } from '@/web-app/plugins.ts';
 import type { HostedProfiles } from '@/web-app/profile-controls.ts';
 import type { WebThemePreference } from '@/web-app/theme.ts';
 
 /** The authenticated host owns the session. Pages never receive a bearer or a native bridge. */
 export interface HostedWorkspace {
+  home: ComputedRef<string>;
   email: Ref<string>;
   profiles: HostedProfiles;
   handle: Ref<string>;
@@ -19,6 +21,7 @@ export interface HostedWorkspace {
   status: Ref<string>;
   copy: ComputedRef<WebAppCopy>;
   rates: ReturnType<typeof useWebActivity>['rates'];
+  neuralSpeech: ComputedRef<boolean>;
   plugins: HostedPlugins;
   pluginPages: ComputedRef<PluginNavigationPage[]>;
   discover: DiscoverLiveChannels;
@@ -26,7 +29,7 @@ export interface HostedWorkspace {
   reducedMotion: Ref<boolean>;
   saving: Ref<boolean>;
   savePreferences(): Promise<void>;
-  documents: ComputedRef<{ id: string; revision: number }[]>;
+  documents: DocumentFiles;
   signOut(): Promise<void>;
 }
 

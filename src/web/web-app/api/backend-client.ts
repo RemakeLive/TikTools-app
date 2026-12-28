@@ -199,7 +199,7 @@ export class WebBackendClient {
   }
 }
 
-function parseRecord(value: unknown, expectedId?: string): CloudRecord {
+export function parseRecord(value: unknown, expectedId?: string): CloudRecord {
   if (!isPlainRecord(value) || typeof value.id !== 'string' || typeof value.revision !== 'number'
     || (expectedId !== undefined && expectedId !== value.id) || !Number.isSafeInteger(value.revision)
     || value.revision < 1 || !isPlainRecord(value.document)) {
