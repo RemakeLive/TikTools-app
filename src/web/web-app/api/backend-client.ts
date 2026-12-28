@@ -50,7 +50,7 @@ export class WebBackendClient {
   readonly origin: string;
   #token: string | undefined;
 
-  constructor(origin = webBackendOrigin()) {
+  constructor(origin = webBackendOrigin(), private readonly expired?: () => void) {
     this.origin = origin;
   }
 
@@ -63,6 +63,13 @@ export class WebBackendClient {
   }
 
   async #request(path: string, init: RequestInit, expected: number): Promise<unknown> {
+    const token = this.#token;
+    const ensureCurrent = () => {
+      // Logout can finish after the local account has already been cleared.
+      if (token !== this.#token && !(path === '/v1/session' && init.method === 'DELETE')) {
+        throw new WebBackendError(0, 'The account session changed.');
+      }
+    };
     let response: Response;
     try {
       response = await fetch(`${this.origin}${path}`, {
@@ -74,11 +81,15 @@ export class WebBackendClient {
     } catch {
       throw new WebBackendError(0, 'RemakeBackend could not be reached.');
     }
+    ensureCurrent();
+    if (response.status === 401 && token && token === this.#token && path !== '/v1/session') this.expired?.();
     if (response.status !== expected) {
       throw new WebBackendError(response.status, `RemakeBackend returned HTTP ${response.status}.`);
     }
     if (expected === 204) return null;
-    return readJson(response);
+    const value = await readJson(response);
+    ensureCurrent();
+    return value;
   }
 
   async login(email: string, password: string, mode: 'login' | 'register' = 'login'): Promise<WebSession> {
@@ -95,11 +106,12 @@ export class WebBackendClient {
   }
 
   async logout(): Promise<void> {
-    if (!this.#token) return;
+    const token = this.#token;
+    if (!token) return;
     try {
-      await this.#request('/v1/session', { method: 'DELETE' }, 204);
+      await this.#request('/v1/session', { method: 'DELETE', keepalive: true, signal: AbortSignal.timeout(10_000) }, 204);
     } finally {
-      this.#token = undefined;
+      if (token === this.#token) this.#token = undefined;
     }
   }
 

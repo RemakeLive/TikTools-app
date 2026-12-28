@@ -7,6 +7,7 @@ const backend = 'http://127.0.0.1:4180';
 const site = 'http://127.0.0.1:4175';
 const local = ['--backend', backend, '--site', site];
 const pages = siteConfig({}).origin;
+const livePath = '/v1/live/tiktok';
 
 function allowed(origin: string) {
   return new Response(null, {
@@ -19,21 +20,30 @@ function allowed(origin: string) {
   });
 }
 
-test('the manual Pages check sends only credential-free OPTIONS for the web client routes', async () => {
+test('the Pages check sends only preflights and one bodyless, unauthenticated LIVE probe', async () => {
   const calls: { url: URL, init: RequestInit, headers: Headers }[] = [];
   await checkWebAppPreflight(['--public'], async (url, init) => {
     const headers = new Headers(init.headers);
     calls.push({ url: new URL(url), init, headers });
+    if (init.method === 'POST') {
+      return new Response(null, { status: 401, headers: { 'Access-Control-Allow-Origin': pages } });
+    }
     return headers.get('origin') === pages ? allowed(pages) : new Response(null, { status: 403 });
   });
 
   for (const { url, init, headers } of calls) {
     expect(url.origin).toBe(DEFAULT_WEB_BACKEND_ORIGIN);
-    expect(init).toMatchObject({ method: 'OPTIONS', credentials: 'omit', redirect: 'error' });
+    expect(init).toMatchObject({ credentials: 'omit', redirect: 'error', cache: 'no-store' });
     expect(init.body).toBeUndefined();
     expect(headers.has('authorization')).toBe(false);
     expect(headers.has('cookie')).toBe(false);
   }
+  const live = calls.pop();
+  expect(live?.init.method).toBe('POST');
+  expect(live?.url.href).toBe(DEFAULT_WEB_BACKEND_ORIGIN + livePath);
+  expect(live?.headers.get('origin')).toBe(pages);
+  expect(live?.headers.get('content-type')).toBe('application/json');
+  expect(calls.every(call => call.init.method === 'OPTIONS')).toBe(true);
   const authorized = 'authorization, content-type';
   expect(calls.map(call => [
     call.headers.get('access-control-request-method'),
@@ -45,10 +55,30 @@ test('the manual Pages check sends only credential-free OPTIONS for the web clie
     ['POST', '/v1/session', 'content-type', true],
     ['GET', '/v1/documents', authorized, true],
     ['GET', '/v1/catalog', authorized, true],
+    ['POST', livePath, authorized, true],
     ['DELETE', '/v1/session', authorized, true],
     ['POST', '/v1/session', 'content-type', false],
     ['POST', '/v1/register', 'content-type', false],
+    ['POST', livePath, authorized, false],
   ]);
+});
+
+test('the local LIVE probe requires a readable HTTP 401 before channel validation', async () => {
+  for (const [status, origin, reason] of [
+    [200, site, 'expected HTTP 401, received 200'],
+    [400, site, 'expected HTTP 401, received 400'],
+    [401, '*', 'unexpected Access-Control-Allow-Origin'],
+  ] as const) {
+    const check = checkWebAppPreflight(local, async (url, init) => {
+      if (init.method === 'POST') {
+        expect(url).toBe(backend + livePath);
+        expect(init.body).toBeUndefined();
+        return new Response('private', { status, headers: { 'Access-Control-Allow-Origin': origin } });
+      }
+      return new Headers(init.headers).get('origin') === site ? allowed(site) : new Response(null, { status: 403 });
+    });
+    await expect(check).rejects.toThrow(reason);
+  }
 });
 
 test('loopback checks require an explicit rejection of unlisted origins', async () => {

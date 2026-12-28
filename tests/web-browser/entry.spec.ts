@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test';
-
-const entry = '/TikTools-app/app/?locale=en';
+import { entry, openTab, signIn } from './workspace.ts';
 
 test('the main web app has no fictional demo host or preloaded events', async ({ page }) => {
   await page.goto(entry);
@@ -14,16 +13,16 @@ test('the main web app has no fictional demo host or preloaded events', async ({
 });
 
 test('signed-in preferences persist and LIVE shows an honest empty state', async ({ page }) => {
-  await page.goto(entry);
-  await page.getByLabel('Email').fill('creator@example.test');
-  await page.getByLabel('Password').fill('web-test-password');
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('heading', { name: 'Preferences' })).toBeVisible();
+  await signIn(page);
   await expect(page.locator('[data-live-empty]')).toHaveText('No LIVE channel is connected.');
+  await openTab(page, 'Settings');
+  await expect(page.getByRole('heading', { name: 'Preferences' })).toBeVisible();
   await page.getByRole('radio', { name: 'Dark' }).click();
   await page.getByRole('button', { name: 'Save preferences' }).click();
   await expect(page.getByRole('status', { name: 'TikTools web' })).toHaveText('Preferences saved to RemakeBackend.');
   await page.reload();
+  await expect(page.getByLabel('Creator handle')).toBeVisible();
+  await openTab(page, 'Settings');
   await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked();
   await expect(page.getByText('preferences · r')).toBeVisible();
 });
@@ -37,6 +36,7 @@ test('a failed login keeps the desktop download accessible without exposing the 
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('status', { name: 'TikTools web' })).toContainText('Sign-in failed');
   await expect(page.getByLabel('Email')).toHaveValue('visitor@example.test');
+  await expect(page.getByLabel('Creator handle')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Preferences' })).toHaveCount(0);
   const download = page.getByRole('link', { name: 'Download the desktop app' });
   await expect(download).toHaveAttribute('href', 'https://github.com/RemakeLive/TikTools-app/releases');
@@ -63,6 +63,7 @@ for (const { failure, message } of [
     await expect(page.getByText('Use TikTools on desktop without signing in.')).toBeVisible();
     const download = page.getByRole('link', { name: 'Download the desktop app' });
     await expect(download).toBeInViewport({ ratio: 1 });
+    await expect(page.getByLabel('Creator handle')).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Preferences' })).toHaveCount(0);
     expect(await page.locator('#app').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   });

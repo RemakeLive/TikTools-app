@@ -1,24 +1,151 @@
-import type { LiveEvent } from '@remakelive/ttl-live-events/types';
-import { openLiveRelay, type LiveRelaySession } from '@demo/runtime/live-relay.ts';
-import { liveRelayOrigin } from '../origins.ts';
+import { isPlainRecord } from '@/shared/api/control-wire.ts';
+import { WebBackendError, type WebBackendClient } from './backend-client.ts';
 
-export interface WebLiveEvent {
-  readonly kind: string;
-  readonly text: string;
+interface Sender {
+  uniqueId: string;
+  nickname: string;
 }
 
+export type WebLiveEvent = { msgId: string; isHistory: false } & (
+  | { type: 'roomUser'; viewerCount: number }
+  | ({ user: Sender } & (
+    | { type: 'chat'; comment: string }
+    | { type: 'gift'; giftName: string; repeatCount: number; streakable: boolean; repeatEnd: boolean }
+    | { type: 'like'; likeCount: number }
+    | { type: 'member' }
+    | { type: 'social'; action: 1 | 3 }
+  ))
+);
+
+function count(value: unknown, fallback = 0): number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : fallback;
+}
+
+export function readObservation(value: unknown): WebLiveEvent | undefined {
+  if (!isPlainRecord(value) || value.isHistory !== false || typeof value.msgId !== 'string'
+    || !value.msgId || value.msgId === '0') return;
+  const identity = { msgId: value.msgId, isHistory: false } as const;
+  if (value.type === 'roomUser') return { ...identity, type: 'roomUser', viewerCount: count(value.viewerCount) };
+  if (!isPlainRecord(value.user) || typeof value.user.uniqueId !== 'string' || !value.user.uniqueId) return;
+  const uniqueId = value.user.uniqueId;
+  const user = { uniqueId, nickname: typeof value.user.nickname === 'string' ? value.user.nickname : uniqueId };
+  const actor = { ...identity, user };
+  switch (value.type) {
+    case 'chat':
+      if (typeof value.comment === 'string') return { ...actor, type: 'chat', comment: value.comment };
+      break;
+    case 'gift':
+      if (typeof value.giftName === 'string') return {
+        ...actor, type: 'gift', giftName: value.giftName, repeatCount: count(value.repeatCount, 1),
+        streakable: value.streakable === true, repeatEnd: value.repeatEnd === true,
+      };
+      break;
+    case 'social':
+      if (value.action === 1 || value.action === 3) return { ...actor, type: 'social', action: value.action };
+      break;
+    case 'like': return { ...actor, type: 'like', likeCount: count(value.likeCount, 1) };
+    case 'member': return { ...actor, type: 'member' };
+  }
+}
+
+export interface WebLiveSession {
+  close(): void;
+  setCloseHandler(handler: ((reason?: string) => void) | null): void;
+}
+
+const idleLimitMs = 45_000;
+const maxLineLength = 64 * 1024;
+
+async function* frames(body: ReadableStream<Uint8Array>) {
+  const reader = body.getReader();
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let buffer = '';
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) return;
+      buffer += decoder.decode(value, { stream: true });
+      let boundary: number;
+      while ((boundary = buffer.indexOf('\n')) !== -1) {
+        if (boundary > maxLineLength) throw new Error('LIVE frame too long');
+        const line = buffer.slice(0, boundary);
+        buffer = buffer.slice(boundary + 1);
+        if (!line.trim()) continue;
+        const frame: unknown = JSON.parse(line);
+        if (!isPlainRecord(frame)) throw new Error('Invalid LIVE frame');
+        yield frame;
+      }
+      if (buffer.length > maxLineLength) throw new Error('LIVE frame too long');
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
+  }
+}
+
+/** Credentials travel only in the authenticated request to the account backend. */
 export async function connectWebLive(
+  client: WebBackendClient,
   uniqueId: string,
-  onEvents: (events: WebLiveEvent[]) => void,
-  onObservation: (room: string, event: LiveEvent) => void,
-): Promise<LiveRelaySession> {
-  return openLiveRelay(uniqueId, liveRelayOrigin(), {
-    onEvents: (events, room) => {
-      for (const event of events) onObservation(room, event);
-      onEvents(events.map((event) => ({
-        kind: event.type,
-        text: event.type === 'chat' ? event.comment : event.type,
-      })));
-    },
-  });
+  signal: AbortSignal,
+  onRoom: (room: string) => void,
+  receive: (room: string, event: WebLiveEvent) => void,
+): Promise<WebLiveSession> {
+  if (!client.sessionToken) throw new WebBackendError(401, 'Sign in first');
+  const controller = new AbortController();
+  const close = () => controller.abort();
+  const combined = AbortSignal.any([controller.signal, signal]);
+  let timer = setTimeout(close, idleLimitMs);
+  let handler: ((reason?: string) => void) | null = null;
+  let closed = false;
+  let reason: string | undefined;
+  const stop = () => {
+    clearTimeout(timer);
+    close();
+    closed = true;
+    handler?.(reason);
+  };
+  try {
+    const response = await fetch(client.origin + '/v1/live/tiktok', {
+      method: 'POST', redirect: 'error', credentials: 'omit', cache: 'no-store', signal: combined,
+      headers: { authorization: 'Bearer ' + client.sessionToken, 'content-type': 'application/json' },
+      body: JSON.stringify({ uniqueId }),
+    });
+    if (!response.ok || !response.body || !response.headers.get('content-type')?.startsWith('application/x-ndjson')) {
+      throw new WebBackendError(response.status, 'LIVE unavailable');
+    }
+    const stream = frames(response.body);
+    const first = (await stream.next()).value;
+    if (!first || first.type !== 'connected' || typeof first.roomId !== 'string' || !first.roomId) {
+      throw new Error('Missing LIVE session');
+    }
+    combined.throwIfAborted();
+    const room = first.roomId;
+    onRoom(room);
+    async function listen() {
+      for await (const frame of stream) {
+        if (combined.aborted) break;
+        if (frame.type === 'closed') {
+          if (typeof frame.reason === 'string') reason = frame.reason;
+          break;
+        }
+        clearTimeout(timer);
+        timer = setTimeout(close, idleLimitMs);
+        if (frame.type !== 'event') continue;
+        const event = readObservation(frame.event);
+        if (event) receive(room, event);
+      }
+    }
+    void listen().then(stop, stop);
+    return {
+      close,
+      setCloseHandler(callback) {
+        handler = callback;
+        if (closed) handler?.(reason);
+      },
+    };
+  } catch (error) {
+    stop();
+    throw error;
+  }
 }

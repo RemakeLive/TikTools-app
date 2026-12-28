@@ -152,7 +152,16 @@ test('registration from the welcome starts a real session without copying demo s
   await expect(auth.locator('[data-live-empty]')).toBeVisible();
   await expect(page).toHaveURL(/\/TikTools-app\/demo\//);
   await expect(page.locator('#demo-controls')).toHaveCount(0);
+  await expect(auth.getByLabel('Usuario del creador')).toHaveValue('');
+  await auth.getByLabel('Usuario del creador').fill('local-test');
+  await auth.getByRole('button', { name: 'Conectar LIVE', exact: true }).click();
+  await expect(auth.getByRole('log')).toContainText('hello');
+  await expect(auth.getByText('demo_creator')).toHaveCount(0);
+  expect(await auth.locator('html').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const revoked = page.waitForResponse(response =>
+    response.request().method() === 'DELETE' && response.url().endsWith('/v1/session'));
   await auth.getByRole('button', { name: 'Cerrar sesión' }).click();
+  expect((await revoked).status()).toBe(204);
   await expect(page.locator('.demo-app-access')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Ir a la app' })).toBeVisible();
   await expect(page.locator('#live-handle')).toBeVisible();

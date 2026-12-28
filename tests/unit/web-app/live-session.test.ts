@@ -1,21 +1,18 @@
 import { describe, expect, test } from 'vitest';
-import type { LiveRelaySession } from '@demo/runtime/live-relay.ts';
+import type { WebLiveSession } from '@/web-app/api/live-client.ts';
 import { createLiveSessionController } from '@/web-app/live-session.ts';
 
 function fakeSession() {
-  let closeHandler: ((code: number, reason: string) => void) | null = null;
+  let closeHandler: ((reason?: string) => void) | null = null;
   let closed = false;
-  const session: LiveRelaySession = {
-    roomId: '1',
-    snapshot: null,
-    stats: () => ({ messages: 0, bytes: 0, acks: 0, decodeErrors: 0 }),
+  const session: WebLiveSession = {
     close() { closed = true; },
     setCloseHandler(handler) { closeHandler = handler; },
   };
   return {
     session,
     closed: () => closed,
-    drop() { closeHandler?.(1006, 'gone'); },
+    drop() { closeHandler?.('gone'); },
   };
 }
 

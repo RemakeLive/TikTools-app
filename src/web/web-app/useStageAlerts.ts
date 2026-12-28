@@ -1,5 +1,6 @@
 import { computed, onScopeDispose, ref, watch, type Ref } from 'vue';
 import type { LiveEvent } from '@remakelive/ttl-live-events/types';
+import type { WebLiveEvent } from './api/live-client.ts';
 import type { Locale } from '@/shared/i18n/supported-locales.ts';
 import { alertCopy } from '@demo/alerts/copy.ts';
 import { defaultAlerts } from '@demo/alerts/settings.ts';
@@ -66,7 +67,7 @@ export function useStageAlerts(
     }
   }
 
-  function observe(room: string, event: LiveEvent) {
+  function observe(room: string, event: LiveEvent | WebLiveEvent) {
     if (!connected.value) return;
     feed ??= createStageFeed(signal => {
       if (!listening.value) return;

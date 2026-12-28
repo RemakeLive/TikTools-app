@@ -1,27 +1,20 @@
-import { expect, test } from '@playwright/test';
-import { chatFrame } from './live-frame.ts';
-
-const entry = '/TikTools-app/app/?locale=en';
+import { expect, test, type Page } from '@playwright/test';
+import { entry, installStage, openTab, signIn } from './workspace.ts';
 
 // The disposable backend allows ten sign-ins per minute. Share one real
 // sign-in across these tests, exclusively in the controller tab. Isolated
 // browser sources never receive the account session.
 let session: string | null = null;
-async function signInAndInstall(page: import('@playwright/test').Page) {
-  await page.goto(entry);
+async function signInAndInstall(page: Page) {
   if (session) {
+    await page.goto(entry);
     await page.evaluate(token => sessionStorage.setItem('tiktools-web-session', token), session);
     await page.reload();
   } else {
-    await page.getByLabel('Email').fill('creator@example.test');
-    await page.getByLabel('Password').fill('web-test-password');
-    await page.getByRole('button', { name: 'Sign in' }).click();
+    await signIn(page);
+    session = await page.evaluate(() => sessionStorage.getItem('tiktools-web-session'));
   }
-  await expect(page.getByRole('heading', { name: 'Plugins' })).toBeVisible();
-  session = await page.evaluate(() => sessionStorage.getItem('tiktools-web-session'));
-  await page.locator('[data-plugin-id="tiktools.stage-alerts"]').getByRole('button', { name: 'Install' }).click();
-  await expect(page.locator('[data-stage-alerts]')).toBeVisible();
-  await expect(page.locator('[data-overlay-url]')).toBeVisible();
+  await installStage(page);
 }
 
 test('an isolated overlay context receives Test alerts and reconnects after reload', async ({ page, browser }) => {
@@ -107,13 +100,23 @@ test('a configured follow template reaches the preview and an isolated player on
   await isolated.close();
 });
 
-test('only opted-in fresh LIVE chat reaches Stage through the hosted relay', async ({ page, browser }) => {
-  const joined = Promise.withResolvers<import('@playwright/test').WebSocketRoute>();
-  await page.route('**/v1/connect', route => route.fulfill({
-    json: { status: 'live', roomId: '123', relayToken: 'local-test' },
-  }));
-  await page.route('**/v1/snapshot', route => route.fulfill({ json: {} }));
-  await page.routeWebSocket('**/v1/live?*', socket => socket.onMessage(() => joined.resolve(socket)));
+async function connectLocalLive(page: Page) {
+  await openTab(page, 'Connections');
+  await page.getByLabel('Creator handle').fill('local-test');
+  const response = page.waitForResponse(res =>
+    res.url() === 'http://127.0.0.1:4180/v1/live/tiktok' && res.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Connect LIVE' }).click();
+  const stream = await response;
+  expect(stream.status()).toBe(200);
+  expect(await stream.headerValue('content-type')).toContain('application/x-ndjson');
+  const request = stream.request();
+  expect((await request.headerValue('authorization'))?.startsWith('Bearer ')).toBe(true);
+  expect(await request.headerValue('cookie') === null).toBe(true);
+  expect(request.postData() === JSON.stringify({ uniqueId: 'local-test' })).toBe(true);
+  await expect(page.getByRole('log')).toBeVisible();
+}
+
+test('only opted-in fresh chat from the account backend reaches Stage', async ({ page, browser }) => {
   const posts: unknown[] = [];
   page.on('request', request => {
     if (request.method() === 'POST' && request.url().endsWith('/events')) posts.push(request.postDataJSON());
@@ -126,24 +129,52 @@ test('only opted-in fresh LIVE chat reaches Stage through the hosted relay', asy
   await expect(overlay.locator('body')).toHaveAttribute('data-ready', 'true');
   await page.getByRole('radio', { name: 'Chat' }).click();
   await page.getByLabel('Alert message').fill('{name} says {message}');
-  await page.getByLabel('Creator handle').fill('local-room');
-  await page.getByRole('button', { name: 'Connect LIVE' }).click();
-  const socket = await joined.promise;
-  socket.send(chatFrame(100n, 'before'));
-  await expect(page.getByText('before', { exact: true })).toBeVisible();
-  expect(posts).toHaveLength(0);
   const listen = page.getByRole('checkbox', { name: 'Send new events to the overlay' });
-  await listen.check();
-  socket.send(chatFrame(101n, 'old', true));
-  socket.send(chatFrame(102n, 'hello'));
-  socket.send(chatFrame(102n, 'duplicate'));
-  await expect(overlay.locator('[data-stage="chat"] strong')).toHaveText('Ana says hello');
-  const plugin = page.frameLocator('[data-plugin-frame]');
-  await expect(plugin.locator('[data-stage="chat"] strong')).toHaveText('Ana says hello');
-  await expect(page.getByText('duplicate', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Disconnect', exact: true }).click();
-  await expect(listen).not.toBeChecked();
-  await expect(listen).toBeDisabled();
+  const disconnect = page.getByRole('button', { name: 'Disconnect', exact: true });
+  const feed = page.getByRole('log');
+  await test.step('see the first chat without forwarding it', async () => {
+    await expect(listen).toBeDisabled();
+    await openTab(page, 'Automations');
+    await page.getByRole('spinbutton', { name: /Gifts/ }).fill('0');
+    await page.getByRole('spinbutton', { name: /Follows/ }).fill('0');
+    const chatRate = page.getByRole('spinbutton', { name: /Chat messages/ });
+    await chatRate.fill('7');
+    await chatRate.blur();
+    await connectLocalLive(page);
+    await expect(feed).toContainText('hello');
+    await openTab(page, 'Points');
+    await expect(page.getByText('@ana', { exact: true })).toBeVisible();
+    await expect(page.getByText('7 Points', { exact: true })).toBeVisible();
+    await openTab(page, 'Analytics');
+    await expect(page.getByRole('meter', { name: 'Chat messages' })).toHaveAttribute('value', '1');
+    await openTab(page, 'Stage Alerts');
+    await expect(listen).not.toBeChecked();
+    expect(posts).toHaveLength(0);
+    await expect(overlay.locator('[data-overlay-alert]')).toHaveCount(0);
+  });
+
+  await test.step('send the next matching chat to both players', async () => {
+    await listen.check();
+    // The web_dev fixture sends chat, gift and follow at two-second intervals.
+    const chatCycleMs = 3 * 2_000;
+    const alert = overlay.locator('[data-stage="chat"] strong');
+    await expect(alert).toHaveText('Ana says hello', { timeout: 2 * chatCycleMs });
+    const plugin = page.frameLocator('[data-plugin-frame]');
+    await expect(plugin.locator('[data-stage="chat"] strong')).toHaveText('Ana says hello');
+    await disconnect.click();
+    await expect(listen).not.toBeChecked();
+    await expect(listen).toBeDisabled();
+  });
+
+  await test.step('reconnecting the fixture replays the same IDs without publishing duplicates', async () => {
+    await connectLocalLive(page);
+    await openTab(page, 'Stage Alerts');
+    await listen.check();
+    await openTab(page, 'Live feed');
+    await expect(feed).toContainText('hello');
+    await expect(feed).toContainText('Rose');
+    await disconnect.click();
+  });
   expect(posts).toEqual([{ kind: 'alert', text: 'Ana says hello', signal: 'chat' }]);
   await isolated.close();
 });

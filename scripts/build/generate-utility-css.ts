@@ -27,6 +27,7 @@ const devtoolsStylesheet = join(root, 'src/web/app/design-devtools/devtools.gene
 const appStylesheet = join(root, 'src/web/app/styles/app.generated.css');
 const appGlobalStylesheet = join(root, 'src/web/app/styles/app-global.generated.css');
 const demoStylesheet = join(root, 'src/web/app/styles/demo.generated.css');
+const webStylesheet = join(root, 'src/web/web-app/workspace.generated.css');
 
 /** Scan roots whose candidates feed the host plugin-management bundle. */
 const PLUGIN_SCAN_ROOTS = [
@@ -241,6 +242,8 @@ async function main(): Promise<void> {
     await writeChecked(devtoolsStylesheet, hostPluginSource(devtoolsCss));
     await writeChecked(appGlobalStylesheet, hostPluginSource(appGlobalCss));
     await writeChecked(demoStylesheet, hostPluginSource(demoCss));
+    const webCss = await compile(join(temporary, 'web.css'), ['src/web/web-app/main.ts'], 'src/web/web-app/workspace.css');
+    await writeChecked(webStylesheet, hostPluginSource(webCss));
     if (checkMode) console.log('utilitycss generated artifacts are up to date');
   } finally {
     await rm(temporary, { recursive: true, force: true });
