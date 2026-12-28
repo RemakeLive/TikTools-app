@@ -23,7 +23,9 @@ export interface HostedRules {
 }
 
 export const rulesId = 'automations';
-export const rulesSchema = 'automation/v1';
+// v1 clients run every record they read. They must reject profile-scoped graphs.
+export const rulesSchema = 'automation/v2';
+const unscopedSchema = 'automation/v1';
 
 export function emptyProfiles(): HostedRules['profiles'] {
   return { activeId: 'default', packs: [] };
@@ -91,7 +93,8 @@ export function supportedEvent(row: unknown): row is LiveEvent {
 export function readRules(record?: CloudRecord): HostedRules {
   if (!record) return { profiles: emptyProfiles(), actions: [], events: [], variables: {}, rates: { ...initialRates }, stage: false };
   const raw = record.document.workspace;
-  if (record.id !== rulesId || record.document.schema !== rulesSchema || !isPlainRecord(raw)
+  const legacy = record.document.schema === unscopedSchema;
+  if (record.id !== rulesId || (!legacy && record.document.schema !== rulesSchema) || !isPlainRecord(raw)
     || !Array.isArray(raw.actions) || !raw.actions.every(supportedAction)
     || !Array.isArray(raw.events) || !raw.events.every(supportedEvent)
     || !isPlainRecord(raw.rates) || typeof raw.stage !== 'boolean') {
@@ -105,7 +108,8 @@ export function readRules(record?: CloudRecord): HostedRules {
     }
     rates[key] = rate;
   }
-  const { activeId, packs } = parseProfileCatalog(raw.profiles === undefined ? emptyProfiles() : raw.profiles);
+  // Only pre-profile documents may omit the catalog. Never flatten an incomplete v2 graph.
+  const { activeId, packs } = parseProfileCatalog(legacy && raw.profiles === undefined ? emptyProfiles() : raw.profiles);
   const rules = { profiles: { activeId, packs }, actions: raw.actions, events: raw.events, variables: publicVariables(raw.variables), rates, stage: raw.stage };
   checkOwnership(rules);
   return rules;

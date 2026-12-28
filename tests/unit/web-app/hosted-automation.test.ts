@@ -118,6 +118,39 @@ test('a newer workspace remains intact when points change in an older web app', 
   host.close();
 });
 
+test('a pre-profile account keeps its rules and upgrades only on the next confirmed edit', async () => {
+  const workspace = { actions: [action], events: [rule], variables: {}, stage: true, rates: readRules().rates };
+  const record = { id: rulesId, revision: 7, document: { schema: 'automation/v1', workspace } };
+  const putDocument = vi.fn(async (id: string, base: number, document: Record<string, unknown>) =>
+    ({ id, revision: base + 1, document }));
+  const host = createHostedAutomation({
+    record, backend: { putDocument }, publish: vi.fn(), saved: vi.fn(), notify: vi.fn(), message: k => k,
+  });
+  expect(host.rules.profiles).toEqual({ activeId: 'default', packs: [] });
+  expect(putDocument).not.toHaveBeenCalled();
+  await host.changeProfile({ operation: 'create-profile', id: 'next', name: 'Next', description: '' });
+  expect(putDocument).toHaveBeenCalledWith(rulesId, record.revision, {
+    schema: 'automation/v2', workspace: { ...workspace, profiles: host.rules.profiles },
+  });
+  expect(host.rules.profiles.activeId).toBe('next');
+  host.close();
+});
+
+test('a missing profile catalog cannot activate every rule in a versioned document', async () => {
+  const workspace = { actions: [action], events: [rule], variables: {}, stage: true, rates: readRules().rates };
+  const record = { id: rulesId, revision: 7, document: { schema: rulesSchema, workspace } };
+  const publish = vi.fn();
+  const putDocument = vi.fn();
+  const host = createHostedAutomation({
+    record, backend: { putDocument }, publish, saved: vi.fn(), notify: vi.fn(), message: k => k,
+  });
+  host.observe('room', 'channel', message);
+  expect(publish).not.toHaveBeenCalled();
+  await expect(host.saveRates(host.rules.rates)).rejects.toMatchObject({ code: 'protocol' });
+  expect(putDocument).not.toHaveBeenCalled();
+  host.close();
+});
+
 test('a new document starts above the account deletion floor', async () => {
   const putDocument = vi.fn(async (id: string, base: number, document: Record<string, unknown>) =>
     ({ id, revision: base ? base + 1 : 12, document }));
