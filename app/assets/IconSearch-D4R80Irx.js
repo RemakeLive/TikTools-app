@@ -1,1 +1,0 @@
-import{l as e}from"./icons-htPNXTDR.js";var t=e;export{t};
