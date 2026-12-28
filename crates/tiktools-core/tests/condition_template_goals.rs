@@ -4,6 +4,29 @@ use serde_json::json;
 use tiktools_core::services::AutomationService;
 
 #[test]
+fn chat_command_presets_use_exact_tokens_and_optional_arguments() {
+    let service = AutomationService::default();
+    service.upsert_event(json!({
+        "id":"specific-command","enabled":true,"trigger":"live.chat","actionIds":[],
+        "filters":[
+            {"path":"event.data.prefix","operator":"eq-text","value":"!"},
+            {"path":"event.data.command","operator":"eq-text","value":"hello"}
+        ]
+    }));
+    for (comment, expected) in [
+        ("!hello", 1),
+        ("!HELLO Ana", 1),
+        ("!helloworld", 0),
+        ("/hello", 0),
+        ("say !hello", 0),
+    ] {
+        let mut event = json!({"type":"live.chat","data":{"comment":comment}});
+        tiktools_contracts::canonicalize_chat_event(&mut event);
+        assert_eq!(service.matching_events(&event).len(), expected, "{comment}");
+    }
+}
+
+#[test]
 fn canonical_like_goals_match_observed_totals_only_on_the_current_topic() {
     let service = AutomationService::default();
     let legacy = tiktools_contracts::event_catalog::legacy_live_trigger("live.like").unwrap();

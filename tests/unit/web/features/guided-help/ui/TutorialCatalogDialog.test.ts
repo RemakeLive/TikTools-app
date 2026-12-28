@@ -397,6 +397,7 @@ it('lets the reader rehearse a web command without starting the guide or saving 
   await dialog.get(practice + ' button').trigger('click');
   expect(dialog.get(practice).text()).toContain(testMessage('en', 'automations.library.newEvent'));
   await defined(dialog.findAll('.rm-tutorial-steps button')[3]).trigger('click');
+  expect(dialog.get(practice).text()).toContain(testMessage('en', 'automations.conditionPresets.chatCommand'));
   expect(dialog.get(practice + ' [data-active]').text()).toContain('!hello');
   expect(startTour).not.toHaveBeenCalled();
   dialog.unmount();

@@ -21,7 +21,7 @@ test('Manager rejects untrusted dismissals and restores the launcher focus from 
   const frame = page.frameLocator(frameSelector);
   const request = frame.getByRole('button', { name: 'Request summaries' });
   await request.click();
-  await expect(frame.locator('output')).toContainText('Chat command');
+  await expect(frame.locator('output')).toContainText(t('automations.conditionPresets.chatCommand'));
   expect(await request.evaluate(() => ({ origin: window.origin, hasIpc: Boolean(window.ipc) })))
     .toEqual({ origin: 'null', hasIpc: false });
 

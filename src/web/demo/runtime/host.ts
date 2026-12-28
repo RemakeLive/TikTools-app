@@ -9,6 +9,7 @@ import type { AccountPlan } from '@/entities/cloud-account/api/account-types.ts'
 import type { AutomationEvent } from '../../../automation/types.ts';
 import { EVENT_CATALOG, isBuiltinEventInput } from '@automation/contracts/events.ts';
 import { sampleEventForType } from '@automation/event-registry.ts';
+import { applyChatCommandFields } from '@automation/behavior/chat-command.ts';
 import { MAX_ANYOF_GROUP_FILTERS, MAX_ANYOF_GROUPS } from '@automation/behavior/filter-simulation.ts';
 import { customInput, indexDemoRules, matchDemoRule, pinSample, requireCurrentTrigger } from './automation-events.ts';
 import { renderTemplate } from '../../../automation/behavior/templates.ts';
@@ -267,6 +268,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   function manualRule(record: LiveEvent, custom: unknown, fire: boolean) {
     const { event, source } = manualInput(record.trigger, custom, record);
     const pinned = source === 'sample' ? pinSample(record, event) : [];
+    pinned.push(...applyChatCommandFields(event, source === 'sample' ? record : undefined));
     const draft = matchDemoRule(record, event);
     const matches: { rule: LiveEvent; match: DemoMatch }[] = [];
     if (fire) {
@@ -297,6 +299,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     if (p.kind === 'action') {
       if (!isLiveAction(record)) throw new DemoRpcError('invalid_params', 'Invalid action record.');
       const { event, source } = manualInput(typeof p.trigger === 'string' ? p.trigger : 'live.chat', p.event);
+      applyChatCommandFields(event);
       return runAction(record, undefined, true, event, source);
     }
     if (!isLiveEvent(record)) throw new DemoRpcError('invalid_params', 'Invalid event record.');
@@ -955,6 +958,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   }
   function runRules(envelope: AutomationEvent) {
     if (isLegacyLiveTrigger(envelope.type)) return;
+    applyChatCommandFields(envelope);
     lastActivity.set(envelope.type, envelope);
     for (const rule of activeRules(envelope.type)) {
       const match = matchDemoRule(rule, envelope);

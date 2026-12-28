@@ -470,6 +470,15 @@ pub(crate) fn pin_event_to_record(event: &mut Value, record: &Value) -> Vec<Stri
         let Some(path) = filter.get("path").and_then(Value::as_str) else {
             continue;
         };
+        // Command presets use literal equality so e.g. !01 and !1 stay distinct.
+        let operator = match (operator, path) {
+            ("eq-text", "event.data.command" | "event.data.prefix" | "event.data.args")
+                if event.get("type").and_then(Value::as_str) == Some("live.chat") =>
+            {
+                "eq"
+            }
+            _ => operator,
+        };
         let (value, label) = match operator {
             "eq" | "starts-with" | "contains" => {
                 // `values` wins over `value` in the matcher, so the pin uses
@@ -580,7 +589,7 @@ fn coerce_pin_value(existing: Option<&Value>, value: &str) -> Value {
     }
 }
 
-/// Keeps a chat event's comment coherent with a pinned `command`: the
+/// Keeps a chat event's comment coherent with pinned command parts: the
 /// enrichment pipeline re-derives command fields from the comment, so a pin
 /// that only writes `data.command` would be stripped again against the
 /// sample's non-command comment. Rewriting the comment to the command shape
@@ -593,34 +602,31 @@ pub(crate) fn cohere_chat_command_pin(event: &mut Value) {
     let Some(data) = event.get_mut("data").and_then(Value::as_object_mut) else {
         return;
     };
-    let Some(command) = data
-        .get("command")
-        .and_then(Value::as_str)
-        .map(str::to_owned)
-    else {
-        return;
-    };
-    let comment = data
-        .get("comment")
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .to_owned();
-    if crate::contracts::parse_chat_command(&comment)
-        .is_some_and(|parsed| parsed.command == command)
-    {
+    let part = |name: &str| data.get(name).and_then(Value::as_str);
+    let (command, prefix, args) = (part("command"), part("prefix"), part("args"));
+    if command.is_none() && prefix.is_none() && args.is_none() {
         return;
     }
-    let args = data
-        .get("args")
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .to_owned();
-    let prefix = data
-        .get("prefix")
-        .and_then(Value::as_str)
+    // A prefix-only or arguments-only preset still needs a valid token.
+    let parsed = crate::contracts::parse_chat_command(part("comment").unwrap_or(""));
+    let command = command
+        .or_else(|| parsed.as_ref().map(|p| p.command.as_str()))
+        .unwrap_or("help");
+    let args = args
+        .or_else(|| parsed.as_ref().map(|p| p.args.as_str()))
+        .unwrap_or("");
+    let prefix = prefix
         .and_then(|pinned| pinned.chars().next())
         .filter(|pinned| crate::contracts::CHAT_COMMAND_PREFIXES.contains(pinned))
+        .or_else(|| parsed.as_ref().map(|p| p.prefix))
         .unwrap_or('!');
+    if parsed
+        .as_ref()
+        .is_some_and(|p| p.command == command && p.prefix == prefix && p.args == args)
+    {
+        crate::contracts::apply_chat_command_fields(data);
+        return;
+    }
     let rewritten = if args.is_empty() {
         format!("{prefix}{command}")
     } else {
@@ -727,6 +733,35 @@ mod tests {
         chat["data"]["command"] = json!("join");
         cohere_chat_command_pin(&mut chat);
         assert_eq!(chat["data"]["comment"], "!join");
+    }
+
+    #[test]
+    fn chat_command_presets_pin_a_parseable_sample() {
+        for (filters, expected) in [
+            (
+                json!([{"path":"event.data.prefix", "operator":"in", "values":["!", "/"]}]),
+                "!help",
+            ),
+            (
+                json!([{"path":"event.data.prefix", "operator":"eq-text", "value":"/"}]),
+                "/help",
+            ),
+            (
+                json!([
+                    {"path":"event.data.prefix", "operator":"eq-text", "value":"/"},
+                    {"path":"event.data.command", "operator":"eq-text", "value":"01"},
+                    {"path":"event.data.args", "operator":"contains", "value":"Blue Moon"}
+                ]),
+                "/01 Blue Moon",
+            ),
+        ] {
+            let mut chat = sample_automation_event("live.chat");
+            let pinned = pin_event_to_record(&mut chat, &json!({"filters":filters}));
+            assert_eq!(pinned.len(), filters.as_array().unwrap().len());
+            cohere_chat_command_pin(&mut chat);
+            assert_eq!(chat["data"]["comment"], expected);
+            assert!(chat["data"]["command"].is_string());
+        }
     }
 
     #[test]

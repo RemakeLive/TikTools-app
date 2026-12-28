@@ -6,6 +6,62 @@ import { translator } from '../../src/web/shared/i18n/test-message.ts';
 import { fieldsForEventType } from '../../src/automation/event-registry.ts';
 import { isRecord } from '../unit/support/json.ts';
 
+test('chat command templates choose a prefix by keyboard and save a complete command on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const state = emptyState();
+  state.automationSnapshot = {
+    actions: [], actionTypes: [], plugins: [], eventTypes: [], translations: {},
+    events: [{
+      schemaVersion: 1, id: 'commands', name: 'Command rule', enabled: false, trigger: EVENT_KIND.liveChat,
+      filters: [], cooldownMs: 0, cooldownScope: 'global', runMode: 'all', actionIds: [],
+    }],
+  };
+  const locale = 'es';
+  const t = translator(locale);
+  const capture = await installFakeHost(page, state, { locale });
+  await openApp(page, ROUTE.automations);
+  await page.locator('.automation-library tbody tr').filter({ hasText: 'Command rule' }).click();
+  const saved = async () => {
+    const events = (await readHostState(page)).automationSnapshot['events'];
+    return Array.isArray(events) && isRecord(events[0]) ? events[0] : undefined;
+  };
+  async function selectPreset(preset: string) {
+    await page.getByRole('button', { name: t('automations.conditions.templates') }).click();
+    const catalog = page.getByRole('dialog', { name: t('automations.conditions.templatesTitle'), exact: true });
+    await catalog.getByRole('searchbox').fill('/');
+    const title = t('automations.conditionPresets.' + preset);
+    await catalog.getByRole('button', { name: title, exact: true }).click();
+    return page.getByRole('dialog', { name: t('automations.conditions.configure', { title }), exact: true });
+  }
+  const save = page.getByRole('button', { name: t('automations.editor.save'), exact: true });
+  const apply = { name: t('automations.conditions.apply'), exact: true };
+  await test.step('Select slash with the arrow key', async () => {
+    const dialog = await selectPreset('chatCommandPrefix');
+    await expect(dialog.getByRole('radio')).toHaveCount(7);
+    await expect(dialog.getByRole('radio', { name: '!' })).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(dialog.getByRole('radio', { name: '/' })).toBeChecked();
+    await dialog.getByRole('button', apply).click();
+    await save.click();
+    await expect.poll(saved).toMatchObject({ filters: [{ path: 'event.data.prefix', operator: 'eq-text', value: '/' }] });
+  });
+  await test.step('Require a name and store two exact conditions in place of the prefix rule', async () => {
+    const dialog = await selectPreset('chatCommand');
+    await dialog.getByRole('textbox').fill('/');
+    await expect(dialog.getByRole('button', apply)).toBeDisabled();
+    await expect(dialog.getByRole('status').filter({ hasText: t('automations.conditionPresets.invalidCommand') })).toBeVisible();
+    await dialog.getByRole('textbox').fill('/Play');
+    await dialog.getByRole('button', apply).click();
+    await save.click();
+    await expect.poll(saved).toMatchObject({ matchMode: 'and', filters: [
+      { path: 'event.data.prefix', operator: 'eq-text', value: '/' },
+      { path: 'event.data.command', operator: 'eq-text', value: 'play' },
+    ] });
+  });
+  await assertNoUnhandledCalls(page);
+  capture.assertClean();
+});
+
 for (const [mobile, trigger, locale] of [
   [false, EVENT_KIND.liveLike, 'en'],
   [true, EVENT_KIND.liveLike, 'en'],

@@ -24,6 +24,30 @@ const firstGiftTick = 3;
 const retired = { ...gift, trigger: EVENT_KIND.tiktokGift };
 const rejected = { code: 'invalid_params' };
 
+it('previews a command rule using a pinned sample and the actual comment in custom data', async () => {
+  const { client, dispose } = createDemoFixture('feed');
+  try {
+    const record = { ...gift, trigger: EVENT_KIND.liveChat, filters: [
+      { path: 'event.data.prefix', operator: 'eq-text', value: '/' },
+      { path: 'event.data.command', operator: 'eq-text', value: 'play' },
+    ] };
+    const log = { ...action, config: { message: '{{event.data.command}} {{event.data.args}}' } };
+    await client.call(RPC.automationCreate, { kind: 'action', record: log });
+    const params = { kind: 'event', record };
+    await expect(client.call(RPC.automationTest, params)).resolves.toMatchObject({
+      eventSource: 'sample', eventData: { comment: '/play' }, status: 'ok',
+    });
+    const event = { data: { comment: '/PLAY Blue Moon', command: 'stop' } };
+    await expect(client.call(RPC.automationTest, { ...params, event })).resolves.toMatchObject({
+      eventSource: 'custom', summary: 'play Blue Moon', status: 'ok', pinned: [],
+    });
+    const fake = { data: { comment: 'hi', command: 'play', prefix: '/' } };
+    await expect(client.call(RPC.automationFire, { record, event: fake })).resolves.toMatchObject({ draftMatched: false });
+  } finally {
+    dispose();
+  }
+});
+
 it('keeps every retired input out of dispatch while indexing current and plugin topics in order', () => {
   const historical = V1_LIVE_INPUTS.map(({ legacyId }) => ({ ...gift, id: legacyId, trigger: legacyId }));
   const winner = { ...gift, id: 'winner', trigger: winnerType };

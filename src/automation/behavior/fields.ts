@@ -109,7 +109,10 @@ export function fieldsForTrigger(trigger: string): EventFieldDefinition[] {
       kind,
       hint: { default: hintText, i18key: hintKey },
     };
-    if (field.path.startsWith('event.data.')) data.push(definition);
+    // Keep the full comment first when command parts are available. This is
+    // also the default field when a new condition is added by hand.
+    if (trigger === 'live.chat' && field.path === 'event.data.comment') data.unshift(definition);
+    else if (field.path.startsWith('event.data.')) data.push(definition);
     else if (field.path.startsWith('event.user.')) identity.push(definition);
     else intel.push(definition);
   }

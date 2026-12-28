@@ -15,7 +15,8 @@ export function isHostedTrigger(value: string): value is HostedTrigger {
 // The public relay omits private identities, membership flags, processors and totals.
 // Intersect these paths with the shared registry so presets and pickers stay in sync.
 const relayFields: Record<HostedTrigger, readonly string[]> = {
-  'live.chat': ['event.data.comment'],
+  // Command parts are derived locally from the public comment before matching.
+  'live.chat': ['event.data.comment', 'event.data.prefix', 'event.data.command', 'event.data.args'],
   'live.gift': ['event.data.giftName', 'event.data.repeatCount', 'event.data.streakable', 'event.data.repeatEnd'],
   'live.like': ['event.data.count'],
   'live.follow': ['event.data.action'],

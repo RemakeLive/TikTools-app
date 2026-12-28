@@ -24,6 +24,7 @@ export default {
   'automation.event.field.event.data.text.label': 'Texte',
   'automation.event.field.event.data.content.label': 'Contenu',
   'automation.event.field.event.data.command.label': 'Commande',
+  'automation.event.field.event.data.prefix.label': 'Préfixe',
   'automation.event.field.event.data.args.label': 'Arguments',
   'automation.event.field.event.data.count.label': 'Nombre',
   'automation.event.field.event.data.total.label': 'Total',

@@ -140,11 +140,16 @@ it('configures a real condition template and discards it with the other unsaved 
   const dialog = new DOMWrapper(defined(document.querySelector<HTMLDialogElement>('dialog[open]')));
   await defined(dialog.findAll('button').find(item => item.attributes('aria-label') === t('automations.conditionPresets.chatCommand'))).trigger('click');
   await nextTick();
-  await dialog.get('input').setValue('!next');
+  await dialog.get('input').setValue('next');
+  expect(defined(dialog.findAll('button').find(item => item.text() === t('automations.conditions.apply'))).attributes('disabled')).toBeDefined();
+  await dialog.get('input').setValue('!Next');
   await defined(dialog.findAll('button').find(item => item.text() === t('automations.conditions.apply'))).trigger('click');
   const changed = defined(defined(wrapper.emitted<[LiveEvent]>('change')).at(-1))[0];
   expect(changed.name).toBe('Chat command');
-  expect(changed.filters).toEqual([{ path: 'event.data.comment', operator: 'starts-with', value: '!next' }]);
+  expect(changed.filters).toEqual([
+    { path: 'event.data.prefix', operator: 'eq-text', value: '!' },
+    { path: 'event.data.command', operator: 'eq-text', value: 'next' },
+  ]);
   expect(changed.matchMode).toBe('and');
   expect(changed.anyOf).toBeUndefined();
   expect(event.filters).toEqual([]);

@@ -3,6 +3,7 @@ import type { Localized } from './types.ts';
 import { liveGoalTemplates } from './live-goal-templates.ts';
 import { liveTopic } from '../live-topics.ts';
 import { fieldsForTrigger } from './fields.ts';
+import { CHAT_COMMAND_PREFIXES } from './chat-command.ts';
 
 const copy = (key: string, fallback: string): Localized => ({ default: fallback, i18key: `automations.conditionPresets.${key}` });
 const param = (key: string, label: string, kind: ConditionTemplateParam['kind'], value: string): ConditionTemplateParam => ({
@@ -25,8 +26,18 @@ export function builtinConditionTemplates(): ConditionTemplate[] {
   return [
     preset('chatKeyword', 'Message contains text', 'Match a word or phrase in the chat message.', chat,
       [reference('event.data.comment', 'contains', 'keyword')], [param('keyword', 'Text', 'text', 'hello')]),
-    preset('chatCommand', 'Chat command', 'Match the beginning of a chat message.', chat,
-      [reference('event.data.comment', 'starts-with', 'command')], [param('command', 'Command', 'text', '!help')]),
+    preset('chatCommand', 'Specific command', 'Enter !help or /play. Extra words after the command are allowed.', chat, [
+      { path: 'event.data.prefix', operator: 'eq-text', value: { param: 'command', commandPart: 'prefix' } },
+      { path: 'event.data.command', operator: 'eq-text', value: { param: 'command', commandPart: 'command' } },
+    ], [param('command', 'Command', 'command', '!help')]),
+    preset('anyChatCommand', 'Any command', 'Match a command starting with ! / - . $ > or ?', chat,
+      [{ path: 'event.data.prefix', operator: 'in', value: '', values: [...CHAT_COMMAND_PREFIXES] }]),
+    preset('chatCommandPrefix', 'Command prefix', 'Choose the symbol directly before the command name.', chat,
+      [reference('event.data.prefix', 'eq-text', 'prefix')], [param('prefix', 'Prefix', 'prefix', '!')]),
+    preset('chatCommandArgs', 'Command arguments', 'Find text after a command, like Blue in /play Blue Moon.', chat,
+      [reference('event.data.args', 'contains', 'keyword')], [param('keyword', 'Text', 'text', 'Blue')]),
+    preset('chatStartsWith', 'Message starts with', 'Match the first characters of a message, including partial words.', chat,
+      [reference('event.data.comment', 'starts-with', 'keyword')], [param('keyword', 'Text', 'text', 'hello')]),
     preset('specificGift', 'Specific gift', 'Match a gift by its name.', gift,
       [reference('event.data.giftName', 'eq', 'gift')], [param('gift', 'Gift', 'gift', 'Rose')]),
     preset('minimumGift', 'Minimum TikTok diamond value', 'Match gifts with the specified per-gift diamond value or higher. Other currencies do not match.', gift,
