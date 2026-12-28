@@ -74,6 +74,7 @@ export class WebBackendClient {
     try {
       response = await fetch(`${this.origin}${path}`, {
         ...init,
+        signal: init.signal ?? AbortSignal.timeout(30_000),
         redirect: 'error',
         credentials: 'omit',
         headers: { ...jsonHeaders(this.#token), ...init.headers },

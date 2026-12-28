@@ -27,7 +27,7 @@ fallback. See [#428](https://github.com/RemakeLive/TikTools-app/issues/428).
 
 ## Run the Web app, Stage and RemakeBackend locally
 
-Run `bun scripts/task.ts web-app local` after `bun ci`. The launcher uses the trusted checkout at `~/Documentos/GitHub/RemakeBackend`. On other machines set `REMAKE_BACKEND_DIR` to its root. Use revision `4fb43d4d1c4113e46ba04a029e10ac735175f3f4` or a compatible successor. The first build requires Cargo and the dependencies for the hosted profile.
+Run `bun scripts/task.ts web-app local` after `bun ci`. The launcher uses the trusted checkout at `~/Documentos/GitHub/RemakeBackend`. On other machines set `REMAKE_BACKEND_DIR` to its root. Use revision `4ef467a6ddcd1eb2504964b14e919ca1ab77788f` or a compatible successor. The first build requires Cargo and the dependencies for the hosted profile.
 
 1. Open the printed demo URL and click **Go to app**, or open the printed app URL directly. The local site and backend use loopback ports 4175 and 4180. Stop the launcher before running browser tests on the same ports.
 2. Use only the disposable Playwright fixture account `creator@example.test` with the synthetic password `web-test-password`. Each start creates a new temporary database.

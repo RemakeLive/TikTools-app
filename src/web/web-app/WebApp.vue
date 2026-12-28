@@ -26,6 +26,7 @@ import { overlayPlayerUrl, WebBackendClient, WebBackendError, type CloudRecord, 
 import { connectWebLive } from './api/live-client.ts';
 import { messageLimit } from '@tiktools/stage-alerts';
 import { stageSources } from './stage-sources.ts';
+import { accountStorage } from './session-storage.ts';
 import { useStageProjects } from './stage-projects.ts';
 import { useStageAlerts } from './useStageAlerts.ts';
 import { copyText } from './clipboard.ts';
@@ -77,13 +78,14 @@ const copied = ref(false);
 const pluginReady = ref(false);
 const live = createLiveSessionController();
 const overlayUrlField = ref<{ focus(): void; select(): void }>();
-const sources = stageSources(client);
+const storage = accountStorage();
+const sources = stageSources(client, storage);
 const sessionKey = 'tiktools-web-session';
 const expiryKey = sessionKey + '-expiry';
 let expiryTimer: number | undefined;
 function scheduleExpiry() {
   window.clearTimeout(expiryTimer);
-  const seconds = Number(sessionStorage.getItem(expiryKey));
+  const seconds = Number(storage.getItem(expiryKey));
   if (!seconds || !Number.isFinite(seconds)) return;
   const remaining = seconds * 1000 - Date.now();
   if (remaining <= 0) resetWorkspace();
@@ -150,8 +152,8 @@ async function signIn(email: string, password: string, registering: boolean): Pr
   try {
     const session = await client.login(email, password, registering ? 'register' : 'login');
     sources.clear();
-    sessionStorage.setItem(sessionKey, session.token);
-    sessionStorage.setItem(expiryKey, String(session.expiresAt));
+    storage.setItem(sessionKey, session.token);
+    storage.setItem(expiryKey, String(session.expiresAt));
     await loadWorkspace(owner);
     return undefined;
   } catch (error) {
@@ -177,7 +179,7 @@ function clearLiveState(): void {
 
 function resetWorkspace(notify = true): void {
   window.clearTimeout(expiryTimer);
-  sessionStorage.removeItem(expiryKey);
+  storage.removeItem(expiryKey);
   const wasOpen = signedIn.value;
   account += 1;
   clearLiveState();
@@ -190,7 +192,7 @@ function resetWorkspace(notify = true): void {
   reducedMotion.value = false;
   status.value = '';
   catalog.value = [...WEB_PLUGIN_CATALOG];
-  sessionStorage.removeItem(sessionKey);
+  storage.removeItem(sessionKey);
   sources.clear();
   stageStatus.value = '';
   project.clear();
@@ -206,7 +208,7 @@ function resetWorkspace(notify = true): void {
 }
 
 async function signOut(): Promise<void> {
-  if (overlayBusy.value || busy.value) return;
+  if (!signedIn.value) return;
   busy.value = true;
   const logout = client.logout();
   resetWorkspace(false);
@@ -243,13 +245,18 @@ async function savePreferences(): Promise<void> {
 
 async function connectLive(): Promise<void> {
   const handle = liveHandle.value.trim().replace(/^@/, '');
-  if (liveBusy.value || !signedIn.value || !handle) return;
-  disconnectLive();
-  const mine = ++attempt;
-  if (handle.length > 24 || handle.endsWith('.') || /[\s/@]/.test(handle)) {
+  if (liveBusy.value || !signedIn.value) return;
+  const local = new URL(client.origin).hostname === '127.0.0.1';
+  if (!(local && handle === 'local-test') && (!/^[a-zA-Z0-9._]{1,24}$/.test(handle) || handle.endsWith('.'))) {
     status.value = t.value.invalidChannel;
     return;
   }
+  if (liveConnected.value && activity.connection.activeCreator.toLowerCase() === handle.toLowerCase()) {
+    await router.push('/feed');
+    return;
+  }
+  disconnectLive();
+  const mine = ++attempt;
   liveBusy.value = true;
   status.value = t.value.liveConnecting;
   try {
@@ -428,7 +435,7 @@ onMounted(() => {
     loginSize.observe(panel);
     window.addEventListener('keydown', closeLogin);
   }
-  const saved = sessionStorage.getItem(sessionKey);
+  const saved = storage.getItem(sessionKey);
   if (!saved) {
     if (loginOnly && new URLSearchParams(location.search).get('resume') === '1') {
       parent.postMessage('tiktools:workspace-logout', location.origin);
@@ -495,7 +502,7 @@ onBeforeUnmount(() => {
 
     <WorkspaceShell
       v-else :locale="locale" :channel="liveConnected ? activity.connection.activeCreator : ''"
-      :installed="installed.has(STAGE_ALERTS_PLUGIN_ID)" :busy="busy || overlayBusy" :status="status"
+      :installed="installed.has(STAGE_ALERTS_PLUGIN_ID)" :status="status"
       @logout="signOut" @disconnect="disconnectLive()"
     >
       <FeedPage v-if="page === 'feed' && liveConnected" />
@@ -532,14 +539,14 @@ onBeforeUnmount(() => {
             <BaseButton v-else-if="liveConnected" @click="router.push('/feed')">{{ translate('navigation.feed') }}</BaseButton>
           </LiveConnectionFrame>
           <nav class="web-shortcuts" :aria-label="translate('navigation.sections.workspace')">
-            <button type="button" @click="router.push('/automations')">
+            <BaseButton variant="ghost" @click="router.push('/automations')">
               <IconFlow /><span>{{ translate('points.rules.title') }}<small>{{ translate('navigation.automations') }}</small></span>
               <IconChevronRight />
-            </button>
-            <button type="button" @click="router.push(installed.has(STAGE_ALERTS_PLUGIN_ID) ? '/stage' : '/plugins')">
+            </BaseButton>
+            <BaseButton variant="ghost" @click="router.push(installed.has(STAGE_ALERTS_PLUGIN_ID) ? '/stage' : '/plugins')">
               <IconLayers /><span>{{ t.stageAlerts }}<small>{{ t.stageProjects }}</small></span>
               <IconChevronRight />
-            </button>
+            </BaseButton>
           </nav>
         </div>
       </div>

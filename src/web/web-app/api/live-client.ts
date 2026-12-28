@@ -121,6 +121,8 @@ export async function connectWebLive(
     }
     combined.throwIfAborted();
     const room = first.roomId;
+    clearTimeout(timer);
+    timer = setTimeout(close, idleLimitMs);
     onRoom(room);
     async function listen() {
       for await (const frame of stream) {

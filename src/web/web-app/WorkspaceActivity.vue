@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
+import BaseSpinBox from '@/shared/ui/spin-box/BaseSpinBox.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import { activities, type Activity, type useWebActivity } from './activity.ts';
 import { webAppCopy } from './copy.ts';
@@ -22,12 +23,6 @@ const peak = computed(() => Math.max(...Object.values(totals), 1));
 function label(key: Activity) {
   return key === 'gift' ? t('feed.filters.gift') : t('points.rules.sources.' + key + '.label');
 }
-function change(key: Activity, event: Event) {
-  if (!(event.target instanceof HTMLInputElement)) return;
-  const input = event.target;
-  if (input.validity.valid) rates[key] = input.valueAsNumber;
-  input.value = String(rates[key]);
-}
 </script>
 
 <template>
@@ -36,11 +31,11 @@ function change(key: Activity, event: Event) {
       <h1>{{ t('navigation.' + (page === 'behavior' ? 'automations' : page)) }}</h1>
       <p>{{ copy.sessionHint }}</p>
       <BasePanel v-if="page === 'behavior'" :title="t('points.rules.title')">
-        <label v-for="key in activities" :key="key" class="web-metric">
+        <div v-for="key in activities" :key="key" class="web-metric">
           {{ label(key) }}
-          <input type="number" min="0" max="10000" step="1" required :value="rates[key]" @change="change(key, $event)" />
+          <BaseSpinBox v-model="rates[key]" :min="0" :max="10000" :precision="0" :aria-label="label(key)" />
           {{ t('navigation.points') }}
-        </label>
+        </div>
       </BasePanel>
       <BasePanel v-else-if="page === 'analytics'" :title="t('analytics.insights.mix')">
         <div v-for="key in activities" :key="key" class="web-metric">

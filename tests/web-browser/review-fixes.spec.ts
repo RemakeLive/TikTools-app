@@ -114,3 +114,35 @@ test('sign-out clears preferences and ignores a delayed save response', async ({
   await expect(page.getByRole('status', { name: 'TikTools web' })).toBeEmpty();
   await expect(page.getByText('preferences · r999')).toHaveCount(0);
 });
+
+test('storage restrictions and pending Stage requests do not block logout', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'sessionStorage', {
+      get() { throw new DOMException('Storage unavailable', 'SecurityError'); },
+    });
+  });
+  await page.goto(entry);
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByLabel('Email').fill('memory-only@example.test');
+  await page.locator('#login-password').fill('memory-only-test');
+  await page.locator('button[type=submit]').click();
+  await expect(page.locator('[data-live-empty]')).toBeVisible();
+
+  const pending = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  await page.route('**/v1/overlays/*/tokens', async route => {
+    pending.resolve();
+    await release.promise;
+    await route.fulfill({ json: { overlay_id: 'main', token: 'previous', id: 'source' } });
+  });
+  await openTab(page, 'Plugins');
+  await page.locator('[data-plugin-id="tiktools.stage-alerts"]').getByRole('button', { name: 'Install' }).click();
+  await pending.promise;
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeEnabled();
+  const response = page.waitForResponse('**/v1/overlays/*/tokens');
+  release.resolve();
+  await response;
+  await expect(page.locator('[data-stage-alerts]')).toHaveCount(0);
+  await expect(page.getByRole('status', { name: 'TikTools web' })).toBeEmpty();
+});

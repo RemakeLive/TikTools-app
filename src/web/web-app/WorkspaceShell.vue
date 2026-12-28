@@ -18,7 +18,6 @@ const props = defineProps<{
   locale: Locale;
   channel: string;
   installed: boolean;
-  busy: boolean;
   status: string;
 }>();
 defineEmits<{ logout: []; disconnect: [] }>();
@@ -58,11 +57,11 @@ const sections = computed(() => [
         <strong class="web-brand"><img src="../icon.svg" alt="" width="24" height="24" />TikTools</strong>
         <div class="web-channel">
           <template v-if="channel">
-            <button type="button" @click="router.push('/connections')">@{{ channel }}</button>
+            <BaseButton variant="ghost" @click="router.push('/connections')">@{{ channel }}</BaseButton>
             <BaseButton @click="$emit('disconnect')">{{ copy.liveDisconnect }}</BaseButton>
           </template>
         </div>
-        <BaseButton variant="ghost" :aria-label="copy.signOut" :title="copy.signOut" :disabled="busy" @click="$emit('logout')">
+        <BaseButton variant="ghost" :aria-label="copy.signOut" :title="copy.signOut" @click="$emit('logout')">
           <template #icon><IconLogOut /></template>
           <span class="web-bar__label">{{ copy.signOut }}</span>
         </BaseButton>

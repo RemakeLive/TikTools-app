@@ -118,6 +118,17 @@ test('replacing a LIVE channel clears the previous creator feed before the new s
   expect(wrapper.text()).toContain('creator_a-hello');
   await wrapper.get('a[href="/connections"]').trigger('click');
   await flushPromises();
+  const field = wrapper.get('input[aria-label="Creator handle"]');
+  await field.setValue('@');
+  await wrapper.get('.web-live form').trigger('submit');
+  expect(wrapper.text()).toContain('Check the creator handle');
+  await field.setValue('@Creator_A');
+  await wrapper.get('.web-live form').trigger('submit');
+  await flushPromises();
+  expect(live.connectWebLive).toHaveBeenCalledTimes(1);
+  expect(wrapper.text()).toContain('creator_a-hello');
+  await wrapper.get('a[href="/connections"]').trigger('click');
+  await flushPromises();
   await wrapper.get('input[aria-label="Creator handle"]').setValue('creator_b');
   await wrapper.get('.web-live form').trigger('submit');
   await flushPromises();
