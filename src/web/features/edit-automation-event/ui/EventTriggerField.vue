@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, inject, onBeforeUnmount, ref, watch } from 'vue';
 import { liveTopic } from '@automation/live-topics.ts';
+import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
+import { isHostedTrigger } from '@/web-app/triggers.ts';
 import type { LiveAction, LiveEvent, PluginEventType } from '@automation/behavior/types.ts';
 import { cloneRecord } from '@/entities/automation/lib/automation-records.ts';
 import { editableConditions, liveRuleScope } from '@/entities/automation/lib/live-rule-scope.ts';
@@ -22,6 +24,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ change: [patch: Partial<LiveEvent>] }>();
 const { t, triggers, triggerName } = useAutomationText();
+const hosted = useHostedWorkspace();
 const client = inject(controlClientKey, null);
 const scope = computed(() => liveRuleScope(props.event));
 const canonical = computed(() => liveTopic(props.event.trigger)?.id);
@@ -39,10 +42,12 @@ const confirmationMessage = computed(() => leavingLive.value
 let generation = 0;
 
 const triggerOptions = computed(() => {
-  const options: SearchOption[] = triggers(props.eventTypes).map((option) => ({
-    value: option.value,
-    label: option.plugin ? `${option.label} (${option.plugin})` : option.label,
-  }));
+  const options: SearchOption[] = triggers(props.eventTypes)
+    .filter(option => !hosted || isHostedTrigger(option.value))
+    .map((option) => ({
+      value: option.value,
+      label: option.plugin ? `${option.label} (${option.plugin})` : option.label,
+    }));
   // Legacy provider triggers remain readable without offering them for new rules.
   const value = props.event.trigger;
   if (value && !options.some(option => option.value === value)) {
@@ -99,7 +104,7 @@ function askToWiden(trigger: string): void {
 }
 
 function select(trigger: string): void {
-  if (!trigger || trigger === props.event.trigger || checking.value) return;
+  if (!trigger || trigger === props.event.trigger || checking.value || (hosted && !isHostedTrigger(trigger))) return;
   if (scope.value === 'legacy' || (scope.value && !liveTopic(trigger))) {
     if (trigger === canonical.value) void review();
     else askToWiden(trigger);

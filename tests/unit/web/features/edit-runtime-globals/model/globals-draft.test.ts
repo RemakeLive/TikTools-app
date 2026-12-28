@@ -25,6 +25,27 @@ describe('globals draft rows', () => {
       [5, 'duplicateKey'],
     ]);
   });
+
+  it('rejects unsafe browser integers and reserved names without changing desktop validation', () => {
+    const rows = [
+      { id: 1, key: 'limit', kind: 'number', value: '9007199254740993' },
+      { id: 2, key: 'ratio', kind: 'number', value: '1.25' },
+      { id: 3, key: 'constructor', kind: 'text', value: 'name' },
+    ] as const;
+    expect([...validateGlobalRows(rows, true)]).toEqual([[1, 'unsafeInteger'], [3, 'reservedKey']]);
+    expect(validateGlobalRows(rows).size).toBe(0);
+  });
+
+  it('counts characters and list entries using the portable document limits', () => {
+    const rows = [
+      { id: 1, key: 'title', kind: 'text', value: '𐍈'.repeat(512) },
+      { id: 2, key: 'subtitle', kind: 'text', value: 'a'.repeat(513) },
+      { id: 3, key: 'names', kind: 'list', value: JSON.stringify(['x'.repeat(129)]) },
+      { id: 4, key: 'options', kind: 'list', value: JSON.stringify(Array(33).fill('a')) },
+    ] as const;
+    expect([...validateGlobalRows(rows, true)]).toEqual([[2, 'valueTooLong'], [3, 'invalidList'], [4, 'invalidList']]);
+    expect(validateGlobalRows(rows).size).toBe(0);
+  });
 });
 
 describe('useGlobalsDraft', () => {

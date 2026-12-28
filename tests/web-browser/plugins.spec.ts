@@ -28,7 +28,7 @@ test('web plugins install in an opaque sandbox and desktop plugins stay locked',
   await expect(declarative.getByRole('button', { name: 'Install' })).toBeDisabled();
   await expect(page.locator('[data-stage-alerts]')).toHaveCount(0);
 
-  await page.locator('[data-plugin-id="tiktools.stage-alerts"]').getByRole('button', { name: 'Install' }).click();
+  await page.locator('[data-plugin-id="tiktools.stage-alerts"]').getByRole('button', { name: /^(Install|Open)$/ }).click();
   const frame = page.locator('iframe[data-plugin-frame]');
   await expect(frame).toHaveAttribute('sandbox', 'allow-scripts');
   const plugin = page.frameLocator('iframe[data-plugin-frame]');

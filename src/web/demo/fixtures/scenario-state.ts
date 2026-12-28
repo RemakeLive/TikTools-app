@@ -1,3 +1,5 @@
+import { logType } from '@automation/behavior/log-type.ts';
+export { logType } from '@automation/behavior/log-type.ts';
 import type { BehaviorSnapshot } from '../../../automation/behavior/types.ts';
 // The demo host serves the same host-owned catalog the real host stamps
 // into every behavior snapshot, so the template gallery is not empty.
@@ -8,13 +10,6 @@ import { demoViewers, demoGifts } from './audience.ts';
 
 export const DEMO_AT = 1_760_000_000_000;
 const text = (value: string) => ({ default: value, i18key: `demo.${value.replaceAll(/[^a-zA-Z]/g, '').slice(0, 40)}` });
-export const logType = {
-  id: 'core.log', version: 1,
-  title: { default: 'Write to the log', i18key: 'automation.action.core.log.title' },
-  description: { default: 'Leave a line in the automation log.', i18key: 'automation.action.core.log.description' },
-  tag: 'log', source: { kind: 'builtin' }, requiredCapabilities: [],
-  fields: [{ key: 'message', kind: 'textarea', label: { default: 'Message', i18key: 'automation.action.core.log.field.message.label' }, value: 'Hello {{ user.nickname }}', template: true }],
-} satisfies BehaviorSnapshot['actionTypes'][number];
 
 const fetchType = {
   id: 'core.fetch', version: 1,

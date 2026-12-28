@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import DiagnosticStatusAction from "@/shared/diagnostics/DiagnosticStatusAction.vue";
-import { storeToRefs } from 'pinia';
-import { computed, onBeforeUnmount } from 'vue';
+import { computed, onBeforeUnmount, reactive, toRefs } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useDiscoveryStore } from '@/entities/live-room/model/discovery-store.ts';
+import { createDiscoveryState } from '@/entities/live-room/model/discovery-state.ts';
+import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
 import { formatCount } from '@/shared/lib/intl.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
@@ -22,9 +23,22 @@ const props = defineProps<{
 const emit = defineEmits<{ connect: [room: LiveChannel] }>();
 
 const { t, locale } = useI18n();
-const store = useDiscoveryStore();
-onBeforeUnmount(() => store.setOpen(false));
-const { open, keyword, rooms, status, error, notice, nextOffset, randomCandidate } = storeToRefs(store);
+const hosted = useHostedWorkspace();
+// A web account owns its own results, pending requests and debounce timers.
+const store = hosted ? reactive(createDiscoveryState(hosted.discover)) : useDiscoveryStore();
+onBeforeUnmount(() => hosted ? store.dispose() : store.setOpen(false));
+const { keyword, rooms, status, error, notice, nextOffset, randomCandidate } = toRefs(store);
+const open = computed(() => Boolean(hosted) || store.open);
+const locked = computed(() => hosted?.busy.value || hosted?.connected.value);
+
+function connect(room: LiveChannel): void {
+  if (store.isStale()) {
+    store.markStale();
+    store.refresh();
+    return;
+  }
+  emit('connect', room);
+}
 
 const columns = computed(() => [
   { key: 'uniqueId', label: t('connections.explore.creator'), width: '34%' },
@@ -40,7 +54,7 @@ const statusMessage = computed(() => {
     case 'loading':
       return t('connections.explore.loading');
     case 'error':
-      return t('connections.explore.error', { message: error.value });
+      return hosted ? t('diagnostics.discoveryFailed') : t('connections.explore.error', { message: error.value });
     case 'auth_required':
       return t('connections.explore.authRequired');
     case 'rate_limited':
@@ -57,8 +71,9 @@ const retryable = computed(() => status.value === 'error' || status.value === 'r
 <template>
   <BasePanel
     class="live-explorer"
+    :class="{ 'live-explorer--compact': hosted && !rooms.length }"
     :title="t('connections.explore.title')"
-    header-layout="inline"
+    :header-layout="hosted ? 'stacked' : 'inline'"
     flush
   >
     <template #actions>
@@ -70,13 +85,24 @@ const retryable = computed(() => status.value === 'error' || status.value === 'r
           size="sm"
           :placeholder="t('connections.explore.search')"
           :aria-label="t('connections.explore.search')"
+          :maxlength="hosted ? 64 : undefined"
+          autocomplete="off"
+          @keydown.enter.prevent="store.refresh()"
           @update:model-value="store.setKeyword"
         >
           <template #prefix>
             <IconSearch />
           </template>
         </BaseTextField>
+        <BaseButton
+          v-if="hosted && status === 'idle'"
+          size="sm"
+          @click="store.refresh()"
+        >
+          {{ t('connections.explore.open') }}
+        </BaseButton>
         <BaseIconButton
+          v-else
           :label="t('connections.explore.refresh')"
           size="sm"
           @click="store.refresh()"
@@ -93,7 +119,7 @@ const retryable = computed(() => status.value === 'error' || status.value === 'r
         </BaseIconButton>
       </div>
       <BaseButton
-        v-if="open"
+        v-if="open && !hosted"
         size="sm"
         variant="ghost"
         @click="store.setOpen(false)"
@@ -128,7 +154,8 @@ const retryable = computed(() => status.value === 'error' || status.value === 'r
         <BaseButton
           size="sm"
           variant="primary"
-          @click="emit('connect', randomCandidate)"
+          :disabled="locked"
+          @click="connect(randomCandidate)"
         >
           {{ t('connection.connect') }}
         </BaseButton>
@@ -141,7 +168,7 @@ const retryable = computed(() => status.value === 'error' || status.value === 'r
         </BaseButton>
       </div>
       <DiagnosticStatusAction
-        v-if="status === 'error'"
+        v-if="!hosted && status === 'error'"
         :label="t('diagnostics.discoveryFailed')"
         source="discovery"
       />
@@ -181,7 +208,8 @@ const retryable = computed(() => status.value === 'error' || status.value === 'r
         <template #cell-connect="{ row }">
           <BaseButton
             size="sm"
-            @click="emit('connect', row)"
+            :disabled="locked"
+            @click="connect(row)"
           >
             {{ t('connection.connect') }}
           </BaseButton>

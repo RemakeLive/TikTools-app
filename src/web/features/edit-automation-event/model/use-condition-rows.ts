@@ -7,11 +7,14 @@ import {
   conditionFields,
   filterValues,
   needsValue,
+  newFilter,
   OPERATOR_CODE,
   withField,
   withOperator,
 } from '@/entities/automation/lib/conditions.ts';
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
+import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
+import { isHostedEventField } from '@/web-app/triggers.ts';
 
 const CUSTOM = '__custom__';
 
@@ -68,8 +71,16 @@ export function useConditionRows(
   conditions: Readonly<Ref<EventFilter[]>>,
 ) {
   const { locale, operatorName, t } = useAutomationText();
-  const fields = computed(() => conditionFields(trigger(), locale.value));
+  const hosted = useHostedWorkspace();
+  const fields = computed(() => conditionFields(trigger(), locale.value)
+    .filter(field => !hosted || isHostedEventField(trigger(), field.path)));
   const byPath = computed(() => new Map(fields.value.map(field => [field.path, field])));
+
+  function initialFilter(): EventFilter {
+    const filter = newFilter(trigger());
+    const first = fields.value[0];
+    return hosted && first ? withField(trigger(), filter, first.path) : filter;
+  }
 
   function operator(value: FilterOperator): ConditionOperator {
     return {
@@ -90,6 +101,7 @@ export function useConditionRows(
       customValue: field.kind === 'gift' || field.kind === 'user' || Boolean(field.options.length),
       operators: operatorsFor(field.kind).map(operator),
     }));
+    if (hosted && conditions.value.every(filter => byPath.value.has(filter.path))) return result;
     // A provider template can compare an unregistered numeric path, e.g. an observed aggregation total.
     const customOperators = new Set(operatorsForPath(trigger(), ''));
     for (const filter of conditions.value) {
@@ -103,7 +115,7 @@ export function useConditionRows(
 
   const rows = computed(() => conditions.value.map((filter, index) => {
     const field = byPath.value.get(filter.path);
-    return { index, filter, kind: field?.kind, options: field?.options ?? [], known: Boolean(field) };
+    return { index, filter, kind: field?.kind, options: field?.options ?? [], known: Boolean(field), unavailable: !!hosted && !field };
   }));
 
   const rules = computed<ConditionRule[]>(() => rows.value.map(({ filter, known }) => ({
@@ -123,5 +135,5 @@ export function useConditionRows(
     return `${index + 1}. ${filter.path} ${OPERATOR_CODE[filter.operator]} ${filterValues(filter).join(', ')}`;
   }
 
-  return { choices, conditions, rows, rules, captureToken, conditionLabel };
+  return { choices, conditions, rows, rules, captureToken, conditionLabel, initialFilter };
 }

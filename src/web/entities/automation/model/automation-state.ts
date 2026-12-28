@@ -185,7 +185,7 @@ export function useAutomation(control: ControlClient) {
     refresh,
   });
   const { checkedOptions, readRecord, deleteRecord, setRecordEnabled, saveRecordAndRefresh } = records;
-  const { behaviorTestRuns, testRecord, handleFireEvent, handleAnalyzeScript } = createAutomationExecution(control, {
+  const { clearTests, behaviorTestRuns, testRecord, handleFireEvent, handleAnalyzeScript } = createAutomationExecution(control, {
     snapshot: () => behavior.value,
     isDisposed: () => disposed,
     error: behaviorError,
@@ -272,6 +272,16 @@ export function useAutomation(control: ControlClient) {
   };
 
   return {
+    clearSession() {
+      ++refreshRevision;
+      if (refreshTimer !== null) clearTimeout(refreshTimer);
+      refreshTimer = null;
+      clearTests();
+      applyRuns([]);
+      projection.applySnapshot({ actions: [], events: [], actionTypes: [], plugins: [], translations: {} }, new Map(), null, null);
+      snapshotReady.value = false;
+      clearBehaviorError();
+    },
     diagnostics: () => ({ timers: Number(refreshTimer !== null) + runBuffer.diagnostics().timers, disposed }),
     dispose,
     setPresentationActive,

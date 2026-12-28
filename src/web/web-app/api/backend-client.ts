@@ -74,7 +74,7 @@ export class WebBackendClient {
     try {
       response = await fetch(`${this.origin}${path}`, {
         ...init,
-        signal: init.signal ?? AbortSignal.timeout(30_000),
+        signal: init.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
         redirect: 'error',
         credentials: 'omit',
         headers: { ...jsonHeaders(this.#token), ...init.headers },
@@ -114,6 +114,15 @@ export class WebBackendClient {
     } finally {
       if (token === this.#token) this.#token = undefined;
     }
+  }
+
+  async searchLiveChannels(keyword: string, offset: number, signal: AbortSignal): Promise<unknown> {
+    if (!this.#token) throw new WebBackendError(401, 'Sign in first');
+    return this.#request('/v1/live/tiktok/search', {
+      method: 'POST', cache: 'no-store',
+      signal,
+      body: JSON.stringify({ keyword, offset }),
+    }, 200);
   }
 
   async listDocuments(): Promise<CloudRecord[]> {

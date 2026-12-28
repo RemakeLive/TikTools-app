@@ -1,10 +1,12 @@
 import { isJsonValue } from '../../shared/json.ts';
 import type { AutomationEvent, JsonObject, JsonValue } from '../types.ts';
 
+type Lookup = (path: string) => string | undefined;
+
 const PLACEHOLDER = /\{\{\s*([^}]+?)\s*\}\}/g;
 
-export function renderTemplate(template: string, event: AutomationEvent, captures?: Record<string, string>): string {
-  return template.replace(PLACEHOLDER, (_match, rawExpression: string) => resolveExpression(event, rawExpression.trim(), captures));
+export function renderTemplate(template: string, event: AutomationEvent, captures?: Record<string, string>, lookup?: Lookup): string {
+  return template.replace(PLACEHOLDER, (_match, rawExpression: string) => resolveExpression(event, rawExpression.trim(), captures, lookup));
 }
 
 /** Resolves one template expression with `||` fallback chaining:
@@ -14,7 +16,7 @@ export function renderTemplate(template: string, event: AutomationEvent, capture
  * be installed — so automations always need that tail instead of hoping one
  * provider ran. When nothing resolves the span renders empty, exactly as an
  * unknown path did before. */
-export function resolveExpression(event: AutomationEvent, expression: string, captures?: Record<string, string>): string {
+export function resolveExpression(event: AutomationEvent, expression: string, captures?: Record<string, string>, lookup?: Lookup): string {
   for (const segment of splitFallbacks(expression)) {
     const trimmed = segment.trim();
     if (!trimmed) continue;
@@ -23,7 +25,7 @@ export function resolveExpression(event: AutomationEvent, expression: string, ca
       if (literal !== '') return literal;
       continue;
     }
-    const value = readEventPath(event, trimmed, captures);
+    const value = lookup?.(trimmed) ?? readEventPath(event, trimmed, captures);
     if (value === undefined || value === null) continue;
     if (typeof value === 'string') {
       if (value !== '') return value;

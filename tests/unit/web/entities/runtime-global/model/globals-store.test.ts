@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createApp } from 'vue';
 import { createFakeControlClient, storePlugins } from '@/shared/lib/testing/fake-control-client.ts';
 import { useGlobalsStore } from '@/entities/runtime-global/model/globals-store.ts';
+import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
 import { RPC } from '@tests/shared/index.ts';
 
 function setup(handler: Parameters<typeof createFakeControlClient>[0]) {
@@ -9,10 +10,32 @@ function setup(handler: Parameters<typeof createFakeControlClient>[0]) {
   const app = createApp({});
   for (const plugin of storePlugins(client)) app.use(plugin);
   const store = app.runWithContext(() => useGlobalsStore());
-  return { store, calls };
+  const capabilities = app.runWithContext(() => useCapabilityStore());
+  return { store, calls, capabilities };
 }
 
 describe('useGlobalsStore', () => {
+  it('clears typed variables and ignores a save that finishes after the account closes', async () => {
+    const pending = Promise.withResolvers<unknown>();
+    const revision = 'a'.repeat(64);
+    const variables = { welcome: { type: 'text', value: 'Hello' } } as const;
+    const { store, capabilities, calls } = setup(method => {
+      if (method === RPC.rpcDiscover) return { methods: [{ name: RPC.globalsTypedList }, { name: RPC.globalsTypedReplace }] };
+      if (method === RPC.globalsTypedList) return { revision, variables };
+      return pending.promise;
+    });
+    await store.loadAfterDiscovery(capabilities.refresh('account'), () => false);
+    expect(store.globals).toEqual({ welcome: 'Hello' });
+    const saving = store.saveTyped(revision, variables);
+    capabilities.invalidate();
+    store.clear();
+    pending.resolve({ revision, variables });
+    await saving;
+    expect(store.globals).toEqual({});
+    expect(store.revision).toBeNull();
+    expect(calls.map(entry => entry.method)).toEqual([RPC.rpcDiscover, RPC.globalsTypedList, RPC.globalsTypedReplace]);
+  });
+
   it('drops a late discovery rejection and falls back only for the current host', async () => {
     const { store, calls } = setup(() => ({ globals: { score: '7' } }));
     let rejectFirst!: (reason: Error) => void;

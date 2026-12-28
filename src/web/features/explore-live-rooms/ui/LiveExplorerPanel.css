@@ -13,8 +13,17 @@
   min-width: 0;
 }
 
-.live-explorer:has(.live-explorer__tools) {
+.live-explorer:has(.live-explorer__tools):not(.live-explorer--compact) {
   min-height: 16rem;
+}
+
+.live-explorer--compact {
+  align-self: start;
+}
+
+.live-explorer.base-panel--stacked .base-panel__header {
+  padding: var(--space-4);
+  gap: var(--space-4);
 }
 
 .live-explorer__tools + .base-button {

@@ -1,6 +1,7 @@
 import { computed, ref, watch, type Ref } from 'vue';
 import { isGlobalKey, sortedGlobalEntries } from '@/entities/runtime-global/lib/global-key.ts';
 import { variableText, type RuntimeVariable, type RuntimeVariableKind } from '@/entities/runtime-global/lib/runtime-variable.ts';
+import { isHostedVariableKey, isHostedVariableValue } from '@/web-app/variable-limits.ts';
 
 export interface GlobalRow {
   id: number;
@@ -9,7 +10,8 @@ export interface GlobalRow {
   kind?: RuntimeVariableKind;
 }
 
-export type GlobalRowError = 'emptyKey' | 'invalidKey' | 'duplicateKey' | 'invalidNumber' | 'invalidBoolean' | 'invalidList' | 'valueTooLong';
+export type GlobalRowError = 'emptyKey' | 'invalidKey' | 'reservedKey' | 'duplicateKey' | 'invalidNumber' | 'unsafeInteger'
+  | 'invalidBoolean' | 'invalidList' | 'valueTooLong';
 
 let nextRowId = 0;
 
@@ -56,7 +58,7 @@ export function rowsFromGlobals(globals: Record<string, string>): GlobalRow[] {
   return sortedGlobalEntries(globals).map(([key, value]) => createRow(key, value));
 }
 
-export function validateGlobalRows(rows: readonly GlobalRow[]): Map<number, GlobalRowError> {
+export function validateGlobalRows(rows: readonly GlobalRow[], hosted = false): Map<number, GlobalRowError> {
   const counts = new Map<string, number>();
   for (const row of rows) {
     if (row.key) counts.set(row.key, (counts.get(row.key) ?? 0) + 1);
@@ -67,10 +69,19 @@ export function validateGlobalRows(rows: readonly GlobalRow[]): Map<number, Glob
       if (row.value) errors.set(row.id, 'emptyKey');
     } else if (!isGlobalKey(row.key)) {
       errors.set(row.id, 'invalidKey');
+    } else if (hosted && !isHostedVariableKey(row.key)) {
+      errors.set(row.id, 'reservedKey');
     } else if ((counts.get(row.key) ?? 0) > 1) {
       errors.set(row.id, 'duplicateKey');
     } else {
-      try { variableFromRow(row); } catch (cause) { errors.set(row.id, (cause as Error).message as GlobalRowError); }
+      try {
+        const variable = variableFromRow(row);
+        if (hosted && !isHostedVariableValue(variable)) {
+          if (variable.type === 'number') errors.set(row.id, 'unsafeInteger');
+          if (variable.type === 'text') errors.set(row.id, 'valueTooLong');
+          if (variable.type === 'list') errors.set(row.id, 'invalidList');
+        }
+      } catch (cause) { errors.set(row.id, (cause as Error).message as GlobalRowError); }
     }
   }
   return errors;
@@ -80,14 +91,18 @@ export function globalsFromRows(rows: readonly GlobalRow[]): Record<string, stri
   return Object.fromEntries(rows.filter((row) => row.key).map((row) => [row.key, row.value]));
 }
 
-export function useGlobalsDraft(source: Readonly<Ref<Record<string, string>>>, typed?: Readonly<Ref<{ revision: string | null; variables: Record<string, RuntimeVariable> }>>) {
+export function useGlobalsDraft(
+  source: Readonly<Ref<Record<string, string>>>,
+  typed?: Readonly<Ref<{ revision: string | null; variables: Record<string, RuntimeVariable> }>>,
+  hosted = false,
+) {
   const readRows = () => typed
     ? Object.entries(typed.value.variables).sort(([a], [b]) => a.localeCompare(b)).map(([key, variable]) => createRow(key, variableText(variable), variable.type))
     : rowsFromGlobals(source.value);
   const rows = ref<GlobalRow[]>(readRows());
   const baseRevision = ref<string | null>(typed?.value.revision ?? null);
   const dirty = ref(false);
-  const errors = computed(() => validateGlobalRows(rows.value));
+  const errors = computed(() => validateGlobalRows(rows.value, hosted));
   const blocked = computed(() => errors.value.size > 0);
 
   watch(() => [source.value, typed?.value], () => {

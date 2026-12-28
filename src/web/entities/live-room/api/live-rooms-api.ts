@@ -8,6 +8,12 @@ export interface LiveChannelsPage {
   source: string;
 }
 
+/** The session owner supplies the transport. Provider credentials stay outside the query. */
+export type DiscoverLiveChannels = (
+  query: { keyword: string; offset: number; limit: number },
+  signal: AbortSignal,
+) => Promise<LiveChannelsPage>;
+
 export function fetchLiveChannels(
   client: ControlClient,
   request: { keyword: string; offset: number; limit: number; sessionCookie?: string },

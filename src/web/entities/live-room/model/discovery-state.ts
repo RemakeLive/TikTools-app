@@ -3,7 +3,7 @@ import type { ControlClient } from '@/shared/api/control-client.ts';
 import { ControlCallError, errorMessage } from '@/shared/api/control-client.ts';
 import { redactDiagnostic } from '@/shared/diagnostics/log.ts';
 import type { LiveChannel } from '@/types.ts';
-import { fetchLiveChannels } from '../api/live-rooms-api.ts';
+import { fetchLiveChannels, type DiscoverLiveChannels } from '../api/live-rooms-api.ts';
 import { chooseRandomRoom, dedupeRooms } from '../lib/rooms.ts';
 
 export type DiscoveryStatus = 'idle' | 'loading' | 'ready' | 'error' | 'auth_required' | 'rate_limited';
@@ -24,7 +24,9 @@ function classify(failure: unknown): DiscoveryStatus {
   return 'error';
 }
 
-export function createDiscoveryState(control: ControlClient, readSession: () => string = () => '') {
+export function createDiscoveryState(source: ControlClient | DiscoverLiveChannels, readSession: () => string = () => '') {
+  const discover: DiscoverLiveChannels = typeof source === 'function' ? source : (query, signal) =>
+    fetchLiveChannels(source, { ...query, sessionCookie: readSession() }, signal);
   const open = ref(false);
   const keyword = ref('');
   const rooms = shallowRef<LiveChannel[]>([]);
@@ -81,9 +83,7 @@ export function createDiscoveryState(control: ControlClient, readSession: () => 
       pages = 0;
     }
     try {
-      const result = await fetchLiveChannels(control, {
-        keyword: query, offset, limit: PAGE_LIMIT, sessionCookie: readSession(),
-      }, controller.signal);
+      const result = await discover({ keyword: query, offset, limit: PAGE_LIMIT }, controller.signal);
       if (controller.signal.aborted) return;
       rooms.value = dedupeRooms(append ? [...rooms.value, ...result.rooms] : result.rooms);
       const hasMore = result.rooms.length > 0 && typeof result.nextOffset === 'number' && pages + 1 < MAX_PAGES;
@@ -120,7 +120,14 @@ export function createDiscoveryState(control: ControlClient, readSession: () => 
   const setKeyword = (value: string): void => {
     if (disposed) return;
     keyword.value = value;
-    if (searchTimer !== null) clearTimeout(searchTimer);
+    cancelSearch();
+    if (value.trim() !== lastQuery) {
+      rooms.value = [];
+      randomCandidate.value = null;
+      nextOffset.value = null;
+      notice.value = null;
+      status.value = 'loading';
+    }
     searchTimer = setTimeout(() => {
       searchTimer = null;
       runSearch(value);

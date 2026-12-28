@@ -5,6 +5,8 @@ import type { BehaviorRun, LiveAction, LiveEvent, PluginEventType } from '@autom
 import type { HotkeyStatusData } from '@shared/messages.ts';
 import { automationTriggerMatches, cloneRecord, normalizeEventDraft } from '@/entities/automation/lib/automation-records.ts';
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
+import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
+import { unsupportedHostedFields } from '@/web-app/triggers.ts';
 import TestRunList from '@/entities/automation/ui/TestRunList.vue';
 import { blankEventForType } from '@automation/event-registry.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
@@ -83,7 +85,10 @@ function onCustomValidation(result: { value?: Record<string, unknown>; error: st
 const changed = computed(() => JSON.stringify(draft.value) !== JSON.stringify(props.baseline ?? props.event));
 // A new record may be saved with its defaults, but it is not "unsaved" until edited.
 const retired = computed(() => isLegacyLiveTrigger(draft.value.trigger));
-const canSave = computed(() => !retired.value && (props.isNew || changed.value));
+const hosted = useHostedWorkspace();
+const unsupportedFields = computed(() => hosted ? unsupportedHostedFields(draft.value) : []);
+const invalidTrigger = computed(() => retired.value || unsupportedFields.value.length > 0);
+const canSave = computed(() => !invalidTrigger.value && (props.isNew || changed.value));
 const conditionSamples = computed(() => props.testRuns
   .filter(run => run.eventId === draft.value.id && automationTriggerMatches(draft.value.trigger, run.eventName))
   .map(run => run.eventData));
@@ -119,7 +124,7 @@ function openRunMenu(event: MouseEvent): void {
 }
 
 function pickRun(action: MenuAction): void {
-  if (retired.value) return;
+  if (invalidTrigger.value) return;
   if (action.id === 'test') emit('test', cloneRecord(draft.value));
   else if (action.id === 'fire') emit('fire', cloneRecord(draft.value));
   else if (action.id === 'custom') {
@@ -139,7 +144,7 @@ function useLastTestData(): void {
 }
 
 function runCustom(kind: 'test' | 'fire'): void {
-  if (retired.value || !customValue.value || customError.value) return;
+  if (invalidTrigger.value || !customValue.value || customError.value) return;
   customOpen.value = false;
   if (kind === 'test') emit('test', cloneRecord(draft.value), customValue.value);
   else emit('fire', cloneRecord(draft.value), customValue.value);
@@ -168,12 +173,12 @@ function runCustom(kind: 'test' | 'fire'): void {
         :save-blocked="saveBlocked"
         @compare="emit('compare')"
         @discard="discard"
-        @save="emit('save', draft)"
+        @save="canSave && emit('save', draft)"
         @delete="deleteOpen = true"
       >
         <BaseIconButton
           :label="t('automations.runMenu.label')"
-          :disabled="retired"
+          :disabled="invalidTrigger"
           :hint="t('automations.runMenu.hint')"
           variant="default"
           size="sm"
@@ -222,6 +227,7 @@ function runCustom(kind: 'test' | 'fire'): void {
 
           <EventConditionsSection
             :event="draft"
+            :unsupported-fields="unsupportedFields"
             :samples="conditionSamples"
             :gifts="gifts"
             :viewers="viewers"

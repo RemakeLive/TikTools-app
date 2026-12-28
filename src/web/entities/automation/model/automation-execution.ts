@@ -113,5 +113,7 @@ export function createAutomationExecution(control: ControlClient, context: {
       eventType,
     });
 
-  return { behaviorTestRuns, testRecord, handleFireEvent, handleAnalyzeScript };
+  function clearTests() { testGeneration++; runs.value = []; testedSnapshot.value = undefined; }
+
+  return { clearTests, behaviorTestRuns, testRecord, handleFireEvent, handleAnalyzeScript };
 }
