@@ -1,0 +1,1 @@
+import{bt as e}from"./BaseTabs-DL5P8dmu-DPRg0pzZ.js";var t=Symbol(`hosted-workspace`);function n(){return e(t,void 0)}export{n as t};

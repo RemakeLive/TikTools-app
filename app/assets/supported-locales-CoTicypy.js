@@ -1,1 +1,0 @@
-var e=[`en`,`es`,`pt`,`fr`,`zh`,`ja`];function t(t){return typeof t==`string`&&e.includes(t)}function n(e){if(typeof e!=`string`)return;let n=e.trim().toLowerCase().replaceAll(`_`,`-`).split(`-`)[0],r=n===`jp`?`ja`:n;return t(r)?r:void 0}export{n,e as r,t};

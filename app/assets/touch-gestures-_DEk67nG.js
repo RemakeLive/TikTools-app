@@ -1,1 +1,0 @@
-import{lt as e}from"./BaseTextField-BBzX0he_.js";var t=e,n=256,r=new Set;function i(e){return r.has(e)}function a(e){if(!r.has(e)){if(r.size>=n){let e=r.values().next().value;e!==void 0&&r.delete(e)}r.add(e)}}function o(){return r.size}export{t as i,i as n,a as r,o as t};
