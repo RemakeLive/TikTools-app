@@ -41,12 +41,12 @@ export default defineTour({
       zh: ['组合条件', '添加第二个条件。AND 要求两个都满足，OR 满足任意一个即可。'],
     },
     verify: {
-      es: ['Revisa las omisiones', 'Abre una ejecución omitida para ver qué condición falló.'],
-      en: ['Check skipped runs', 'Open a skipped run to find the condition that failed.'],
-      pt: ['Confira o histórico', 'Abra uma execução ignorada para ver qual condição falhou.'],
-      fr: ['Consulter l’historique', 'Ouvrez une exécution ignorée pour trouver la condition en échec.'],
-      ja: ['履歴を確認', 'スキップされた実行を開き、不一致の条件を確認します。'],
-      zh: ['查看记录', '打开跳过的记录，查看未匹配的条件。'],
+      es: ['Comprueba el filtro', 'Compara el mensaje de los datos del evento con tu filtro.'],
+      en: ['Check the match', 'Compare the message in the event data with your filter.'],
+      pt: ['Confira o filtro', 'Compare a mensagem nos dados do evento com seu filtro.'],
+      fr: ['Vérifier le filtre', 'Comparez le message dans les données de l’événement avec votre filtre.'],
+      ja: ['条件を確認', 'イベントデータのメッセージとフィルター条件を照合します。'],
+      zh: ['核对筛选条件', '将事件数据中的消息与筛选条件进行比较。'],
     },
   },
   card: {

@@ -41,12 +41,12 @@ export default defineTour({
       zh: ['选择执行模式', '依次执行所有操作或随机执行一个。'],
     },
     verify: {
-      es: ['Revisa las omisiones', 'Busca ejecuciones omitidas por el tiempo de espera.'],
-      en: ['Check skipped runs', 'Look for runs skipped during the cooldown.'],
-      pt: ['Confira o histórico', 'Busque execuções ignoradas durante o intervalo.'],
-      fr: ['Consulter l’historique', 'Repérez les exécutions ignorées pendant le délai.'],
-      ja: ['履歴を確認', '待機中にスキップされた実行を探します。'],
-      zh: ['查看记录', '在最近运行中查找因冷却而跳过的记录。'],
+      es: ['Comprueba la espera', 'Compara el tiempo entre ejecuciones del mismo espectador con la espera configurada.'],
+      en: ['Check timing', 'Compare run times for the same viewer against the cooldown.'],
+      pt: ['Confira o intervalo', 'Compare o tempo entre execuções do mesmo espectador com o intervalo definido.'],
+      fr: ['Vérifier le délai', 'Comparez le temps entre deux exécutions du même spectateur au délai choisi.'],
+      ja: ['実行間隔を確認', '同じ視聴者の実行間隔を設定した待機時間と比べます。'],
+      zh: ['检查执行间隔', '比较同一观众两次触发的时间间隔与设定的冷却时间。'],
     },
   },
   card: {

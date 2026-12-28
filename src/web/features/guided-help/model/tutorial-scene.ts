@@ -41,7 +41,7 @@ export function tutorialScene(
   const isAction = tour.startsWith('automationAction') || ['webSpeak', 'webModerate', 'webBonus'].includes(tour);
   const type = tour === 'webModerate' ? action.moderate : tour === 'webBonus' ? action.bonus :
     tour === 'webSpeak' || tour === 'automationActionTts' ? action.speak :
-    tour === 'automationActionHttp' ? 'HTTP' : tour === 'automationActionMedia' ? 'Media' : 'core.log';
+    tour === 'automationActionHttp' ? 'HTTP' : tour === 'automationActionMedia' ? 'audio.play' : 'core.log';
   const [bonus, greeting, quiet] = names[locale];
   const actionName = tour === 'webModerate' ? quiet : tour === 'webBonus' ? bonus : tour === 'webSpeak' ? greeting : type;
   const keyword = tour === 'automationEventChat' ? '!dice' : '!hello';
@@ -94,24 +94,31 @@ export function tutorialScene(
       ? focus(1, row('field', bonus, t('automations.editor.name')), trigger, row('field', t('automations.editor.disabled')))
       : focus(0, trigger, filter);
     case 'event-editor-conditions':
+      if (step.id === 'quantifiers') return focus(0,
+        row('select', t('automations.conditions.matchAll'), t('automations.conditions.matchMode')),
+        filter, row('check', t('feed.roles.subscriber')));
       return focus(1, trigger, filter, row('select',
         t('conditionBuilder.operators.' + (tour === 'webEvents' ? 'contains' : triggerKey === 'like' ? 'gte' : 'eq')),
         t('conditionBuilder.operator')));
     case 'event-editor-run':
+      if (step.id === 'runMode') return focus(1, row('check', 'core.log'), row('toggle', t('automations.event.random')));
       return focus(1, filter, row('check', tour === 'webEvents' ? bonus : 'core.log', t('automations.event.run')));
     case 'event-editor-cooldown': return focus(0, row('field', '30 s', t('automations.event.cooldown')),
       row('select', t('automations.event.scopeUser'), t('automations.event.scope')));
     case 'event-editor-controls': return focus(1, row('code', keyword, 'data.comment'), row('button', t('automations.editor.test')),
       row('success', t('automations.runs.ok'), t('automations.runs.columns.result')));
-    case 'automation-runs': return focus(1, row('select', t('automations.runs.title')), row('success', t('automations.runs.ok'), 'Ana · !hello'));
+    case 'automation-runs': return focus(1, row('field', '12:30', t('automations.runs.columns.time')),
+      row('code', 'Ana · !hello', t('automations.runs.columns.event')),
+      row('success', t('automations.runs.ok'), t('automations.runs.columns.status')));
     case 'action-editor-general': return focus(0, row('field', actionName, t('automations.editor.name')), row('toggle', t('automations.editor.enabled')));
-    case 'action-editor-permissions': return focus(1, row('field', type), row('button', t('plugins.catalog.review')));
+    case 'action-editor-permissions': return focus(1, row('field', type), row('button', t('automations.action.permissions')));
     case 'action-editor-settings':
       if (tour === 'webModerate') return focus(0, row('select', action.mute, action.mode), row('field', '!quiet', chat));
       if (tour === 'webBonus') return focus(0, row('select', '10', action.amount), row('metric', '1 + 10 = 11', chat));
       if (tour === 'automationActionHttp') return focus(1, row('select', 'POST'), row('code', 'https://example.invalid/events'));
-      if (tour === 'automationActionMedia') return focus(0, row('field', 'intro.wav'), save);
-      return focus(0, tour === 'automationActionVars' ? example : row('code', hello + ' {{ event.user.nickname }}'),
+      if (tour === 'automationActionMedia') return focus(1, row('field', 'intro.wav'), row('metric', '15%'), row('button', t('automations.editor.test')));
+      if (tour === 'automationActionTts') return focus(0, row('select', localeNames[locale], type), row('code', hello + ' Ana'));
+      return focus(0, row('code', hello + ' {{ event.user.nickname }}'),
         row('success', hello + ' Ana'));
     case 'action-editor-controls':
       if (tour === 'webModerate') return focus(0, save, row('field', '!quiet', chat), row('field', '0 s', t('automations.event.cooldown')));
@@ -127,15 +134,19 @@ export function tutorialScene(
     case 'plugins-search':
     case 'plugin-catalog':
     case 'plugins-install':
+      if (target === 'plugin-catalog' && tour === 'plugin') return focus(0,
+        row('select', t('plugins.catalog.installed')), row('check', web.stageAlerts));
+      if (target === 'plugins-install') return focus(1, row('field', web.stageAlerts),
+        row('button', t('plugins.details.permissions')), row('button', t('plugins.install.button')));
       return focus(target === 'plugin-tab-browse' ? 0 : target === 'plugins-search' ? 1 : 2,
         row('select', t('plugins.catalog.browse'), t('navigation.plugins')), row('search', web.stageAlerts),
         row('button', t('plugins.install.button')));
     case 'plugins-desktop': return focus(1, row('select', web.hotkeysTitle, web.desktopPlugins), row('button', web.downloadDesktop));
-    case 'plugin-tab-installed':
-    case 'plugin-details':
     case 'plugins-more':
-    case 'plugins-rescan': return focus(target === 'plugin-tab-installed' ? 0 : 1,
-      row('select', t('plugins.catalog.installed')), row('check', web.stageAlerts));
+    case 'plugins-rescan': return focus(target === 'plugins-more' ? 0 : 1,
+      row('button', t('plugins.install.package')), row('button', t('plugins.tools.rescan')));
+    case 'plugin-tab-installed': return focus(0, row('select', t('plugins.catalog.installed')), row('check', web.stageAlerts));
+    case 'plugin-details': return focus(1, row('field', web.stageAlerts), row('button', t('plugins.details.permissions')));
     case 'plugin-settings': return focus(1, row('select', t('navigation.settings'), web.stageAlerts), save);
     case 'stage-projects': return focus(0, stage, row('check', web.stageSaved));
     case 'stage-message': return focus(0, row('code', gift, web.alertMessage), row('button', web.saveOverlay));
@@ -154,55 +165,65 @@ export function tutorialScene(
     case 'rankings-detail': return focus(1, row('select', t('points.leaderboard.title')), leaderboard, row('metric', '12', 'Leo'));
     case 'analytics-tab-overview':
     case 'analytics-metrics':
-    case 'analytics-activity':
-    case 'analytics-range':
-    case 'analytics-facts': return focus(target === 'analytics-range' ? 0 : 1,
+    case 'analytics-activity': return focus(1,
       row('select', t('analytics.ranges.today'), t('analytics.tabs.overview')),
       row('chart', '24', t('analytics.metrics.chats')), row('metric', '3', t('analytics.metrics.gifts')));
+    case 'analytics-range': return focus(0, row('select', t('analytics.ranges.custom')),
+      row('field', '05/01 – 05/07'));
+    case 'analytics-facts': return focus(1, row('metric', '42', t('analytics.insights.bestDay')),
+      row('metric', '24', t('analytics.kpi.average')));
     case 'analytics-tab-contributors':
-    case 'analytics-contributors': return focus(0, row('select', t('analytics.tabs.contributors')), leaderboard);
+    case 'analytics-contributors': return focus(1, row('select', t('analytics.tabs.contributors')), row('search', 'Ana'), leaderboard);
     case 'analytics-tab-sessions':
-    case 'analytics-sessions': return focus(0, row('select', t('analytics.tabs.sessions')), row('metric', '00:24:10', '@luna_live'));
-    case 'feed-view':
+    case 'analytics-sessions': return focus(2, row('select', t('analytics.tabs.sessions')),
+      row('metric', '00:24:10', '@luna_live'), row('metric', '48', t('analytics.metrics.peakViewers')));
+    case 'feed-view': return focus(0, row('select', t('feed.stage.viewList')), row('field', '!hello', 'Ana'));
+    case 'feed-filters': return focus(0, row('select', t('feed.filters.gift'), t('feed.filterLabel')), row('field', 'Rose', 'Ana'));
     case 'feed-stage':
-    case 'feed-filters':
     case 'feed-search':
-    case 'feed-controls': return focus(target === 'feed-filters' ? 0 : target === 'feed-search' ? 1 : 2,
+    case 'feed-controls': return focus(target === 'feed-search' ? 1 : 2,
       row('select', chat, t('feed.filterLabel')), row('search', 'Ana'),
       target === 'feed-controls' ? row('button', t(tour === 'feedInspector' ? 'feed.inspector.title' : 'feed.pause')) : row('field', '!hello', 'Ana'));
-    case 'feed-inspector':
-    case 'feed-inspector-viewers':
+    case 'feed-inspector': return focus(0, row('select', t('feed.inspector.viewers')), row('select', t('feed.inspector.details')));
+    case 'feed-inspector-viewers': return focus(1, row('select', t('feed.viewers.filterTop')),
+      row('select', t('feed.viewers.filterLikes')), leaderboard);
     case 'feed-inspector-details':
-    case 'feed-inspector-profile': return focus(target === 'feed-inspector-viewers' ? 0 : 1,
-      row('select', t('feed.inspector.viewers'), t('feed.inspector.title')),
-      row('check', 'Ana', t('feed.inspector.profile')), row('metric', '30', t('navigation.points')));
-    case 'settings-sections':
+    case 'feed-inspector-profile': return focus(target === 'feed-inspector-details' ? 1 : 0,
+      row('check', 'Ana', t('feed.inspector.profile')), row('field', '!hello', '12:30'),
+      row('metric', '30', t('navigation.points')));
+    case 'settings-sections': return focus(0, row('select', t('settings.sections.general')),
+      row('select', t('settingsLayout.labels.account')));
+    case 'settings-review': return focus(0, row('select', t('settingsLayout.resolution.manual'), t('settingsLayout.resolution.label')),
+      row('select', t('settingsLayout.resolution.automatic')));
     case 'settings-language':
     case 'settings-appearance':
     case 'settings-motion':
     case 'settings-save':
-    case 'settings-review':
       return focus(target === 'settings-motion' ? 2 : target === 'settings-appearance' ? 1 :
-        target === 'settings-save' || target === 'settings-review' ? 3 : 0,
+        target === 'settings-save' ? 3 : 0,
         row('select', localeNames[locale], t('settings.language.group')), row('select', web.themeSystem, web.theme),
         row('toggle', web.reducedMotion), row('button', tour === 'webSettings' ? web.savePreferences : t('automations.editor.save')));
-    case 'settings-updater': return focus(0, row('select', t('navigation.settings')), row('check', 'TikTools'));
-    case 'account-summary':
-    case 'account-plan': return focus(0, row('field', 'ana@example.test', t('account.group')), row('button', t('account.signOut')));
+    case 'settings-updater': return focus(1, row('select', t('settings.sections.updates')), row('button', t('plugins.catalog.checkUpdates')));
+    case 'account-plan': return focus(1, row('select', t('account.plan.title')), row('metric', '1 / 3', t('account.plan.backups')));
+    case 'account-summary': return focus(0, row('field', 'ana@example.test', t('account.group')), row('button', t('account.signOut')));
     case 'account-documents':
       if (step.id === 'conflict') return focus(1, row('code', 'preferences · r2 ≠ r3'), row('button', web.discardDraft));
       return focus(1, row('field', 'preferences · r1'), row('success', 'preferences · r2'));
     case 'backup-excludes': return focus(1, row('select', t('account.backup.columns.contents')),
       row('check', t('navigation.automations')), row('check', t('navigation.settings')));
     case 'backup-tools': return focus(0, row('select', t('account.backup.tabCloud')), row('select', t('account.backup.tabLocal')));
-    case 'backup-create': case 'backup-list':
-    case 'backup-export': case 'backup-import': return focus(1, row('select', t('account.backup.title')),
-      row('button', t(target === 'backup-import' ? 'account.backup.importTitle' : target === 'backup-export'
-        ? 'account.backup.exportTitle' : tour === 'backupRestore' ? 'account.backup.restore' : 'account.backup.create')));
+    case 'backup-create': return focus(0, row('field', 'Studio-1', t('account.backup.namePlaceholder')),
+      row('button', t('account.backup.createNamed')));
+    case 'backup-list': return focus(tour === 'backupRestore' ? 1 : 0, row('select', 'Studio-1', t('account.backup.listTitle')),
+      row('button', t('account.backup.restore')));
+    case 'backup-export':
+    case 'backup-import': return focus(1, row('field', 'Studio-1.json', t('account.backup.tabLocal')),
+      row('button', t(target === 'backup-import' ? 'account.backup.uploadFile' : 'account.backup.downloadFile')));
     case 'diagnostics-log':
     case 'diagnostics-filters':
-    case 'diagnostics-actions': return focus(target === 'diagnostics-filters' ? 0 : 1,
+      return focus(target === 'diagnostics-filters' ? 0 : 1,
       row('search', 'LIVE', t('diagnostics.title')), row('field', 'TikTok LIVE', t('diagnostics.connectionFailed')));
+    case 'diagnostics-actions': return focus(1, row('search', 'LIVE'), row('button', t('diagnostics.export')));
     case 'changes': return focus(1, profile, row('button', t('plugins.catalog.review')));
     case 'rankings-tabs': case 'rankings-form': case 'rankings-tab-competitions': case 'rankings-competitions':
       return focus(0, row('select', t('navigation.rankings')), leaderboard);

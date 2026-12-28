@@ -55,12 +55,12 @@ export default defineTour({
     linkedActions: automationGuideCopy.linkedActions,
     newRecord: automationGuideCopy.newEvent,
     runs: {
-      es: ['Consulta el historial', 'Abre una ejecución omitida para ver qué filtro o espera la bloqueó.'],
-      en: ['Check recent runs', 'Open a skipped run to see which filter or cooldown blocked it.'],
-      pt: ['Confira o histórico', 'Abra uma execução ignorada para ver qual filtro ou intervalo a bloqueou.'],
-      fr: ['Consulter l’historique', 'Ouvrez une exécution ignorée pour identifier le filtre ou le délai en cause.'],
-      ja: ['実行履歴を確認', 'スキップされた実行を開き、条件や待機時間を確認します。'],
-      zh: ['查看运行记录', '打开跳过的记录，查看哪个筛选条件或冷却时间阻止了执行。'],
+      es: ['Consulta el historial', 'Busca la última ejecución de tu regla y comprueba su estado.'],
+      en: ['Check recent runs', 'Find the latest run of your rule and check its status.'],
+      pt: ['Confira o histórico', 'Localize a última execução da sua regra e confira o status.'],
+      fr: ['Consulter l’historique', 'Vérifiez l’état de la dernière exécution de votre règle.'],
+      ja: ['実行履歴を確認', 'ルールの最新の実行記録を探し、ステータスを確認します。'],
+      zh: ['查看运行记录', '找到这条规则最近一次的运行记录，检查执行状态。'],
     },
   },
   card: {

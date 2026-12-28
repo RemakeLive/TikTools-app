@@ -43,6 +43,10 @@ describe('generate-site-artifacts', () => {
       expect(siteApi.demo.embeddedPanels.feed).toBe('/feed');
       expect(siteApi.tours.tutorialIds.length).toBeGreaterThan(10);
       expect(siteApi.tours.scenes.es?.webEvents?.filter?.find(row => row.active)?.value).toBe('!hello');
+      const scenes = defined(siteApi.tours.scenes.en, 'English scenes');
+      expect(scenes.feed?.filters?.find(row => row.active)?.value).toBe('Gifts');
+      expect(scenes.settings?.review?.find(row => row.active)?.value).toContain('Manual');
+      expect(scenes.automationEventChat?.conditions?.find(row => row.active)?.value).toBe('!dice');
       for (const id of siteApi.tours.tutorialIds) {
         expect(siteApi.tours.scenarios[id]).toBeDefined();
         expect(siteApi.tours.routes[id]?.startsWith('/')).toBe(true);

@@ -61,6 +61,11 @@ test('a phone can rehearse connection controls without contacting the LIVE relay
   await page.setViewportSize({ width: 360, height: 740 });
   await openController(page);
   const writes = trackWrites(page);
+  const liveRequests: string[] = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith('/v1/live/')) liveRequests.push(path);
+  });
   await page.locator('.app-menu-bar').getByText('Help', { exact: true }).click();
   await page.getByText('Guides and tutorials', { exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Guides and tutorials' });
@@ -77,6 +82,9 @@ test('a phone can rehearse connection controls without contacting the LIVE relay
   await expect(scene.locator('[data-active]')).toHaveAttribute('data-kind', 'toggle');
   await advance.click();
   await expect(scene.locator('[data-active]')).toHaveAttribute('data-kind', 'button');
+  await advance.click();
+  await expect(advance).toHaveAccessibleName(/luna_live/);
+  expect(liveRequests).toEqual([]);
   expect(await scene.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   expect(writes).toEqual([]);
 });
