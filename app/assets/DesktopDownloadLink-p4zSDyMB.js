@@ -1,1 +1,0 @@
-import{V as e,W as t,b as n,bt as r}from"./runtime-dom.esm-bundler-BvYQdX7K.js";import{t as i}from"./origins-CbR-N9Mb.js";var a={__name:`DesktopDownloadLink`,setup(a){return(a,o)=>(e(),n(`a`,{href:r(i),target:`_blank`,rel:`noopener noreferrer`},[t(a.$slots,`default`)],8,[`href`]))}};export{a as t};

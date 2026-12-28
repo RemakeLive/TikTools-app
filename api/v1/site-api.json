@@ -312,12 +312,14 @@
       {
         "id": "feed",
         "scope": "feed",
-        "category": "feed"
+        "category": "feed",
+        "hosted": "shared"
       },
       {
         "id": "feedInspector",
         "scope": "feed",
-        "category": "feed"
+        "category": "feed",
+        "hosted": "shared"
       },
       {
         "id": "settings",
@@ -334,6 +336,90 @@
         "id": "backupRestore",
         "scope": "account",
         "category": "account",
+        "demo": false
+      },
+      {
+        "id": "webAccount",
+        "scope": "account",
+        "category": "account",
+        "hosted": "only",
+        "demo": false
+      },
+      {
+        "id": "webAnalytics",
+        "scope": "analytics",
+        "category": "analytics",
+        "hosted": "only",
+        "demo": false
+      },
+      {
+        "id": "webBonus",
+        "scope": "automations",
+        "category": "automations",
+        "hosted": "only",
+        "demo": false
+      },
+      {
+        "id": "webConnection",
+        "scope": "connections",
+        "category": "connection",
+        "hosted": "only",
+        "demo": false
+      },
+      {
+        "id": "webEvents",
+        "scope": "automations",
+        "category": "automations",
+        "hosted": "only",
+        "demo": false
+      },
+      {
+        "id": "webModerate",
+        "scope": "automations",
+        "category": "automations",
+        "hosted": "only",
+        "demo": false
+      },
+      {
+        "id": "webPlugins",
+        "scope": "plugins",
+        "category": "plugins",
+        "hosted": "only",
+        "demo": false
+      },
+      {
+        "id": "webPoints",
+        "scope": "points",
+        "category": "points",
+        "hosted": "only",
+        "demo": false
+      },
+      {
+        "id": "webSettings",
+        "scope": "settings",
+        "category": "settings",
+        "hosted": "only",
+        "demo": false
+      },
+      {
+        "id": "webSpeak",
+        "scope": "automations",
+        "category": "automations",
+        "hosted": "only",
+        "demo": false
+      },
+      {
+        "id": "webStageAlerts",
+        "scope": "stage",
+        "category": "plugins",
+        "hosted": "only",
+        "demo": false
+      },
+      {
+        "id": "webVariables",
+        "scope": "automations",
+        "category": "automations",
+        "hosted": "only",
         "demo": false
       }
     ],
@@ -1201,6 +1287,326 @@
             "requiredCapabilities": []
           }
         ]
+      },
+      "webAccount": {
+        "route": "/settings?section=account",
+        "steps": [
+          {
+            "id": "account",
+            "target": "account-summary",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "documents",
+            "target": "account-documents",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "conflict",
+            "target": "account-documents",
+            "requiredCapabilities": []
+          }
+        ]
+      },
+      "webAnalytics": {
+        "route": "/analytics",
+        "steps": [
+          {
+            "id": "summary",
+            "target": "analytics-tab-overview",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "chart",
+            "target": "analytics-activity",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "viewers",
+            "target": "analytics-tab-contributors",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "sessions",
+            "target": "analytics-tab-sessions",
+            "requiredCapabilities": []
+          }
+        ]
+      },
+      "webBonus": {
+        "route": "/automations",
+        "steps": [
+          {
+            "id": "new",
+            "target": "automation-new-record",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "general",
+            "target": "action-editor-general",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "settings",
+            "target": "action-editor-settings",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "verify",
+            "target": "action-editor-controls",
+            "requiredCapabilities": []
+          }
+        ]
+      },
+      "webConnection": {
+        "route": "/connections",
+        "steps": [
+          {
+            "id": "creator",
+            "target": "connection-handle",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "explore",
+            "target": "connection-explorer",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "feed",
+            "target": "connection-open-feed",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "connect",
+            "target": "connection-form",
+            "requiredCapabilities": []
+          }
+        ]
+      },
+      "webEvents": {
+        "route": "/automations",
+        "steps": [
+          {
+            "id": "profile",
+            "target": "automation-profiles",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "new",
+            "target": "automation-new-record",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "trigger",
+            "target": "event-editor-trigger",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "filter",
+            "target": "event-editor-conditions",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "action",
+            "target": "event-editor-run",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "delay",
+            "target": "event-editor-cooldown",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "verify",
+            "target": "event-editor-controls",
+            "requiredCapabilities": []
+          }
+        ]
+      },
+      "webModerate": {
+        "route": "/automations",
+        "steps": [
+          {
+            "id": "new",
+            "target": "automation-new-record",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "general",
+            "target": "action-editor-general",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "settings",
+            "target": "action-editor-settings",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "verify",
+            "target": "action-editor-controls",
+            "requiredCapabilities": []
+          }
+        ]
+      },
+      "webPlugins": {
+        "route": "/plugins",
+        "steps": [
+          {
+            "id": "explore",
+            "target": "plugin-tab-browse",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "search",
+            "target": "plugins-search",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "desktop",
+            "target": "plugins-desktop",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "install",
+            "target": "plugin-catalog",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "open",
+            "target": "plugin-tab-installed",
+            "requiredCapabilities": []
+          }
+        ]
+      },
+      "webPoints": {
+        "route": "/points",
+        "steps": [
+          {
+            "id": "session",
+            "target": "points-rules",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "rates",
+            "target": "points-rule-values",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "check",
+            "target": "points-leaderboard",
+            "requiredCapabilities": []
+          }
+        ]
+      },
+      "webSettings": {
+        "route": "/settings?section=general",
+        "steps": [
+          {
+            "id": "language",
+            "target": "settings-language",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "theme",
+            "target": "settings-appearance",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "motion",
+            "target": "settings-motion",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "save",
+            "target": "settings-save",
+            "requiredCapabilities": []
+          }
+        ]
+      },
+      "webSpeak": {
+        "route": "/automations",
+        "steps": [
+          {
+            "id": "new",
+            "target": "automation-new-record",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "general",
+            "target": "action-editor-general",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "settings",
+            "target": "action-editor-settings",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "verify",
+            "target": "action-editor-controls",
+            "requiredCapabilities": []
+          }
+        ]
+      },
+      "webStageAlerts": {
+        "route": "/plugins/tiktools.stage-alerts/alerts",
+        "steps": [
+          {
+            "id": "project",
+            "target": "stage-projects",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "message",
+            "target": "stage-message",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "preview",
+            "target": "stage-players",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "obs",
+            "target": "stage-obs",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "test",
+            "target": "stage-test",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "listen",
+            "target": "stage-listen",
+            "requiredCapabilities": []
+          }
+        ]
+      },
+      "webVariables": {
+        "route": "/automations?view=variables",
+        "steps": [
+          {
+            "id": "public",
+            "target": "automation-tab-variables",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "key",
+            "target": "variables-table",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "save",
+            "target": "variables-toolbar",
+            "requiredCapabilities": []
+          },
+          {
+            "id": "template",
+            "target": "automation-tab-actions",
+            "requiredCapabilities": []
+          }
+        ]
       }
     },
     "catalogs": {
@@ -1833,6 +2239,238 @@
             "description": "Tras restaurar, revisa plan, perfiles, ajustes y automatizaciones clave. Una restauración correcta no revalida todas las credenciales externas."
           }
         },
+        "webAccount": {
+          "account": {
+            "title": "Comprueba tu cuenta",
+            "description": "Revisa el correo antes de editar preferencias compartidas. Si compartes equipo, cierra sesión desde la barra superior al terminar."
+          },
+          "documents": {
+            "title": "Lee una revisión",
+            "description": "Cada fila muestra un identificador y una revisión. Por ejemplo, preferences · r2 indica la segunda versión guardada. Guarda un tema web para crear la entrada."
+          },
+          "conflict": {
+            "title": "Resuelve un conflicto",
+            "description": "Si otra pestaña guardó antes, anota tus cambios pendientes en privado. Recarga, revisa la última versión y aplica solo los cambios que aún necesites."
+          }
+        },
+        "webAnalytics": {
+          "summary": {
+            "title": "Comprueba la emisión actual",
+            "description": "El resumen necesita un canal público y al menos un evento nuevo. Conecta desde Conexiones, espera a ver actividad en el Feed en vivo y vuelve aquí."
+          },
+          "chart": {
+            "title": "Compara los picos",
+            "description": "Alterna entre chat y regalos en el gráfico. Busca cuándo subieron ambos. Los regalos incluyen la cantidad final de cada racha."
+          },
+          "viewers": {
+            "title": "Consulta la actividad de un espectador",
+            "description": "Cuando lleguen datos, busca por usuario y ordena las columnas. Las interacciones suman mensajes, regalos, me gusta y compartidos. Compara con la puntuación de Puntos."
+          },
+          "sessions": {
+            "title": "Revisa antes de desconectar",
+            "description": "Consulta la hora de inicio y el pico de espectadores del directo actual. Al desconectar se borran las analíticas web. Revisa las cifras antes de cambiar de creador."
+          }
+        },
+        "webBonus": {
+          "new": {
+            "title": "Localiza Nueva acción",
+            "description": "Siguiente abre un borrador para este ejemplo. Al terminar podrás editarlo, probarlo o descartarlo. Usa Nueva acción para crear otro."
+          },
+          "general": {
+            "title": "Nombra el premio",
+            "description": "Llama al borrador «Premio al saludo». Déjalo activo para seleccionarlo en la lista de acciones al editar un evento de chat."
+          },
+          "settings": {
+            "title": "Elige 10 puntos extra",
+            "description": "Cada coincidencia suma el valor elegido una vez al espectador. Si cada mensaje da un punto base, un comentario que cumpla la regla sumará 11 en total."
+          },
+          "verify": {
+            "title": "Verifica la clasificación",
+            "description": "La prueba conserva los saldos. Guarda y sigue la guía !hello para vincular un evento filtrado con espera por espectador. Tras un acierto real, revisa Puntos antes de desconectar."
+          }
+        },
+        "webConnection": {
+          "creator": {
+            "title": "Usa el nombre de usuario",
+            "description": "Copia el nombre que sigue a la @ en el perfil de un LIVE público. Introduce solo ese usuario. El apodo o el enlace completo darán error."
+          },
+          "explore": {
+            "title": "Busca una sala disponible",
+            "description": "Pulsa Explorar para buscar un directo. Elegir un resultado puede conectarte al instante. Si la lista está vacía, prueba con un usuario público conocido."
+          },
+          "feed": {
+            "title": "Elige qué ver al conectar",
+            "description": "Deja la opción activa para ver los eventos nuevos en cuanto conectes. Desactívala para quedarte aquí y comprobar el estado."
+          },
+          "connect": {
+            "title": "Conecta y comprueba el estado",
+            "description": "Pulsa Conectar y espera a ver En directo. Si sigue desconectado, verifica que esté emitiendo. Si TikTok exige sesión, usa la app de escritorio. Desconecta antes de cambiar de sala."
+          }
+        },
+        "webEvents": {
+          "profile": {
+            "title": "Prepara una acción guardada",
+            "description": "Revisa el perfil activo. Guarda antes una acción en este perfil, por ejemplo Dar puntos extra. Solo puedes vincular acciones del mismo perfil."
+          },
+          "new": {
+            "title": "Localiza Nuevo evento",
+            "description": "Aquí se crea una regla. Al pulsar Siguiente se abre un borrador de comentario. La guía nunca lo guarda, lo activa ni ejecuta un evento real."
+          },
+          "trigger": {
+            "title": "Elige Alguien comenta",
+            "description": "Deja la regla desactivada y llámala Premio al saludo. El disparador de comentario permite filtrar por el texto del mensaje."
+          },
+          "filter": {
+            "title": "Filtra el comando",
+            "description": "En Condiciones, abre Plantillas y elige Mensaje contiene texto. Aplica !hello. También coincidirá «!hello a todos». Usa igualdad para exigir el mensaje exacto."
+          },
+          "action": {
+            "title": "Vincula el premio",
+            "description": "Marca la acción de puntos extra. Si falta, comprueba el perfil y borra la búsqueda de acciones. Deja desactivada la selección aleatoria para ejecutar todas las acciones elegidas."
+          },
+          "delay": {
+            "title": "Limita los premios repetidos",
+            "description": "Prueba una espera de 30 segundos por espectador. Otro !hello de esa persona dentro del plazo no recibe bonificación. Los demás pueden participar."
+          },
+          "verify": {
+            "title": "Prueba antes de activar",
+            "description": "En datos de prueba personalizados, pon !hello en data.comment y prueba sin ejecutar. Compara con adiós. Guarda, cierra el editor, activa y confirma. Consulta Ejecuciones recientes tras un acierto real."
+          }
+        },
+        "webModerate": {
+          "new": {
+            "title": "Localiza Nueva acción",
+            "description": "Siguiente abre un borrador para este ejemplo. Al terminar podrás editarlo, probarlo o descartarlo. Usa Nueva acción para crear otro."
+          },
+          "general": {
+            "title": "Empieza con una frase",
+            "description": "Llama a la acción «Filtrar promociones». Guárdala en el perfil de tus reglas de chat. Solo afecta a TikTools en esta pestaña."
+          },
+          "settings": {
+            "title": "Elige el efecto",
+            "description": "Silenciar voz mantiene el comentario visible. Ocultar mensaje lo retira del feed e impide que conceda puntos o active otras acciones."
+          },
+          "verify": {
+            "title": "Usa un filtro preciso",
+            "description": "Guarda y vincula a Alguien comenta. En Mensaje contiene texto, pon «enlace promo», desactiva el azar y deja la espera a cero. Simula un mensaje que coincida y otro que deba pasar."
+          }
+        },
+        "webPlugins": {
+          "explore": {
+            "title": "Empieza en Explorar",
+            "description": "Aquí están los plugins web. La lectura en voz alta, la moderación y los puntos extra ya vienen en Automatizaciones."
+          },
+          "search": {
+            "title": "Busca Stage Alerts",
+            "description": "Escribe Stage Alerts en Explorar. Si faltan resultados, borra la búsqueda y comprueba que saliste de Instalados."
+          },
+          "desktop": {
+            "title": "Distingue las herramientas de escritorio",
+            "description": "Los plugins que usan atajos globales o archivos locales requieren la app de escritorio. Puedes configurar Stage Alerts desde este navegador."
+          },
+          "install": {
+            "title": "Instala cuando quieras",
+            "description": "Al terminar la guía, pulsa Instalar en Stage Alerts. TikTools abre un proyecto guardado o crea uno en tu cuenta. Mantén privada la URL de la fuente."
+          },
+          "open": {
+            "title": "Continúa con OBS",
+            "description": "Si ya lo instalaste, abre Stage Alerts desde Instalados y elige un proyecto. Vuelve a Guías y tutoriales y busca OBS para recorrer el reproductor."
+          }
+        },
+        "webPoints": {
+          "session": {
+            "title": "Prepara una ronda",
+            "description": "Los valores se guardan en tu cuenta automáticamente y solo afectan a eventos nuevos. Al desconectar, termina la ronda y se vacía la clasificación."
+          },
+          "rates": {
+            "title": "Prueba con 10 puntos por regalo",
+            "description": "Con 10 por regalo, una racha de tres suma 30 puntos al terminar, sea cual sea su valor en monedas. Pon los me gusta a cero para excluirlos del cálculo base."
+          },
+          "check": {
+            "title": "Verifica el próximo evento",
+            "description": "Busca a un espectador y compara su puntuación antes y después de un regalo. Las automatizaciones pueden sumar puntos extra. Borra la búsqueda para ver a todos."
+          }
+        },
+        "webSettings": {
+          "language": {
+            "title": "Elige un idioma",
+            "description": "Elige el idioma de la interfaz. Los menús cambian al instante. Los mensajes del público conservan su idioma original."
+          },
+          "theme": {
+            "title": "Usa el tema del sistema",
+            "description": "Elige Sistema para seguir los cambios de día y noche del dispositivo o Claro u Oscuro para mantener un fondo fijo."
+          },
+          "motion": {
+            "title": "Reduce el movimiento",
+            "description": "Activa el movimiento reducido si las transiciones te distraen. El feed seguirá recibiendo eventos."
+          },
+          "save": {
+            "title": "Guarda las preferencias web",
+            "description": "Guarda el tema y el movimiento. En Cuenta y Cloud, busca una revisión de preferences. Si falla el guardado, recarga antes de volver a editar."
+          }
+        },
+        "webSpeak": {
+          "new": {
+            "title": "Localiza Nueva acción",
+            "description": "Siguiente abre un borrador para este ejemplo. Al terminar podrás editarlo, probarlo o descartarlo. Usa Nueva acción para crear otro."
+          },
+          "general": {
+            "title": "Nombra la acción de voz",
+            "description": "Llama «Saludo del chat» a este borrador de Leer en voz alta. Déjalo activo para que la regla pueda usarlo. Solo usa voces locales del dispositivo."
+          },
+          "settings": {
+            "title": "Escribe un texto breve",
+            "description": "Prueba «Hola {{ event.user.nickname }}». Incluye {{ event.data.comment }} solo si quieres leer en voz alta lo que escriba el público. Se leen hasta 240 caracteres."
+          },
+          "verify": {
+            "title": "Verifica primero el texto",
+            "description": "La prueba muestra el texto en silencio. Guarda y vincula la acción a un comentario con filtro y espera. Si en directo no suena, permite el audio en la pestaña y comprueba las voces locales."
+          }
+        },
+        "webStageAlerts": {
+          "project": {
+            "title": "Elige el proyecto",
+            "description": "Cada overlay tiene su propia fuente. Comprueba el proyecto seleccionado y su revisión antes de editar. Usa Nuevo overlay para otra escena."
+          },
+          "message": {
+            "title": "Personaliza un regalo",
+            "description": "Elige Regalo y escribe «¡Gracias {name} por {gift}!». Usa las variables que aparecen bajo el campo para cada evento. Guarda el overlay cuando esté listo."
+          },
+          "preview": {
+            "title": "Compara ambos reproductores",
+            "description": "La vista previa muestra el borrador. La salida de OBS espera una señal. Si falta el segundo reproductor, copia la URL del overlay para volver a crear la fuente."
+          },
+          "obs": {
+            "title": "Añade una fuente de navegador",
+            "description": "Copia la URL del overlay en una fuente Navegador de OBS. Mantenla privada. Si se filtra, rota el token y sustituye la URL en OBS."
+          },
+          "test": {
+            "title": "Prueba fuera de emisión",
+            "description": "Probar envía un ejemplo a la salida real, incluido OBS. Espera a que se active el botón, prueba fuera de emisión y verifica que ambos muestren el mismo mensaje."
+          },
+          "listen": {
+            "title": "Escucha eventos nuevos",
+            "description": "Conecta un LIVE y activa el envío aquí. Solo se envían eventos nuevos del tipo elegido. Al editar el mensaje o cambiar de evento tendrás que reactivarlo."
+          }
+        },
+        "webVariables": {
+          "public": {
+            "title": "Usa texto público",
+            "description": "Pulsa el botón más para añadir una global. Las acciones pueden mostrar estos valores al público. Mantén contraseñas y tokens fuera de la tabla."
+          },
+          "key": {
+            "title": "Crea la clave greeting",
+            "description": "Usa greeting como clave, elige Texto y escribe Hola como valor. Si greeting ya existe, comprueba qué acciones la usan antes de editarla."
+          },
+          "save": {
+            "title": "Guarda las globales",
+            "description": "Pulsa la marca de verificación para guardar. Si una fila da error, busca claves repetidas. Espera a que termine el guardado antes de salir."
+          },
+          "template": {
+            "title": "Usa el valor en una acción",
+            "description": "Crea una acción de registro con {{ globals.greeting }} {{ event.user.nickname }}. Prueba con una espectadora llamada Ana y verifica que el resultado sea Hola Ana."
+          }
+        },
         "card": {
           "automationEvents": {
             "title": "Automatizaciones: eventos",
@@ -1945,6 +2583,54 @@
           "backupRestore": {
             "title": "Restaurar copias",
             "description": "Elige una fuente, revisa cambios y verifica la recuperación."
+          },
+          "webAccount": {
+            "title": "Comprobar un guardado en la nube",
+            "description": "Verifica la cuenta activa y las revisiones de documentos. Aprende a resolver cambios de otra pestaña."
+          },
+          "webAnalytics": {
+            "title": "Analizar un directo",
+            "description": "Encuentra picos de actividad, compara espectadores y descubre por qué el panel puede estar vacío."
+          },
+          "webBonus": {
+            "title": "Premiar un comando de chat",
+            "description": "Añade una bonificación fija, limita repeticiones y verifica la puntuación del espectador."
+          },
+          "webConnection": {
+            "title": "Conectar un LIVE público de TikTok",
+            "description": "Busca al creador por usuario, comprueba la conexión y resuelve los problemas de acceso a la sala."
+          },
+          "webEvents": {
+            "title": "Crear un comando de chat !hello",
+            "description": "Abre un borrador desactivado, filtra comentarios, vincula una acción y prueba antes de activar el evento."
+          },
+          "webModerate": {
+            "title": "Moderar el chat en esta pestaña",
+            "description": "Oculta comentarios filtrados o silencia su lectura sin modificar el chat original de TikTok."
+          },
+          "webPlugins": {
+            "title": "Instalar Stage Alerts",
+            "description": "Encuentra el plugin web, abre tu primer overlay y localiza la guía para OBS."
+          },
+          "webPoints": {
+            "title": "Puntuar regalos y mensajes",
+            "description": "Ajusta los valores, verifica una racha de regalos y comprueba qué se reinicia al desconectar."
+          },
+          "webSettings": {
+            "title": "Personalizar el espacio de trabajo",
+            "description": "Elige el idioma, usa el tema del sistema y guarda la preferencia de movimiento reducido en la nube."
+          },
+          "webSpeak": {
+            "title": "Leer el chat en voz alta con TTS",
+            "description": "Personaliza la voz, limita la frecuencia y comprueba las voces locales del navegador."
+          },
+          "webStageAlerts": {
+            "title": "Enviar Stage Alerts a OBS",
+            "description": "Personaliza una alerta de regalo, pruébala fuera de emisión y controla qué eventos llegan a OBS."
+          },
+          "webVariables": {
+            "title": "Reutilizar un saludo",
+            "description": "Crea una variable pública de texto, guárdala en la nube e insértala en un mensaje."
           }
         },
         "controls": {
@@ -2596,6 +3282,238 @@
             "description": "After restoration, check the plan, profiles, settings and key automations. A successful restore does not revalidate every external credential."
           }
         },
+        "webAccount": {
+          "account": {
+            "title": "Verify the account",
+            "description": "Check the email before editing shared settings. On a shared computer, sign out from the top bar when you finish."
+          },
+          "documents": {
+            "title": "Read a revision",
+            "description": "Each row shows an ID and a revision. For example, preferences · r2 means the second saved version. Save a web theme to create this entry."
+          },
+          "conflict": {
+            "title": "Recover a conflicting edit",
+            "description": "If another tab saved first, note your unsaved edits privately. Reload, check the latest revision and apply only the changes you still need."
+          }
+        },
+        "webAnalytics": {
+          "summary": {
+            "title": "Check the current broadcast",
+            "description": "An empty dashboard needs a public channel and at least one new event. Connect from Connections, wait for activity in Live feed, then return here."
+          },
+          "chart": {
+            "title": "Compare the peaks",
+            "description": "Switch between chat and gifts on the chart. Look for a time when both rose. Gift counts include the final quantity of each streak."
+          },
+          "viewers": {
+            "title": "Trace a viewer’s activity",
+            "description": "When data arrives, search by handle and sort the columns. The interaction count adds chats, gifts, likes and shares. Compare it with the weighted score in Points."
+          },
+          "sessions": {
+            "title": "Review before disconnecting",
+            "description": "Check the current session’s start time and peak viewers here. Disconnecting clears web analytics. Review the figures before switching creators."
+          }
+        },
+        "webBonus": {
+          "new": {
+            "title": "Find New action",
+            "description": "Next opens an unsaved draft for this example. The guide leaves it open for you to edit, test or discard. Use New action to make another one."
+          },
+          "general": {
+            "title": "Name the reward",
+            "description": "Name this draft “Hello bonus”. Keep it enabled so you can check it in the action list when editing a chat event."
+          },
+          "settings": {
+            "title": "Select 10 extra points",
+            "description": "A match adds the chosen amount once to the triggering viewer. If each chat earns one base point, a matching comment adds 11 in total."
+          },
+          "verify": {
+            "title": "Verify on the leaderboard",
+            "description": "Test leaves balances unchanged. Save, then follow the !hello guide to link a filtered event with a per-viewer cooldown. Check Points after a live match, before disconnecting."
+          }
+        },
+        "webConnection": {
+          "creator": {
+            "title": "Use the creator’s handle",
+            "description": "Copy the name after @ on a public LIVE profile. Enter just that name here. A display name or a full link will fail."
+          },
+          "explore": {
+            "title": "Find an available room",
+            "description": "Use Explore to look for a live room. Selecting a result can connect immediately. If the list is empty, try a known public handle above."
+          },
+          "feed": {
+            "title": "Choose where to land",
+            "description": "Leave this on to see new activity as soon as the channel connects. Turn it off to stay here and inspect the connection status."
+          },
+          "connect": {
+            "title": "Connect and check the status",
+            "description": "Press Connect and wait for Live. If offline, check that the creator is on air. If TikTok requires a session, use desktop. Disconnect before switching rooms."
+          }
+        },
+        "webEvents": {
+          "profile": {
+            "title": "Start with a saved action",
+            "description": "Check the active profile. Save an action in this profile first, such as Award bonus points. Only actions from the same profile can be linked."
+          },
+          "new": {
+            "title": "Find New event",
+            "description": "This button starts a rule. Next opens an unsaved comment draft for you. The guide will never save it, enable it or fire a real event."
+          },
+          "trigger": {
+            "title": "Choose Someone comments",
+            "description": "Leave the rule disabled and name it Hello bonus. The comment trigger makes the message text available to conditions."
+          },
+          "filter": {
+            "title": "Match the command",
+            "description": "In Conditions, open Templates and choose Message contains text. Apply !hello. This also matches “!hello everyone”. Use equality to require the entire message."
+          },
+          "action": {
+            "title": "Link the reward",
+            "description": "Check the saved bonus action. If it is missing, check the profile and clear the action search. Leave random selection off to run every selected action."
+          },
+          "delay": {
+            "title": "Limit repeated rewards",
+            "description": "Try a 30-second cooldown per viewer. A second !hello from the same viewer within that window earns no extra bonus. Other viewers can still participate."
+          },
+          "verify": {
+            "title": "Verify before enabling",
+            "description": "In custom test data set data.comment to !hello and dry-run. Compare with bye. Save, close the editor, enable the event and confirm. Check Recent runs after a live match."
+          }
+        },
+        "webModerate": {
+          "new": {
+            "title": "Find New action",
+            "description": "Next opens an unsaved draft for this example. The guide leaves it open for you to edit, test or discard. Use New action to make another one."
+          },
+          "general": {
+            "title": "Start with one phrase",
+            "description": "Name this action “Filter promotions”. Save it in the profile that runs your chat rules. It affects TikTools in this tab only."
+          },
+          "settings": {
+            "title": "Choose the effect",
+            "description": "Mute speech keeps the comment visible. Hide message drops it from the feed and prevents points and other actions for that comment."
+          },
+          "verify": {
+            "title": "Attach a narrow filter",
+            "description": "Save, then link to Someone comments. Set Message contains text to “promo link”, disable random selection and leave cooldown at zero. Dry-run both a matching and a harmless message."
+          }
+        },
+        "webPlugins": {
+          "explore": {
+            "title": "Start in Explore",
+            "description": "Browse web plugins here. Speech, moderation and bonus points are built into Automations and need no installation."
+          },
+          "search": {
+            "title": "Search for Stage Alerts",
+            "description": "Type Stage Alerts in Explore. If you see no results, clear the search and check that you left the Installed tab."
+          },
+          "desktop": {
+            "title": "Recognize desktop tools",
+            "description": "Plugins that use global shortcuts or local files need the desktop app. You can finish the Stage Alerts setup in this browser."
+          },
+          "install": {
+            "title": "Install when ready",
+            "description": "After this guide, choose Install on Stage Alerts. TikTools opens a saved project or creates one in your account. Keep its browser source URL private."
+          },
+          "open": {
+            "title": "Continue to OBS",
+            "description": "Already installed? Open Stage Alerts from Installed and select a project. Then reopen Guides and tutorials and search for OBS to follow the player controls."
+          }
+        },
+        "webPoints": {
+          "session": {
+            "title": "Plan a scoring round",
+            "description": "Rates save to your account automatically. New rates affect future events only. Disconnecting ends the round and clears the leaderboard."
+          },
+          "rates": {
+            "title": "Try 10 points per gift",
+            "description": "At 10 per gift, a completed streak of three adds 30 points regardless of coin value. Set likes to zero to exclude them from base scoring."
+          },
+          "check": {
+            "title": "Check the next event",
+            "description": "Search for a viewer and compare their score before and after a gift. Extra points can come from Automations. Clear the search to see everyone again."
+          }
+        },
+        "webSettings": {
+          "language": {
+            "title": "Pick a language",
+            "description": "Choose the interface language here. Menus change immediately. Viewer messages keep their original wording."
+          },
+          "theme": {
+            "title": "Follow the device theme",
+            "description": "Choose System to follow the device’s day and night settings, or select Light or Dark to keep a consistent background."
+          },
+          "motion": {
+            "title": "Reduce visual motion",
+            "description": "Enable reduced motion if transitions distract you. The LIVE feed continues to receive new events."
+          },
+          "save": {
+            "title": "Save the web preferences",
+            "description": "Save the theme and motion settings. Open Account and Cloud and check for a preferences revision. If saving fails, reload before editing again."
+          }
+        },
+        "webSpeak": {
+          "new": {
+            "title": "Find New action",
+            "description": "Next opens an unsaved draft for this example. The guide leaves it open for you to edit, test or discard. Use New action to make another one."
+          },
+          "general": {
+            "title": "Name the speech action",
+            "description": "Call this Speak aloud draft “Chat greeting”. Keep it enabled so a linked rule can run it. Only local voices on this device are used."
+          },
+          "settings": {
+            "title": "Keep it short",
+            "description": "Try “Hello {{ event.user.nickname }}”. Include {{ event.data.comment }} only if you want viewer text spoken aloud. Speech stops at 240 characters."
+          },
+          "verify": {
+            "title": "Check the text first",
+            "description": "Test previews the text silently. Save and link the action to a filtered comment with a cooldown. If a live match is silent, allow tab audio and check for a local voice."
+          }
+        },
+        "webStageAlerts": {
+          "project": {
+            "title": "Choose the project",
+            "description": "Each overlay has a separate source. Check the selected project and its revision before editing. Use New overlay for a separate scene."
+          },
+          "message": {
+            "title": "Personalize a gift",
+            "description": "Select Gift and enter “Thanks {name} for {gift}!” Use the placeholders below the field for each event. Save the overlay when the message is ready."
+          },
+          "preview": {
+            "title": "Compare both players",
+            "description": "Preview shows your draft. OBS output waits for a signal. If the second player is missing, copy the overlay URL to create a source again."
+          },
+          "obs": {
+            "title": "Add a browser source",
+            "description": "Copy the overlay URL into a Browser source in OBS. Keep it private. If it leaks, rotate the token and replace the URL in OBS."
+          },
+          "test": {
+            "title": "Test while off air",
+            "description": "Test sends a sample to the actual output, including OBS. Wait until the button is available, then test off air and check that both players show the same message."
+          },
+          "listen": {
+            "title": "Listen for new events",
+            "description": "Connect a LIVE and enable sending here. Only new events of the selected kind are forwarded. Editing the message or changing the event turns listening off."
+          }
+        },
+        "webVariables": {
+          "public": {
+            "title": "Choose public text",
+            "description": "Use the plus button to add a global. Actions can display these values publicly, so keep passwords and tokens out of this table."
+          },
+          "key": {
+            "title": "Create the greeting key",
+            "description": "Enter greeting as the key, choose Text and type Hello as the value. If greeting already exists, check which actions use it before editing."
+          },
+          "save": {
+            "title": "Save the globals",
+            "description": "Choose the check mark to save. If a row shows an error, check for a duplicate key. Wait for saving to finish before leaving."
+          },
+          "template": {
+            "title": "Use the value in an action",
+            "description": "Create a log action with {{ globals.greeting }} {{ event.user.nickname }}. Test with a viewer named Ana and check that the result reads Hello Ana."
+          }
+        },
         "card": {
           "automationEvents": {
             "title": "Automations: events",
@@ -2708,6 +3626,54 @@
           "backupRestore": {
             "title": "Restore backups",
             "description": "Choose a backup source, review changes and verify recovery."
+          },
+          "webAccount": {
+            "title": "Check a cloud save",
+            "description": "Verify the active account, read document revisions and handle edits from another tab."
+          },
+          "webAnalytics": {
+            "title": "Read a LIVE session",
+            "description": "Find activity peaks, compare viewers and understand an empty dashboard."
+          },
+          "webBonus": {
+            "title": "Reward a chat command",
+            "description": "Add a fixed bonus, limit repeated claims and check the viewer’s new score."
+          },
+          "webConnection": {
+            "title": "Connect a public TikTok LIVE",
+            "description": "Find a creator by handle, check the connection and recover when a room is unavailable."
+          },
+          "webEvents": {
+            "title": "Build a !hello chat command",
+            "description": "Open a disabled draft, filter comments, link an action and test before enabling the event."
+          },
+          "webModerate": {
+            "title": "Moderate chat in this tab",
+            "description": "Hide filtered comments or mute their speech without changing the original TikTok chat."
+          },
+          "webPlugins": {
+            "title": "Install Stage Alerts",
+            "description": "Find the browser plugin, open your first overlay and locate the OBS tutorial."
+          },
+          "webPoints": {
+            "title": "Score gifts and messages",
+            "description": "Set your rates, verify a gift streak and check which scores reset on disconnect."
+          },
+          "webSettings": {
+            "title": "Set up your workspace",
+            "description": "Choose a language, follow the device theme and save reduced motion to the cloud."
+          },
+          "webSpeak": {
+            "title": "Read chat aloud with TTS",
+            "description": "Personalize speech, limit chatter and troubleshoot local browser voices."
+          },
+          "webStageAlerts": {
+            "title": "Send Stage Alerts to OBS",
+            "description": "Personalize a gift alert, test it off air and control which LIVE events reach OBS."
+          },
+          "webVariables": {
+            "title": "Reuse a greeting",
+            "description": "Create a public text variable, save it to the cloud and insert it into a message."
           }
         },
         "controls": {
@@ -3359,6 +4325,238 @@
             "description": "Após a restauração, verifique plano, perfis, configurações e automações principais. Uma restauração bem-sucedida não revalida todas as credenciais externas."
           }
         },
+        "webAccount": {
+          "account": {
+            "title": "Confira sua conta",
+            "description": "Verifique o e-mail antes de editar as preferências. Em computador compartilhado, saia pela barra superior ao terminar."
+          },
+          "documents": {
+            "title": "Leia uma revisão",
+            "description": "Cada linha mostra um ID e uma revisão. Por exemplo, preferences · r2 é a segunda versão salva. Salve um tema web para criar a entrada."
+          },
+          "conflict": {
+            "title": "Resolva um conflito",
+            "description": "Se outra aba salvou primeiro, anote em particular suas mudanças pendentes. Recarregue, confira a última revisão e aplique só o que ainda precisa."
+          }
+        },
+        "webAnalytics": {
+          "summary": {
+            "title": "Confira a transmissão atual",
+            "description": "O resumo precisa de um canal público e de pelo menos um evento novo. Conecte em Conexões, aguarde atividade no feed ao vivo e volte aqui."
+          },
+          "chart": {
+            "title": "Compare os picos",
+            "description": "Alterne entre chat e presentes no gráfico. Descubra quando ambos subiram. Os presentes incluem a quantidade final de cada sequência."
+          },
+          "viewers": {
+            "title": "Confira a atividade individual",
+            "description": "Quando houver dados, busque pelo usuário e ordene as colunas. As interações somam mensagens, presentes, curtidas e compartilhamentos. Compare com o placar em Pontos."
+          },
+          "sessions": {
+            "title": "Revise antes de desconectar",
+            "description": "Confira o início e o pico de espectadores da LIVE atual. Desconectar limpa as análises da web. Confira os números antes de trocar de criador."
+          }
+        },
+        "webBonus": {
+          "new": {
+            "title": "Localize Nova ação",
+            "description": "Avançar abre um rascunho para este exemplo. No final, você pode editar, testar ou descartar. Use Nova ação para criar outro."
+          },
+          "general": {
+            "title": "Nomeie a recompensa",
+            "description": "Dê ao rascunho o nome “Bônus de saudação”. Mantenha ativo para selecionar na lista de ações ao editar um evento de chat."
+          },
+          "settings": {
+            "title": "Escolha 10 pontos extras",
+            "description": "Cada ocorrência soma o valor escolhido uma vez ao espectador. Se o chat vale um ponto básico, um comentário correspondente soma 11 ao todo."
+          },
+          "verify": {
+            "title": "Confira a classificação",
+            "description": "O teste preserva o saldo. Salve e siga o guia !hello para vincular um evento filtrado com intervalo por espectador. Confira Pontos após uma ocorrência real e antes de desconectar."
+          }
+        },
+        "webConnection": {
+          "creator": {
+            "title": "Use o nome de usuário",
+            "description": "Copie o nome após o @ no perfil de uma LIVE pública. Digite só esse nome. O apelido ou o link completo dará erro."
+          },
+          "explore": {
+            "title": "Procure uma sala disponível",
+            "description": "Use Explorar para buscar uma LIVE. Escolher um resultado pode conectar na hora. Se a lista estiver vazia, tente um usuário público conhecido."
+          },
+          "feed": {
+            "title": "Escolha o que abrir ao conectar",
+            "description": "Ative para ver os novos eventos assim que conectar. Desative para ficar aqui e acompanhar o estado da conexão."
+          },
+          "connect": {
+            "title": "Conecte e confira o estado",
+            "description": "Clique em Conectar e aguarde a confirmação. Se estiver offline, confira se a LIVE começou. Se o TikTok exigir sessão, use o app de computador. Desconecte antes de trocar de sala."
+          }
+        },
+        "webEvents": {
+          "profile": {
+            "title": "Prepare uma ação salva",
+            "description": "Confira o perfil ativo. Primeiro salve uma ação nele, como Dar pontos extras. Só é possível vincular ações do mesmo perfil."
+          },
+          "new": {
+            "title": "Encontre Novo evento",
+            "description": "Aqui começa uma regra. Avançar abre um rascunho de comentário. O guia nunca salva, ativa ou dispara um evento real."
+          },
+          "trigger": {
+            "title": "Escolha um comentário",
+            "description": "Deixe a regra desativada e dê o nome Bônus de saudação. O gatilho de comentário permite filtrar pelo texto da mensagem."
+          },
+          "filter": {
+            "title": "Filtre o comando",
+            "description": "Em Condições, abra Modelos e escolha Mensagem contém texto. Aplique !hello. Também corresponde a “!hello pessoal”. Use igualdade para exigir a mensagem exata."
+          },
+          "action": {
+            "title": "Vincule a recompensa",
+            "description": "Marque a ação de pontos extras. Se faltar, confira o perfil e limpe a busca. Desative a seleção aleatória para executar todas as ações escolhidas."
+          },
+          "delay": {
+            "title": "Limite bônus repetidos",
+            "description": "Tente um intervalo de 30 segundos por espectador. Outro !hello da mesma pessoa nesse prazo não recebe bônus. Os outros ainda podem participar."
+          },
+          "verify": {
+            "title": "Teste antes de ativar",
+            "description": "Nos dados de teste, defina data.comment como !hello e simule. Compare com tchau. Salve, feche o editor, ative e confirme. Confira as execuções recentes após uma ocorrência real."
+          }
+        },
+        "webModerate": {
+          "new": {
+            "title": "Localize Nova ação",
+            "description": "Avançar abre um rascunho para este exemplo. No final, você pode editar, testar ou descartar. Use Nova ação para criar outro."
+          },
+          "general": {
+            "title": "Comece com uma frase",
+            "description": "Dê à ação o nome “Filtrar promoções”. Salve no perfil das regras de chat. Só afeta o TikTools nesta aba."
+          },
+          "settings": {
+            "title": "Escolha o efeito",
+            "description": "Silenciar voz mantém o comentário visível. Ocultar mensagem remove do feed e impede pontos e outras ações para o comentário."
+          },
+          "verify": {
+            "title": "Use um filtro preciso",
+            "description": "Salve e vincule a um comentário. Em Mensagem contém texto, use “link promocional”. Desative a seleção aleatória e zere o intervalo. Simule uma promoção e uma mensagem comum."
+          }
+        },
+        "webPlugins": {
+          "explore": {
+            "title": "Comece em Explorar",
+            "description": "Veja os plugins web. Leitura em voz alta, moderação e pontos extras já vêm em Automações."
+          },
+          "search": {
+            "title": "Busque Stage Alerts",
+            "description": "Digite Stage Alerts em Explorar. Se nada aparecer, limpe a busca e confira se saiu da aba Instalados."
+          },
+          "desktop": {
+            "title": "Reconheça os plugins de computador",
+            "description": "Plugins com atalhos globais ou arquivos locais exigem o app de computador. Você pode configurar Stage Alerts neste navegador."
+          },
+          "install": {
+            "title": "Instale quando quiser",
+            "description": "Depois do guia, clique em Instalar no Stage Alerts. O TikTools abre um projeto salvo ou cria um na sua conta. Mantenha a URL da fonte em segredo."
+          },
+          "open": {
+            "title": "Continue no OBS",
+            "description": "Já instalou? Abra Stage Alerts em Instalados e selecione um projeto. Volte aos guias e busque OBS para conhecer os controles do player."
+          }
+        },
+        "webPoints": {
+          "session": {
+            "title": "Prepare uma rodada",
+            "description": "Os valores são salvos na conta automaticamente e só afetam novos eventos. Desconectar encerra a rodada e limpa a classificação."
+          },
+          "rates": {
+            "title": "Experimente 10 pontos por presente",
+            "description": "Com 10 por presente, uma sequência de três soma 30 pontos ao terminar, independentemente das moedas. Zere as curtidas para excluí-las da pontuação básica."
+          },
+          "check": {
+            "title": "Confira o próximo evento",
+            "description": "Busque um espectador e compare a pontuação antes e depois de um presente. As automações podem somar pontos extras. Limpe a busca para ver todos."
+          }
+        },
+        "webSettings": {
+          "language": {
+            "title": "Escolha um idioma",
+            "description": "Escolha o idioma da interface. Os menus mudam na hora. As mensagens dos espectadores ficam no idioma original."
+          },
+          "theme": {
+            "title": "Use o tema do sistema",
+            "description": "Escolha Sistema para seguir o modo diurno ou noturno do dispositivo ou Claro ou Escuro para manter o fundo fixo."
+          },
+          "motion": {
+            "title": "Reduza o movimento",
+            "description": "Ative o movimento reduzido se as transições distraírem você. O feed continuará a receber eventos."
+          },
+          "save": {
+            "title": "Salve as preferências web",
+            "description": "Salve o tema e o movimento. Em Conta e Nuvem, procure uma revisão de preferences. Se falhar, recarregue antes de editar de novo."
+          }
+        },
+        "webSpeak": {
+          "new": {
+            "title": "Localize Nova ação",
+            "description": "Avançar abre um rascunho para este exemplo. No final, você pode editar, testar ou descartar. Use Nova ação para criar outro."
+          },
+          "general": {
+            "title": "Nomeie a ação de voz",
+            "description": "Chame este rascunho de “Saudação do chat”. Mantenha a ação ativa para uso na regra. A leitura usa apenas vozes locais do dispositivo."
+          },
+          "settings": {
+            "title": "Use uma frase curta",
+            "description": "Experimente “Olá {{ event.user.nickname }}”. Inclua {{ event.data.comment }} apenas se quiser ler o texto dos espectadores. A voz lê até 240 caracteres."
+          },
+          "verify": {
+            "title": "Confira o texto primeiro",
+            "description": "O teste exibe o texto sem som. Salve e vincule a um comentário com filtro e intervalo. Se a LIVE ficar sem voz, permita áudio na aba e confira as vozes locais."
+          }
+        },
+        "webStageAlerts": {
+          "project": {
+            "title": "Escolha o projeto",
+            "description": "Cada sobreposição tem sua própria fonte. Confira o projeto e sua revisão antes de editar. Crie outra sobreposição para uma cena separada."
+          },
+          "message": {
+            "title": "Personalize um presente",
+            "description": "Selecione Presente e escreva “Valeu {name} por {gift}!”. Use as variáveis abaixo do campo para cada evento e salve a sobreposição."
+          },
+          "preview": {
+            "title": "Compare os dois players",
+            "description": "A prévia mostra o rascunho. A saída do OBS aguarda um sinal. Se faltar o segundo player, copie a URL da sobreposição para recriar a fonte."
+          },
+          "obs": {
+            "title": "Adicione uma fonte de navegador",
+            "description": "Cole a URL da sobreposição em uma fonte Navegador no OBS. Mantenha-a em segredo. Se vazar, troque o token e atualize a URL no OBS."
+          },
+          "test": {
+            "title": "Teste fora do ar",
+            "description": "Testar envia um exemplo à saída real, inclusive ao OBS. Aguarde o botão ficar ativo, teste fora do ar e confira se os dois players mostram a mesma mensagem."
+          },
+          "listen": {
+            "title": "Escute novos eventos",
+            "description": "Conecte uma LIVE e ative o envio aqui. Só chegam eventos novos do tipo escolhido. Editar a mensagem ou trocar o evento desativa a escuta."
+          }
+        },
+        "webVariables": {
+          "public": {
+            "title": "Use texto público",
+            "description": "Clique em mais para adicionar uma variável global. As ações podem exibir esses valores em público. Mantenha senhas e tokens fora da tabela."
+          },
+          "key": {
+            "title": "Crie a chave greeting",
+            "description": "Use greeting como chave, selecione Texto e digite Olá como valor. Se a chave já existir, confira quais ações a usam antes de editar."
+          },
+          "save": {
+            "title": "Salve as variáveis",
+            "description": "Clique no sinal de confirmação para salvar. Se uma linha indicar erro, procure chaves repetidas. Aguarde o fim do salvamento antes de sair."
+          },
+          "template": {
+            "title": "Use o valor em uma ação",
+            "description": "Crie uma ação de registro com {{ globals.greeting }} {{ event.user.nickname }}. Teste com uma espectadora chamada Ana e confira o resultado Olá Ana."
+          }
+        },
         "card": {
           "automationEvents": {
             "title": "Automações: eventos",
@@ -3471,6 +4669,54 @@
           "backupRestore": {
             "title": "Restaurar backups",
             "description": "Escolha uma fonte de backup, revise alterações e verifique a recuperação."
+          },
+          "webAccount": {
+            "title": "Verificar o salvamento na nuvem",
+            "description": "Confira a conta ativa e as revisões dos documentos. Saiba como lidar com alterações de outra aba."
+          },
+          "webAnalytics": {
+            "title": "Analisar uma LIVE",
+            "description": "Identifique picos de atividade, compare espectadores e entenda por que o painel está vazio."
+          },
+          "webBonus": {
+            "title": "Premiar um comando de chat",
+            "description": "Adicione um bônus fixo, limite repetições e confira a pontuação do espectador."
+          },
+          "webConnection": {
+            "title": "Conectar uma LIVE pública do TikTok",
+            "description": "Encontre o criador pelo usuário, confira a conexão e resolva problemas de acesso à sala."
+          },
+          "webEvents": {
+            "title": "Criar um comando de chat !hello",
+            "description": "Abra um rascunho desativado, filtre comentários, vincule uma ação e teste antes de ativar o evento."
+          },
+          "webModerate": {
+            "title": "Moderar o chat nesta aba",
+            "description": "Oculte comentários filtrados ou silencie sua leitura sem alterar o chat do TikTok."
+          },
+          "webPlugins": {
+            "title": "Instalar Stage Alerts",
+            "description": "Encontre o plugin web, abra sua primeira sobreposição e localize o guia para OBS."
+          },
+          "webPoints": {
+            "title": "Pontuar presentes e mensagens",
+            "description": "Ajuste os valores, confira uma sequência de presentes e veja o que é zerado ao desconectar."
+          },
+          "webSettings": {
+            "title": "Personalizar o espaço de trabalho",
+            "description": "Escolha o idioma, siga o tema do sistema e salve a preferência de movimento reduzido na nuvem."
+          },
+          "webSpeak": {
+            "title": "Ler o chat em voz alta com TTS",
+            "description": "Personalize a fala, limite a frequência e verifique as vozes locais do navegador."
+          },
+          "webStageAlerts": {
+            "title": "Enviar Stage Alerts ao OBS",
+            "description": "Personalize um alerta de presente, teste fora do ar e controle quais eventos chegam ao OBS."
+          },
+          "webVariables": {
+            "title": "Reutilizar uma saudação",
+            "description": "Crie uma variável pública de texto, salve na nuvem e insira em uma mensagem."
           }
         },
         "controls": {
@@ -4122,6 +5368,238 @@
             "description": "Après restauration, vérifiez plan, profils, paramètres et automatisations clés. Une restauration réussie ne revalide pas tous les identifiants externes."
           }
         },
+        "webAccount": {
+          "account": {
+            "title": "Vérifiez le compte",
+            "description": "Vérifiez l’adresse avant de modifier les préférences partagées. Sur un ordinateur partagé, déconnectez-vous depuis la barre du haut en fin de session."
+          },
+          "documents": {
+            "title": "Lisez une révision",
+            "description": "Chaque ligne affiche un identifiant et une révision. Par exemple, preferences · r2 désigne la deuxième version enregistrée. Enregistrez un thème pour créer la ligne."
+          },
+          "conflict": {
+            "title": "Résolvez un conflit",
+            "description": "Si un autre onglet a enregistré avant vous, notez vos modifications en privé. Rechargez, vérifiez la dernière révision et réappliquez les changements utiles."
+          }
+        },
+        "webAnalytics": {
+          "summary": {
+            "title": "Vérifiez le direct en cours",
+            "description": "Le tableau attend une chaîne publique et un premier événement. Connectez une chaîne depuis Connexions, attendez une activité dans le flux puis revenez ici."
+          },
+          "chart": {
+            "title": "Comparez les pics",
+            "description": "Passez du chat aux cadeaux sur le graphique. Repérez quand les deux augmentent. Les cadeaux comprennent la quantité finale de chaque série."
+          },
+          "viewers": {
+            "title": "Suivez un spectateur",
+            "description": "Une fois les données reçues, recherchez un identifiant et triez les colonnes. Les interactions additionnent messages, cadeaux, mentions J’aime et partages. Comparez le score dans Points."
+          },
+          "sessions": {
+            "title": "Vérifiez avant de quitter",
+            "description": "Consultez le début de la session et le pic de spectateurs. La déconnexion efface les statistiques web. Vérifiez les chiffres avant de changer de créateur."
+          }
+        },
+        "webBonus": {
+          "new": {
+            "title": "Repérez Nouvelle action",
+            "description": "Suivant ouvre un brouillon pour cet exemple. À la fin, modifiez-le, testez-le ou supprimez-le. Utilisez Nouvelle action pour en créer un autre."
+          },
+          "general": {
+            "title": "Nommez la récompense",
+            "description": "Nommez le brouillon « Bonus de bienvenue ». Gardez-le actif pour pouvoir le sélectionner dans les actions d’un événement de chat."
+          },
+          "settings": {
+            "title": "Choisissez 10 points bonus",
+            "description": "Le spectateur reçoit une fois le montant choisi à chaque correspondance. Si un message vaut un point de base, un commentaire accepté en rapporte 11 au total."
+          },
+          "verify": {
+            "title": "Vérifiez le classement",
+            "description": "Le test préserve les soldes. Enregistrez, puis suivez le guide !hello pour associer un événement filtré avec délai par spectateur. Vérifiez les points avant de vous déconnecter."
+          }
+        },
+        "webConnection": {
+          "creator": {
+            "title": "Utilisez l’identifiant",
+            "description": "Copiez le nom qui suit le @ sur le profil du LIVE public. Saisissez uniquement ce nom. Le surnom ou le lien complet ne fonctionnera pas."
+          },
+          "explore": {
+            "title": "Cherchez un salon disponible",
+            "description": "Explorez les LIVE en cours. Une sélection peut vous connecter immédiatement. Si la liste est vide, essayez un identifiant public connu."
+          },
+          "feed": {
+            "title": "Choisissez la vue de départ",
+            "description": "Activez cette option pour voir les nouveaux événements dès la connexion. Désactivez-la pour rester ici et vérifier l’état."
+          },
+          "connect": {
+            "title": "Vérifiez la connexion",
+            "description": "Connectez-vous puis attendez la confirmation. Si le créateur est hors ligne, vérifiez la diffusion. Si TikTok exige une session, utilisez l’appli de bureau. Déconnectez le salon avant d’en changer."
+          }
+        },
+        "webEvents": {
+          "profile": {
+            "title": "Préparez une action",
+            "description": "Vérifiez le profil actif. Enregistrez d’abord une action dans ce profil, par exemple des points bonus. Les actions à associer doivent appartenir au même profil."
+          },
+          "new": {
+            "title": "Repérez Nouvel événement",
+            "description": "Ce bouton crée une règle. Suivant ouvre un brouillon de commentaire. Le guide ne l’enregistre pas, ne l’active pas et ne déclenche aucun événement."
+          },
+          "trigger": {
+            "title": "Choisissez un commentaire",
+            "description": "Laissez la règle désactivée et nommez-la Bonus de bienvenue. Ce déclencheur permet de filtrer le texte du message."
+          },
+          "filter": {
+            "title": "Filtrez la commande",
+            "description": "Dans Conditions, ouvrez les modèles et choisissez Message contenant du texte. Appliquez !hello. « !hello à tous » passera aussi. Utilisez l’égalité pour une correspondance exacte."
+          },
+          "action": {
+            "title": "Associez la récompense",
+            "description": "Cochez l’action bonus. Si elle manque, vérifiez le profil et effacez la recherche. Laissez le tirage aléatoire désactivé pour exécuter toutes les actions cochées."
+          },
+          "delay": {
+            "title": "Limitez les répétitions",
+            "description": "Essayez un délai de 30 secondes par spectateur. Pendant ce délai, un second !hello de la même personne ne rapporte aucun bonus. Les autres peuvent participer."
+          },
+          "verify": {
+            "title": "Vérifiez avant activation",
+            "description": "Dans les données de test, mettez !hello dans data.comment et simulez. Comparez avec au revoir. Enregistrez, fermez, activez et confirmez. Vérifiez les exécutions après un vrai message."
+          }
+        },
+        "webModerate": {
+          "new": {
+            "title": "Repérez Nouvelle action",
+            "description": "Suivant ouvre un brouillon pour cet exemple. À la fin, modifiez-le, testez-le ou supprimez-le. Utilisez Nouvelle action pour en créer un autre."
+          },
+          "general": {
+            "title": "Commencez par une phrase",
+            "description": "Nommez l’action « Filtrer les promotions ». Enregistrez-la dans le profil de vos règles de chat. Elle agit uniquement dans cet onglet TikTools."
+          },
+          "settings": {
+            "title": "Choisissez l’effet",
+            "description": "Couper la voix garde le commentaire visible. Masquer le message l’écarte du flux et empêche tout gain de points ou autre action pour ce commentaire."
+          },
+          "verify": {
+            "title": "Ciblez le filtre",
+            "description": "Enregistrez et associez à un commentaire. Filtrez sur « lien promo », désactivez le tirage aléatoire et laissez le délai à zéro. Simulez une promotion et un message ordinaire."
+          }
+        },
+        "webPlugins": {
+          "explore": {
+            "title": "Commencez dans Explorer",
+            "description": "Parcourez les plugins web. La lecture vocale, la modération et les points bonus sont intégrés aux automatisations."
+          },
+          "search": {
+            "title": "Cherchez Stage Alerts",
+            "description": "Tapez Stage Alerts dans Explorer. Si la liste reste vide, effacez la recherche et quittez l’onglet des plugins installés."
+          },
+          "desktop": {
+            "title": "Identifiez les outils de bureau",
+            "description": "Les plugins utilisant les raccourcis globaux ou les fichiers locaux nécessitent l’appli de bureau. Vous pouvez configurer Stage Alerts ici."
+          },
+          "install": {
+            "title": "Installez le plugin",
+            "description": "Après le guide, cliquez sur Installer pour Stage Alerts. TikTools ouvre un projet existant ou en crée un dans votre compte. Gardez l’URL de la source privée."
+          },
+          "open": {
+            "title": "Passez à OBS",
+            "description": "Déjà installé ? Ouvrez Stage Alerts dans les plugins installés et sélectionnez un projet. Revenez aux guides et cherchez OBS pour découvrir les commandes du lecteur."
+          }
+        },
+        "webPoints": {
+          "session": {
+            "title": "Préparez une manche",
+            "description": "Les valeurs sont enregistrées automatiquement dans votre compte pour les prochains événements. La déconnexion termine la manche et efface le classement."
+          },
+          "rates": {
+            "title": "Essayez 10 points par cadeau",
+            "description": "À 10 points par cadeau, une série de trois rapporte 30 points à la fin, quelle que soit sa valeur en pièces. Mettez les mentions J’aime à zéro pour les exclure du calcul de base."
+          },
+          "check": {
+            "title": "Vérifiez le prochain événement",
+            "description": "Cherchez un spectateur et comparez ses points avant et après un cadeau. Les automatisations peuvent ajouter des bonus. Effacez la recherche pour revoir tout le monde."
+          }
+        },
+        "webSettings": {
+          "language": {
+            "title": "Choisissez une langue",
+            "description": "Les menus adoptent aussitôt la langue choisie ici. Les messages des spectateurs restent dans leur langue d’origine."
+          },
+          "theme": {
+            "title": "Suivez le thème du système",
+            "description": "Choisissez Système pour suivre le mode jour ou nuit de l’appareil. Clair et Sombre gardent un fond fixe."
+          },
+          "motion": {
+            "title": "Réduisez les animations",
+            "description": "Activez cette option si les transitions vous distraient. Le flux continue de recevoir les nouveaux événements."
+          },
+          "save": {
+            "title": "Enregistrez les préférences",
+            "description": "Enregistrez le thème et les animations. Vérifiez la révision de preferences dans Compte et Cloud. En cas d’échec, rechargez la page avant de recommencer."
+          }
+        },
+        "webSpeak": {
+          "new": {
+            "title": "Repérez Nouvelle action",
+            "description": "Suivant ouvre un brouillon pour cet exemple. À la fin, modifiez-le, testez-le ou supprimez-le. Utilisez Nouvelle action pour en créer un autre."
+          },
+          "general": {
+            "title": "Nommez la lecture",
+            "description": "Nommez ce brouillon « Salutation du chat ». Gardez-le actif pour que la règle puisse l’utiliser. Seules les voix locales de l’appareil sont utilisées."
+          },
+          "settings": {
+            "title": "Restez bref",
+            "description": "Essayez « Bonjour {{ event.user.nickname }} ». Ajoutez {{ event.data.comment }} uniquement pour lire les messages des spectateurs. La lecture s’arrête à 240 caractères."
+          },
+          "verify": {
+            "title": "Vérifiez le texte",
+            "description": "Le test affiche le texte en silence. Enregistrez et associez à un commentaire filtré avec délai. Si le son manque en direct, autorisez l’audio et vérifiez les voix locales."
+          }
+        },
+        "webStageAlerts": {
+          "project": {
+            "title": "Choisissez le projet",
+            "description": "Chaque superposition a sa propre source. Vérifiez le projet et sa révision avant toute modification. Créez une nouvelle superposition pour une autre scène."
+          },
+          "message": {
+            "title": "Personnalisez un cadeau",
+            "description": "Sélectionnez Cadeau et saisissez « Merci {name} pour {gift} ! ». Utilisez les variables indiquées sous le champ et enregistrez la superposition."
+          },
+          "preview": {
+            "title": "Comparez les lecteurs",
+            "description": "L’aperçu affiche le brouillon. La sortie OBS attend un signal. Si le second lecteur est absent, copiez l’URL de la superposition pour recréer la source."
+          },
+          "obs": {
+            "title": "Ajoutez une source navigateur",
+            "description": "Collez l’URL dans une source Navigateur d’OBS. Gardez-la privée. Si elle est divulguée, renouvelez le jeton et remplacez l’URL dans OBS."
+          },
+          "test": {
+            "title": "Testez hors antenne",
+            "description": "Le test envoie un exemple à la sortie réelle, y compris OBS. Attendez que le bouton soit actif, testez hors antenne et vérifiez que les deux lecteurs affichent le même message."
+          },
+          "listen": {
+            "title": "Écoutez les événements",
+            "description": "Connectez un LIVE et activez l’envoi ici. Seuls les nouveaux événements du type choisi sont transmis. Toute modification du message ou du type coupe l’écoute."
+          }
+        },
+        "webVariables": {
+          "public": {
+            "title": "Utilisez un texte public",
+            "description": "Utilisez le bouton plus pour ajouter une variable globale. Ces valeurs peuvent être diffusées en public. Gardez les mots de passe et les jetons hors du tableau."
+          },
+          "key": {
+            "title": "Créez la clé greeting",
+            "description": "Saisissez greeting comme clé, choisissez Texte et entrez Bonjour comme valeur. Si la clé existe déjà, vérifiez les actions qui en dépendent."
+          },
+          "save": {
+            "title": "Enregistrez les variables",
+            "description": "Cliquez sur la coche pour enregistrer. En cas d’erreur, recherchez les clés en double. Attendez la fin de l’enregistrement avant de quitter."
+          },
+          "template": {
+            "title": "Utilisez la valeur",
+            "description": "Créez une action de journal avec {{ globals.greeting }} {{ event.user.nickname }}. Testez avec une spectatrice nommée Ana et vérifiez le résultat Bonjour Ana."
+          }
+        },
         "card": {
           "automationEvents": {
             "title": "Automatisations : événements",
@@ -4234,6 +5712,54 @@
           "backupRestore": {
             "title": "Restaurer les sauvegardes",
             "description": "Choisissez une source, vérifiez les changements et confirmez la restauration."
+          },
+          "webAccount": {
+            "title": "Vérifier un enregistrement cloud",
+            "description": "Vérifiez le compte et les révisions des documents. Gérez les modifications depuis un autre onglet."
+          },
+          "webAnalytics": {
+            "title": "Analyser un direct",
+            "description": "Repérez les pics d’activité, comparez les spectateurs et comprenez pourquoi le tableau est vide."
+          },
+          "webBonus": {
+            "title": "Récompenser une commande",
+            "description": "Ajoutez un bonus fixe, limitez les répétitions et vérifiez le score du spectateur."
+          },
+          "webConnection": {
+            "title": "Se connecter à un LIVE TikTok public",
+            "description": "Trouvez le créateur par son identifiant, vérifiez la connexion et résolvez les problèmes d’accès."
+          },
+          "webEvents": {
+            "title": "Créer la commande !hello",
+            "description": "Ouvrez un brouillon désactivé, filtrez les messages, associez une action et testez avant activation."
+          },
+          "webModerate": {
+            "title": "Modérer le chat dans cet onglet",
+            "description": "Masquez les commentaires filtrés ou coupez leur lecture sans modifier le chat TikTok."
+          },
+          "webPlugins": {
+            "title": "Installer Stage Alerts",
+            "description": "Trouvez le plugin web, ouvrez votre première superposition et retrouvez le guide OBS."
+          },
+          "webPoints": {
+            "title": "Attribuer des points",
+            "description": "Réglez les valeurs, vérifiez une série de cadeaux et découvrez ce qui est remis à zéro à la déconnexion."
+          },
+          "webSettings": {
+            "title": "Personnaliser votre espace",
+            "description": "Choisissez la langue, suivez le thème du système et enregistrez la réduction des animations dans le cloud."
+          },
+          "webSpeak": {
+            "title": "Lire le chat à voix haute avec TTS",
+            "description": "Personnalisez la lecture, limitez sa fréquence et vérifiez les voix locales du navigateur."
+          },
+          "webStageAlerts": {
+            "title": "Envoyer Stage Alerts à OBS",
+            "description": "Personnalisez une alerte de cadeau, testez-la hors antenne et contrôlez les événements envoyés à OBS."
+          },
+          "webVariables": {
+            "title": "Réutiliser une salutation",
+            "description": "Créez une variable de texte publique, enregistrez-la dans le cloud et ajoutez-la à un message."
           }
         },
         "controls": {
@@ -4885,6 +6411,238 @@
             "description": "復元後はプラン、プロフィール、設定、主要な自動化を確認します。復元成功ですべての外部認証情報が再検証されるわけではありません。"
           }
         },
+        "webAccount": {
+          "account": {
+            "title": "アカウントの確認",
+            "description": "共有設定を編集する前にメールアドレスを確認します。共用端末では作業後に上部のバーからログアウトします。"
+          },
+          "documents": {
+            "title": "版番号の読み方",
+            "description": "行には ID と版が表示されます。例えば preferences · r2 は2回目の保存です。ウェブテーマを保存すると項目が作られます。"
+          },
+          "conflict": {
+            "title": "変更が競合したとき",
+            "description": "別のタブで先に保存された場合、未保存の変更を手元に控えます。再読み込みして最新版を確認し、必要な変更だけを反映します。"
+          }
+        },
+        "webAnalytics": {
+          "summary": {
+            "title": "現在の配信を確認",
+            "description": "何も表示されない場合は「接続」で公開配信に接続します。ライブフィードに新しいイベントが届いてから、この画面に戻ります。"
+          },
+          "chart": {
+            "title": "ピークを比較",
+            "description": "グラフをチャットとギフトで切り替え、両方が増えた時間を探します。連続ギフトは最後に確定した個数で集計されます。"
+          },
+          "viewers": {
+            "title": "視聴者の反応を確認",
+            "description": "データが届いたらユーザー名で検索し、列を並べ替えます。反応数はチャット、ギフト、いいね、シェアの合計です。ポイント画面の得点と比べます。"
+          },
+          "sessions": {
+            "title": "切断する前に確認",
+            "description": "現在の配信の開始時刻と最大視聴者数を確認します。切断するとウェブ版の統計は消えるため、配信者を切り替える前に確認します。"
+          }
+        },
+        "webBonus": {
+          "new": {
+            "title": "新規アクションの場所",
+            "description": "「次へ」でこの例の下書きを開きます。ガイドの後に編集、テスト、破棄できます。別の下書きは「新規アクション」で作成します。"
+          },
+          "general": {
+            "title": "報酬に名前を付ける",
+            "description": "下書きに「挨拶ボーナス」と名前を付けます。有効のままにして、チャットイベントのアクション一覧から選択します。"
+          },
+          "settings": {
+            "title": "追加点に10を選択",
+            "description": "一致するたびに投稿者に指定した点を1回加算します。チャットの基本点が1点なら、条件に合う投稿で合計11点になります。"
+          },
+          "verify": {
+            "title": "ランキングで確認",
+            "description": "テストでは得点は変わりません。保存後に !hello ガイドで視聴者ごとの待機時間を設定し、配信中に一致したら切断前にポイントを確認します。"
+          }
+        },
+        "webConnection": {
+          "creator": {
+            "title": "配信者のユーザー名を入力",
+            "description": "公開 LIVE のプロフィールで @ の後ろをコピーします。表示名や URL 全体では接続できません。"
+          },
+          "explore": {
+            "title": "配信中のルームを探す",
+            "description": "「探索」で LIVE を探します。結果を選ぶとすぐに接続する場合があります。空なら、配信中のユーザー名を直接入力します。"
+          },
+          "feed": {
+            "title": "接続後の画面を選ぶ",
+            "description": "オンにすると接続直後から新しいイベントが表示されます。ここで接続状態を確認するにはオフにします。"
+          },
+          "connect": {
+            "title": "接続状態を確認",
+            "description": "「接続」を押し、配信中になるまで待ちます。オフラインなら配信の開始を確認します。TikTok のログインが必要な場合はデスクトップ版を使います。別のルームに移る前に切断します。"
+          }
+        },
+        "webEvents": {
+          "profile": {
+            "title": "保存済みのアクションを用意",
+            "description": "使用中のプロフィールを確認し、先にボーナス付与などを保存します。同じプロフィールのアクションだけを関連付けられます。"
+          },
+          "new": {
+            "title": "新規イベントの場所",
+            "description": "ここからルールを作成します。「次へ」でコメントの下書きを開きます。ガイドは保存、有効化、実行を行いません。"
+          },
+          "trigger": {
+            "title": "コメントを選択",
+            "description": "ルールは無効のまま「挨拶ボーナス」と命名します。コメントのトリガーではメッセージ本文を条件に指定できます。"
+          },
+          "filter": {
+            "title": "コマンドの絞り込み",
+            "description": "条件のテンプレートで「メッセージにテキストが含まれる」を選び、!hello を適用します。「!hello みんな」も対象です。完全一致には等号を使います。"
+          },
+          "action": {
+            "title": "報酬を関連付ける",
+            "description": "ボーナスのアクションにチェックします。ない場合はプロフィールを確認して検索を消します。すべて実行するにはランダム選択をオフにします。"
+          },
+          "delay": {
+            "title": "繰り返しの付与を制限",
+            "description": "視聴者ごとに30秒の待機時間を設定します。同じ人が30秒以内に再び !hello と送っても追加点はつきません。他の視聴者は参加できます。"
+          },
+          "verify": {
+            "title": "有効にする前に確認",
+            "description": "カスタムテストの data.comment に !hello を入れてシミュレーションし、「またね」と比べます。保存後に閉じ、有効化して確認します。配信中の結果は最近の実行で確認します。"
+          }
+        },
+        "webModerate": {
+          "new": {
+            "title": "新規アクションの場所",
+            "description": "「次へ」でこの例の下書きを開きます。ガイドの後に編集、テスト、破棄できます。別の下書きは「新規アクション」で作成します。"
+          },
+          "general": {
+            "title": "対象を決める",
+            "description": "「宣伝をフィルター」と名前を付けます。チャットルールと同じプロフィールに保存します。このタブの TikTools だけに適用されます。"
+          },
+          "settings": {
+            "title": "処理を選択",
+            "description": "読み上げのみ止める場合は投稿が残ります。非表示にするとフィードに出ず、その投稿への加点や他のアクションも止まります。"
+          },
+          "verify": {
+            "title": "条件を絞る",
+            "description": "保存後にコメントに関連付けます。「宣伝リンク」を含む条件を設定し、ランダム選択をオフ、待機を0にします。一致する文と普通の文でシミュレーションします。"
+          }
+        },
+        "webPlugins": {
+          "explore": {
+            "title": "探索から開始",
+            "description": "ウェブ用プラグインを探せます。読み上げ、モデレーション、追加ポイントは自動化に組み込まれています。"
+          },
+          "search": {
+            "title": "Stage Alerts を検索",
+            "description": "探索で Stage Alerts と入力します。空なら検索語を消し、インストール済みタブを開いていないか確認します。"
+          },
+          "desktop": {
+            "title": "デスクトップ用ツールの見分け方",
+            "description": "グローバルショートカットやローカルファイルを使う場合はデスクトップ版が必要です。Stage Alerts はブラウザで設定できます。"
+          },
+          "install": {
+            "title": "プラグインをインストール",
+            "description": "ガイド終了後に Stage Alerts をインストールします。保存済みのプロジェクトが開くか、新規作成されます。ソース URL は非公開にしてください。"
+          },
+          "open": {
+            "title": "OBS の手順に進む",
+            "description": "導入済みの場合はインストール済みから Stage Alerts を開き、プロジェクトを選択します。もう一度ガイドで OBS を検索し、プレーヤーの操作を確認します。"
+          }
+        },
+        "webPoints": {
+          "session": {
+            "title": "集計の範囲を確認",
+            "description": "配点はアカウントに自動保存され、変更後のイベントに適用されます。切断すると今回のランキングが消去されます。"
+          },
+          "rates": {
+            "title": "ギフトごとに10点を設定",
+            "description": "ギフトが3個連続すると、コイン価格に関係なく終了時に30点加算されます。いいねを基本点に含めない場合は0にします。"
+          },
+          "check": {
+            "title": "次のイベントで検証",
+            "description": "視聴者を検索し、ギフトの前後で得点を比べます。自動化でボーナスが加算される場合もあります。検索を消すと全員が表示されます。"
+          }
+        },
+        "webSettings": {
+          "language": {
+            "title": "言語の選択",
+            "description": "メニューの言語はすぐに変わります。視聴者のメッセージは元の言語で表示されます。"
+          },
+          "theme": {
+            "title": "端末のテーマに合わせる",
+            "description": "「システム」で端末の昼夜設定に合わせます。背景を固定するにはライトかダークを選びます。"
+          },
+          "motion": {
+            "title": "動きを抑える",
+            "description": "画面の切り替えが気になる場合は動きを抑えます。新しいイベントは引き続き届きます。"
+          },
+          "save": {
+            "title": "ウェブ設定を保存",
+            "description": "テーマと動きの設定を保存し、アカウントとクラウドで preferences の版を確認します。保存できないときは再読み込みしてから編集します。"
+          }
+        },
+        "webSpeak": {
+          "new": {
+            "title": "新規アクションの場所",
+            "description": "「次へ」でこの例の下書きを開きます。ガイドの後に編集、テスト、破棄できます。別の下書きは「新規アクション」で作成します。"
+          },
+          "general": {
+            "title": "読み上げに名前を付ける",
+            "description": "下書きに「チャット挨拶」と名前を付け、ルールで使えるように有効のままにします。端末内の音声のみを使用します。"
+          },
+          "settings": {
+            "title": "短い文を設定",
+            "description": "「こんにちは {{ event.user.nickname }}」を試します。投稿本文を読み上げる場合のみ {{ event.data.comment }} を追加します。上限は240文字です。"
+          },
+          "verify": {
+            "title": "テキストを確認",
+            "description": "テストは音声なしで文を表示します。保存後、条件と待機時間のあるコメントに関連付けます。配信中に聞こえない場合はタブの音声と端末の音声を確認します。"
+          }
+        },
+        "webStageAlerts": {
+          "project": {
+            "title": "プロジェクトを選択",
+            "description": "オーバーレイごとにソースがあります。編集前にプロジェクトと版を確認します。別のシーンには新しいオーバーレイを作成します。"
+          },
+          "message": {
+            "title": "ギフト通知を編集",
+            "description": "ギフトを選んで「{name}さん、{gift}ありがとう！」と入力します。イベントごとに欄の下の変数を確認し、オーバーレイを保存します。"
+          },
+          "preview": {
+            "title": "2つの表示を比較",
+            "description": "プレビューに下書きが表示され、OBS 出力は信号を待ちます。2つ目の表示がない場合はオーバーレイ URL をコピーし、ソースを再作成します。"
+          },
+          "obs": {
+            "title": "ブラウザソースを追加",
+            "description": "OBS のブラウザソースにオーバーレイ URL を貼ります。URL は非公開にします。漏れた場合はトークンを更新し、OBS の URL を差し替えます。"
+          },
+          "test": {
+            "title": "配信前にテスト",
+            "description": "テストは OBS を含む実際の出力へサンプルを送ります。ボタンが有効になったら配信前に試し、両方に同じ文が出るか確認します。"
+          },
+          "listen": {
+            "title": "新しいイベントを受信",
+            "description": "LIVE に接続し、ここで送信を有効にします。選択した種類の新着イベントが対象です。文やイベントを変えると受信設定はオフになります。"
+          }
+        },
+        "webVariables": {
+          "public": {
+            "title": "公開できる文を使う",
+            "description": "プラスでグローバル変数を追加します。値が配信に表示されることがあるため、パスワードやトークンは入力しません。"
+          },
+          "key": {
+            "title": "greeting キーを作る",
+            "description": "キーに greeting、種類にテキスト、値に「こんにちは」を設定します。既存のキーは変更前に利用中のアクションを確認します。"
+          },
+          "save": {
+            "title": "変数を保存",
+            "description": "チェックマークで保存します。行にエラーが出たらキーの重複を確認します。保存が終わるまで画面を閉じないでください。"
+          },
+          "template": {
+            "title": "アクションで利用",
+            "description": "ログに {{ globals.greeting }} {{ event.user.nickname }} を入力します。Ana という視聴者で試し、「こんにちは Ana」と出ることを確認します。"
+          }
+        },
         "card": {
           "automationEvents": {
             "title": "オートメーション:イベント",
@@ -4997,6 +6755,54 @@
           "backupRestore": {
             "title": "バックアップを復元",
             "description": "復元元を選び、変更を確認して復旧を検証します。"
+          },
+          "webAccount": {
+            "title": "クラウド保存の確認",
+            "description": "ログイン中のアカウントと文書の版を確認し、他のタブで編集された場合の対応を学びます。"
+          },
+          "webAnalytics": {
+            "title": "LIVE セッションを分析",
+            "description": "反応のピークや視聴者ごとの違いを確認し、画面が空のときの対処法を学びます。"
+          },
+          "webBonus": {
+            "title": "コマンドにボーナスを付与",
+            "description": "固定ボーナスを追加し、繰り返しを制限して視聴者の得点を確認します。"
+          },
+          "webConnection": {
+            "title": "公開中の TikTok LIVE に接続",
+            "description": "ユーザー名で配信者を検索し、接続状態や入室できない場合の対処法を確認します。"
+          },
+          "webEvents": {
+            "title": "!hello コマンドを作成",
+            "description": "無効状態の下書きでコメントを絞り込み、アクションを関連付けて有効化の前にテストします。"
+          },
+          "webModerate": {
+            "title": "このタブでチャットを管理",
+            "description": "TikTok のチャットを変更せずに、条件に合う投稿を非表示にするか読み上げを止めます。"
+          },
+          "webPlugins": {
+            "title": "Stage Alerts の導入",
+            "description": "ウェブ用プラグインを探して最初のオーバーレイを開き、OBS のガイドを表示します。"
+          },
+          "webPoints": {
+            "title": "ギフトやメッセージに配点",
+            "description": "獲得ポイントを設定して連続ギフトの集計を確かめ、切断時にリセットされる項目を確認します。"
+          },
+          "webSettings": {
+            "title": "ワークスペースを設定",
+            "description": "言語やテーマを選び、動きを抑える設定をクラウドに保存します。"
+          },
+          "webSpeak": {
+            "title": "TTS でチャットを読み上げる",
+            "description": "読み上げ文を設定し、頻度やブラウザのローカル音声を確認します。"
+          },
+          "webStageAlerts": {
+            "title": "Stage Alerts を OBS に送信",
+            "description": "ギフト通知を編集し、配信前に動作確認して、OBS に送るイベントを選びます。"
+          },
+          "webVariables": {
+            "title": "挨拶を再利用",
+            "description": "公開テキスト変数を作り、クラウドに保存してメッセージに挿入します。"
           }
         },
         "controls": {
@@ -5648,6 +7454,238 @@
             "description": "恢复后检查套餐、配置文件、设置和关键自动化。成功恢复不会重新验证所有外部凭据。"
           }
         },
+        "webAccount": {
+          "account": {
+            "title": "确认账号",
+            "description": "修改共享偏好前请核对邮箱。若使用共用电脑，完成后请从顶部栏退出登录。"
+          },
+          "documents": {
+            "title": "读懂版本号",
+            "description": "每行显示 ID 和版本号，例如 preferences · r2 表示第二次保存。保存网页主题即可创建这一项。"
+          },
+          "conflict": {
+            "title": "处理编辑冲突",
+            "description": "若其他标签页先保存了修改，请私下记录未保存的内容。刷新后核对最新版，只重新应用仍需要的改动。"
+          }
+        },
+        "webAnalytics": {
+          "summary": {
+            "title": "检查当前直播",
+            "description": "空面板需要连接公开频道并收到新事件。请先在连接页连接，等实时动态中出现活动后再回来。"
+          },
+          "chart": {
+            "title": "比较互动高峰",
+            "description": "切换聊天和礼物图表，找到两者同时上升的时间。连续送礼按最后确认的数量统计。"
+          },
+          "viewers": {
+            "title": "查看单个观众的活动",
+            "description": "收到数据后，按用户名搜索并排序。互动数为消息、礼物、点赞和分享的总和。可与积分页的加权分数比较。"
+          },
+          "sessions": {
+            "title": "断开前核对数据",
+            "description": "在这里查看当前直播开始时间和在线人数峰值。断开连接后网页统计会清空，请先核对再换主播。"
+          }
+        },
+        "webBonus": {
+          "new": {
+            "title": "找到新建操作",
+            "description": "下一步将打开本例的草稿。教程结束后，你可以编辑、测试或放弃草稿。使用“新建操作”可创建新的草稿。"
+          },
+          "general": {
+            "title": "命名奖励",
+            "description": "将草稿命名为“问候奖励”并保持启用。编辑聊天事件时可以在操作列表中勾选它。"
+          },
+          "settings": {
+            "title": "选择额外 10 分",
+            "description": "每次匹配给触发事件的观众加一次指定分数。如果评论的基础分是 1 分，命中时共加 11 分。"
+          },
+          "verify": {
+            "title": "核对排行榜",
+            "description": "测试不会改动余额。保存后按 !hello 教程关联带有每人冷却时间的筛选事件。直播中命中后，请在断开前查看积分。"
+          }
+        },
+        "webConnection": {
+          "creator": {
+            "title": "输入主播用户名",
+            "description": "从公开直播的个人资料中复制 @ 后面的用户名，只填写这个名字。昵称或完整链接无法连接。"
+          },
+          "explore": {
+            "title": "查找可用直播间",
+            "description": "用探索功能查找正在直播的房间。选择结果可能会立即连接。如果列表为空，请直接输入已知的公开用户名。"
+          },
+          "feed": {
+            "title": "选择连接后的页面",
+            "description": "开启后，连接成功即显示新事件。若要留在这里查看连接状态，请关闭此选项。"
+          },
+          "connect": {
+            "title": "连接并检查状态",
+            "description": "点击连接，等待显示直播中。如果离线，请确认主播已开播。如果 TikTok 要求登录，请使用桌面版。换房间之前先断开连接。"
+          }
+        },
+        "webEvents": {
+          "profile": {
+            "title": "准备已保存的操作",
+            "description": "确认当前配置，先在这里保存一个操作，例如发放额外积分。只能关联同一配置中的操作。"
+          },
+          "new": {
+            "title": "找到新建事件",
+            "description": "从这里创建规则。点击下一步会打开评论草稿。教程不会保存、启用草稿或触发真实事件。"
+          },
+          "trigger": {
+            "title": "选择有人评论",
+            "description": "保持停用，将规则命名为“问候奖励”。评论触发器允许按消息文本筛选。"
+          },
+          "filter": {
+            "title": "匹配指令",
+            "description": "在条件中打开模板，选择“消息包含文本”，应用 !hello。“!hello 大家好”也会匹配。如需整条消息一致，请改为等于。"
+          },
+          "action": {
+            "title": "关联奖励",
+            "description": "勾选已保存的额外积分操作。找不到时请检查配置并清除操作搜索。关闭随机选择以运行所有选中操作。"
+          },
+          "delay": {
+            "title": "限制重复奖励",
+            "description": "尝试每位观众冷却 30 秒。同一人期间再次发送 !hello 不会获得额外奖励。其他人仍可参与。"
+          },
+          "verify": {
+            "title": "启用前测试",
+            "description": "在自定义测试中，将 data.comment 设为 !hello 进行模拟，与“再见”对比。保存后关闭编辑器，启用并确认。收到真实指令后查看最近运行。"
+          }
+        },
+        "webModerate": {
+          "new": {
+            "title": "找到新建操作",
+            "description": "下一步将打开本例的草稿。教程结束后，你可以编辑、测试或放弃草稿。使用“新建操作”可创建新的草稿。"
+          },
+          "general": {
+            "title": "从一个短语开始",
+            "description": "命名为“过滤广告”，并保存在聊天规则所在的配置中。此操作只影响当前标签页中的 TikTools。"
+          },
+          "settings": {
+            "title": "选择效果",
+            "description": "静音朗读会保留评论。隐藏消息会从动态中移除该评论，并阻止它带来积分或触发其他操作。"
+          },
+          "verify": {
+            "title": "限制匹配范围",
+            "description": "保存并关联评论事件。将“消息包含文本”设为“推广链接”，关闭随机选择，冷却设为零。分别模拟一条命中和一条正常消息。"
+          }
+        },
+        "webPlugins": {
+          "explore": {
+            "title": "从探索开始",
+            "description": "在这里浏览网页插件。语音朗读、聊天管理和额外积分已内置于自动化，无需安装。"
+          },
+          "search": {
+            "title": "搜索 Stage Alerts",
+            "description": "在探索中输入 Stage Alerts。没有结果时，请清除搜索并确认已离开已安装标签页。"
+          },
+          "desktop": {
+            "title": "识别桌面工具",
+            "description": "使用全局快捷键或本地文件的插件需要桌面版。Stage Alerts 的设置可以在浏览器内完成。"
+          },
+          "install": {
+            "title": "准备好后安装",
+            "description": "结束教程后，在 Stage Alerts 上点击安装。TikTools 会打开已保存的项目或在账号中创建一个。请保密浏览器源网址。"
+          },
+          "open": {
+            "title": "继续配置 OBS",
+            "description": "已安装时，在已安装标签页打开 Stage Alerts 并选择一个项目。再回到教程中搜索 OBS，学习播放器的操作。"
+          }
+        },
+        "webPoints": {
+          "session": {
+            "title": "了解本轮计分范围",
+            "description": "积分值会自动保存到账号，只影响之后发生的事件。断开连接即结束本轮并清空排行榜。"
+          },
+          "rates": {
+            "title": "尝试每份礼物计 10 分",
+            "description": "连续送出三份礼物，结束时加 30 分，与金币价值无关。把点赞分值设为 0 即可从基础计分中排除。"
+          },
+          "check": {
+            "title": "核对下一个事件",
+            "description": "搜索一位观众，对比送礼前后的得分。自动化可能会额外加分。清空搜索即可重新查看所有人。"
+          }
+        },
+        "webSettings": {
+          "language": {
+            "title": "选择语言",
+            "description": "在这里选择界面语言，菜单立即切换，观众的消息仍保留原文。"
+          },
+          "theme": {
+            "title": "跟随设备主题",
+            "description": "选择跟随系统，界面会按设备的日夜模式切换。若想固定背景，请选择浅色或深色。"
+          },
+          "motion": {
+            "title": "减少动态效果",
+            "description": "若过渡动画让你分心，可开启此项。实时动态仍会继续接收新事件。"
+          },
+          "save": {
+            "title": "保存网页偏好设置",
+            "description": "保存主题和动态效果设置。在账号与云端查看 preferences 版本。如果保存失败，请刷新页面后重试。"
+          }
+        },
+        "webSpeak": {
+          "new": {
+            "title": "找到新建操作",
+            "description": "下一步将打开本例的草稿。教程结束后，你可以编辑、测试或放弃草稿。使用“新建操作”可创建新的草稿。"
+          },
+          "general": {
+            "title": "命名朗读操作",
+            "description": "将草稿命名为“聊天问候”并保持启用，便于关联规则调用。朗读只使用设备上的本地语音。"
+          },
+          "settings": {
+            "title": "保持简短",
+            "description": "试用“你好 {{ event.user.nickname }}”。仅在希望朗读观众原话时添加 {{ event.data.comment }}。最多朗读 240 个字符。"
+          },
+          "verify": {
+            "title": "先检查文本",
+            "description": "测试仅预览文本。保存后关联带筛选条件和冷却时间的评论事件。若直播命中时无声，请允许标签页播放音频并检查本地语音。"
+          }
+        },
+        "webStageAlerts": {
+          "project": {
+            "title": "选择项目",
+            "description": "每个叠加层有自己的源。编辑前请核对所选项目及其版本。若要分开使用场景，请新建叠加层。"
+          },
+          "message": {
+            "title": "自定义礼物提醒",
+            "description": "选择礼物，输入“谢谢 {name} 送的 {gift}！”。按事件使用输入框下方列出的变量，完成后保存叠加层。"
+          },
+          "preview": {
+            "title": "对比两个播放器",
+            "description": "预览显示草稿。OBS 输出等待信号。如果看不到第二个播放器，请复制叠加层网址以重新创建源。"
+          },
+          "obs": {
+            "title": "添加浏览器源",
+            "description": "将叠加层网址粘贴到 OBS 浏览器源中。请保密此网址。如果泄露，请轮换令牌并更新 OBS 中的网址。"
+          },
+          "test": {
+            "title": "在开播前测试",
+            "description": "测试会把示例发送到实际输出，包括 OBS。等按钮可用后，在开播前测试，确认两个播放器显示的消息一致。"
+          },
+          "listen": {
+            "title": "监听新事件",
+            "description": "连接直播并在这里启用发送。仅转发所选类型的新事件。修改消息或切换事件会关闭监听。"
+          }
+        },
+        "webVariables": {
+          "public": {
+            "title": "使用可公开的文本",
+            "description": "点击加号添加全局变量。操作可能公开显示这些值，请勿在这里填写密码或令牌。"
+          },
+          "key": {
+            "title": "创建 greeting 键",
+            "description": "键填写 greeting，类型选择文本，值填写“你好”。若键已存在，请先确认哪些操作在使用它。"
+          },
+          "save": {
+            "title": "保存全局变量",
+            "description": "点击对勾保存。若某行报错，请检查键名是否重复。等保存完成再离开。"
+          },
+          "template": {
+            "title": "在操作中使用",
+            "description": "创建日志操作，填写 {{ globals.greeting }} {{ event.user.nickname }}。用昵称 Ana 测试，确认结果为“你好 Ana”。"
+          }
+        },
         "card": {
           "automationEvents": {
             "title": "自动化:事件",
@@ -5760,6 +7798,54 @@
           "backupRestore": {
             "title": "恢复备份",
             "description": "选择备份来源、检查更改并验证恢复。"
+          },
+          "webAccount": {
+            "title": "检查云端保存",
+            "description": "确认当前账号，查看文档版本，并了解如何处理其他标签页的修改。"
+          },
+          "webAnalytics": {
+            "title": "分析一场直播",
+            "description": "找到互动高峰，对比观众，了解为什么面板可能没有数据。"
+          },
+          "webBonus": {
+            "title": "奖励聊天指令",
+            "description": "添加固定奖励，限制重复领取，并查看观众的新分数。"
+          },
+          "webConnection": {
+            "title": "连接公开的 TikTok 直播",
+            "description": "按用户名寻找主播，检查连接状态，了解无法进入直播间时的处理方法。"
+          },
+          "webEvents": {
+            "title": "创建 !hello 聊天指令",
+            "description": "打开停用的草稿，筛选评论并关联操作，在启用事件之前测试。"
+          },
+          "webModerate": {
+            "title": "在本标签页管理聊天",
+            "description": "隐藏匹配的评论或静音其朗读，不改变原始 TikTok 聊天。"
+          },
+          "webPlugins": {
+            "title": "安装 Stage Alerts",
+            "description": "找到网页插件，打开第一个叠加层，然后查看 OBS 教程。"
+          },
+          "webPoints": {
+            "title": "为礼物和消息计分",
+            "description": "设置积分值，核对连续送礼的积分，并了解断开连接后会重置哪些分数。"
+          },
+          "webSettings": {
+            "title": "设置工作区",
+            "description": "选择界面语言，跟随系统主题，将减少动态效果的偏好保存到云端。"
+          },
+          "webSpeak": {
+            "title": "用 TTS 朗读聊天",
+            "description": "自定义朗读文本，限制朗读频率，并排查浏览器本地语音问题。"
+          },
+          "webStageAlerts": {
+            "title": "将 Stage Alerts 发送到 OBS",
+            "description": "自定义礼物提醒，在开播前测试并控制发送到 OBS 的事件。"
+          },
+          "webVariables": {
+            "title": "重复使用问候语",
+            "description": "创建公开文本变量，保存到云端并插入消息。"
           }
         },
         "controls": {
