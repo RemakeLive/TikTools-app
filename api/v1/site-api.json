@@ -2322,7 +2322,7 @@
           },
           "filter": {
             "title": "Filtra por !hello",
-            "description": "En Plantillas, elige «Mensaje contiene texto» y aplica !hello."
+            "description": "En Plantillas, elige «Comando específico» y aplica !hello."
           },
           "action": {
             "title": "Vincula el premio",
@@ -2334,7 +2334,7 @@
           },
           "verify": {
             "title": "Prueba antes de activar",
-            "description": "Simula data.comment con !hello y con adiós. Solo !hello debe activar la regla."
+            "description": "Prueba !hello Ana y !helloworld en data.comment. Solo el primero debe coincidir."
           }
         },
         "webModerate": {
@@ -3365,7 +3365,7 @@
           },
           "filter": {
             "title": "Filter for !hello",
-            "description": "Under Templates, choose Message contains text and apply !hello."
+            "description": "Under Templates, choose Specific command and apply !hello."
           },
           "action": {
             "title": "Link the bonus",
@@ -3377,7 +3377,7 @@
           },
           "verify": {
             "title": "Test before enabling",
-            "description": "Dry-run data.comment with !hello and bye. Only !hello should match."
+            "description": "Try !hello Ana and !helloworld in data.comment. Only the first should match."
           }
         },
         "webModerate": {
@@ -4408,7 +4408,7 @@
           },
           "filter": {
             "title": "Filtre por !hello",
-            "description": "Em Modelos, escolha “Mensagem contém texto” e aplique !hello."
+            "description": "Em Modelos, escolha “Comando específico” e aplique !hello."
           },
           "action": {
             "title": "Vincule o bônus",
@@ -4420,7 +4420,7 @@
           },
           "verify": {
             "title": "Teste antes de ativar",
-            "description": "Simule data.comment com !hello e tchau. Só !hello deve corresponder."
+            "description": "Teste !hello Ana e !helloworld em data.comment. Só o primeiro deve corresponder."
           }
         },
         "webModerate": {
@@ -5451,7 +5451,7 @@
           },
           "filter": {
             "title": "Filtrer sur !hello",
-            "description": "Dans les modèles, choisissez « Message contenant du texte » et appliquez !hello."
+            "description": "Dans les modèles, choisissez « Commande précise » et appliquez !hello."
           },
           "action": {
             "title": "Associer le bonus",
@@ -5463,7 +5463,7 @@
           },
           "verify": {
             "title": "Tester avant d’activer",
-            "description": "Simulez data.comment avec !hello puis salut. Seul !hello doit correspondre."
+            "description": "Essayez !hello Ana puis !helloworld dans data.comment. Seul le premier doit correspondre."
           }
         },
         "webModerate": {
@@ -6494,7 +6494,7 @@
           },
           "filter": {
             "title": "!hello で絞り込む",
-            "description": "テンプレートの「メッセージにテキストが含まれる」に !hello を指定します。"
+            "description": "テンプレートの「特定のコマンド」に !hello を指定します。"
           },
           "action": {
             "title": "報酬を選択",
@@ -6506,7 +6506,7 @@
           },
           "verify": {
             "title": "有効にする前にテスト",
-            "description": "data.comment に !hello と「またね」を順に入れ、!hello だけが一致するか確認します。"
+            "description": "data.comment に !hello Ana と !helloworld を順に入れ、最初の例だけが一致するか確認します。"
           }
         },
         "webModerate": {
@@ -7537,7 +7537,7 @@
           },
           "filter": {
             "title": "筛选 !hello",
-            "description": "在模板中选择“消息包含文本”并应用 !hello。"
+            "description": "在模板中选择“指定命令”并应用 !hello。"
           },
           "action": {
             "title": "关联奖励",
@@ -7549,7 +7549,7 @@
           },
           "verify": {
             "title": "启用前测试",
-            "description": "将 data.comment 分别设为 !hello 和“再见”进行模拟，只有 !hello 应匹配。"
+            "description": "在 data.comment 中分别测试 !hello Ana 和 !helloworld。只有第一个应匹配。"
           }
         },
         "webModerate": {
@@ -10236,19 +10236,18 @@
           "filter": [
             {
               "kind": "select",
-              "value": "Someone comments",
-              "label": "Trigger"
+              "value": "Specific command",
+              "label": "Templates…"
             },
             {
               "kind": "field",
               "value": "!hello",
-              "label": "Conditions",
+              "label": "Command",
               "active": true
             },
             {
-              "kind": "select",
-              "value": "Contains",
-              "label": "Comparison"
+              "kind": "button",
+              "value": "Apply"
             }
           ],
           "action": [
@@ -13128,19 +13127,18 @@
           "filter": [
             {
               "kind": "select",
-              "value": "Alguien comenta",
-              "label": "Disparador"
+              "value": "Comando específico",
+              "label": "Plantillas…"
             },
             {
               "kind": "field",
               "value": "!hello",
-              "label": "Condiciones",
+              "label": "Comando",
               "active": true
             },
             {
-              "kind": "select",
-              "value": "Contiene",
-              "label": "Comparación"
+              "kind": "button",
+              "value": "Aplicar"
             }
           ],
           "action": [
@@ -16020,19 +16018,18 @@
           "filter": [
             {
               "kind": "select",
-              "value": "Alguém comenta",
-              "label": "Gatilho"
+              "value": "Comando específico",
+              "label": "Modelos…"
             },
             {
               "kind": "field",
               "value": "!hello",
-              "label": "Condições",
+              "label": "Comando",
               "active": true
             },
             {
-              "kind": "select",
-              "value": "Contém",
-              "label": "Comparação"
+              "kind": "button",
+              "value": "Aplicar"
             }
           ],
           "action": [
@@ -18912,19 +18909,18 @@
           "filter": [
             {
               "kind": "select",
-              "value": "Quelqu’un commente",
-              "label": "Déclencheur"
+              "value": "Commande précise",
+              "label": "Modèles…"
             },
             {
               "kind": "field",
               "value": "!hello",
-              "label": "Conditions",
+              "label": "Commande",
               "active": true
             },
             {
-              "kind": "select",
-              "value": "Contient",
-              "label": "Comparaison"
+              "kind": "button",
+              "value": "Appliquer"
             }
           ],
           "action": [
@@ -21804,19 +21800,18 @@
           "filter": [
             {
               "kind": "select",
-              "value": "有人评论",
-              "label": "触发器"
+              "value": "指定命令",
+              "label": "模板…"
             },
             {
               "kind": "field",
               "value": "!hello",
-              "label": "条件",
+              "label": "命令",
               "active": true
             },
             {
-              "kind": "select",
-              "value": "包含",
-              "label": "比较方式"
+              "kind": "button",
+              "value": "应用"
             }
           ],
           "action": [
@@ -24696,19 +24691,18 @@
           "filter": [
             {
               "kind": "select",
-              "value": "コメントされたとき",
-              "label": "トリガー"
+              "value": "特定のコマンド",
+              "label": "テンプレート…"
             },
             {
               "kind": "field",
               "value": "!hello",
-              "label": "条件",
+              "label": "コマンド",
               "active": true
             },
             {
-              "kind": "select",
-              "value": "含む",
-              "label": "比較"
+              "kind": "button",
+              "value": "適用"
             }
           ],
           "action": [
@@ -27018,8 +27012,18 @@
           "conditionPresets": {
             "chatKeyword": "Message contains text",
             "chatKeywordDescription": "Match a word or phrase in the chat message.",
-            "chatCommand": "Chat command",
-            "chatCommandDescription": "Match the beginning of a chat message.",
+            "chatCommand": "Specific command",
+            "chatCommandDescription": "Enter !help or /play. Extra words after the command are allowed.",
+            "anyChatCommand": "Any command",
+            "anyChatCommandDescription": "Match a command starting with ! / - . $ > or ?",
+            "chatCommandPrefix": "Command prefix",
+            "chatCommandPrefixDescription": "Choose the symbol directly before the command name.",
+            "chatCommandArgs": "Command arguments",
+            "chatCommandArgsDescription": "Find text after a command, like Blue in /play Blue Moon.",
+            "chatStartsWith": "Message starts with",
+            "chatStartsWithDescription": "Match the first characters of a message, including partial words.",
+            "prefix": "Prefix",
+            "invalidCommand": "Use a prefix and a name with no spaces, like !help or /play.",
             "specificGift": "Specific gift",
             "specificGiftDescription": "Match a gift by its name.",
             "minimumGift": "Minimum TikTok diamond value",
@@ -30319,8 +30323,18 @@
           "conditionPresets": {
             "chatKeyword": "Mensaje contiene texto",
             "chatKeywordDescription": "Coincide con una palabra o frase del chat.",
-            "chatCommand": "Comando de chat",
-            "chatCommandDescription": "Coincide con el inicio de un mensaje del chat.",
+            "chatCommand": "Comando específico",
+            "chatCommandDescription": "Escribe !help o /play. Puede haber más palabras después del comando.",
+            "anyChatCommand": "Cualquier comando",
+            "anyChatCommandDescription": "Detecta comandos que empiecen por ! / - . $ > o ?",
+            "chatCommandPrefix": "Prefijo de comando",
+            "chatCommandPrefixDescription": "Elige el símbolo que va justo antes del nombre del comando.",
+            "chatCommandArgs": "Argumentos del comando",
+            "chatCommandArgsDescription": "Busca texto después del comando, como Blue en /play Blue Moon.",
+            "chatStartsWith": "El mensaje empieza por",
+            "chatStartsWithDescription": "Compara los primeros caracteres, aunque solo sean parte de una palabra.",
+            "prefix": "Prefijo",
+            "invalidCommand": "Usa un prefijo y un nombre sin espacios, como !help o /play.",
             "specificGift": "Regalo específico",
             "specificGiftDescription": "Coincide con un regalo por su nombre.",
             "minimumGift": "Valor mínimo en diamantes de TikTok",
@@ -33620,8 +33634,18 @@
           "conditionPresets": {
             "chatKeyword": "Mensagem contém texto",
             "chatKeywordDescription": "Corresponde a uma palavra ou frase no chat.",
-            "chatCommand": "Comando do chat",
-            "chatCommandDescription": "Corresponde ao início de uma mensagem do chat.",
+            "chatCommand": "Comando específico",
+            "chatCommandDescription": "Digite !help ou /play. Pode haver outras palavras após o comando.",
+            "anyChatCommand": "Qualquer comando",
+            "anyChatCommandDescription": "Detecta comandos que começam com ! / - . $ > ou ?",
+            "chatCommandPrefix": "Prefixo do comando",
+            "chatCommandPrefixDescription": "Escolha o símbolo que vem logo antes do nome do comando.",
+            "chatCommandArgs": "Argumentos do comando",
+            "chatCommandArgsDescription": "Busque texto após o comando, como Blue em /play Blue Moon.",
+            "chatStartsWith": "A mensagem começa com",
+            "chatStartsWithDescription": "Compara os primeiros caracteres, mesmo que sejam parte de uma palavra.",
+            "prefix": "Prefixo",
+            "invalidCommand": "Use um prefixo e um nome sem espaços, como !help ou /play.",
             "specificGift": "Presente específico",
             "specificGiftDescription": "Corresponde ao nome do presente.",
             "minimumGift": "Valor mínimo em diamantes do TikTok",
@@ -36921,8 +36945,18 @@
           "conditionPresets": {
             "chatKeyword": "Message contenant du texte",
             "chatKeywordDescription": "Correspond à un mot ou une phrase du chat.",
-            "chatCommand": "Commande de chat",
-            "chatCommandDescription": "Correspond au début d’un message du chat.",
+            "chatCommand": "Commande précise",
+            "chatCommandDescription": "Saisissez !help ou /play. La commande peut être suivie d’autres mots.",
+            "anyChatCommand": "Toute commande",
+            "anyChatCommandDescription": "Détecte les commandes commençant par ! / - . $ > ou ?",
+            "chatCommandPrefix": "Préfixe de commande",
+            "chatCommandPrefixDescription": "Choisissez le symbole juste avant le nom de la commande.",
+            "chatCommandArgs": "Arguments de commande",
+            "chatCommandArgsDescription": "Cherchez du texte après la commande, comme Blue dans /play Blue Moon.",
+            "chatStartsWith": "Le message commence par",
+            "chatStartsWithDescription": "Compare les premiers caractères, même au début d’un mot plus long.",
+            "prefix": "Préfixe",
+            "invalidCommand": "Utilisez un préfixe et un nom sans espace, comme !help ou /play.",
             "specificGift": "Cadeau spécifique",
             "specificGiftDescription": "Correspond au nom du cadeau.",
             "minimumGift": "Valeur minimale en diamants TikTok",
@@ -40222,8 +40256,18 @@
           "conditionPresets": {
             "chatKeyword": "消息包含文本",
             "chatKeywordDescription": "匹配聊天消息中的词语或短语。",
-            "chatCommand": "聊天命令",
-            "chatCommandDescription": "匹配聊天消息的开头。",
+            "chatCommand": "指定命令",
+            "chatCommandDescription": "输入 !help 或 /play。命令后可带参数。",
+            "anyChatCommand": "任意命令",
+            "anyChatCommandDescription": "匹配以 ! / - . $ > 或 ? 开头的命令。",
+            "chatCommandPrefix": "命令前缀",
+            "chatCommandPrefixDescription": "选择紧挨命令名称前面的符号。",
+            "chatCommandArgs": "命令参数",
+            "chatCommandArgsDescription": "查找命令后的文字，例如 /play Blue Moon 中的 Blue。",
+            "chatStartsWith": "消息开头",
+            "chatStartsWithDescription": "匹配消息的开头，即使只输入了单词的一部分。",
+            "prefix": "前缀",
+            "invalidCommand": "请输入前缀和名称，不要加空格，例如 !help 或 /play。",
             "specificGift": "指定礼物",
             "specificGiftDescription": "按礼物名称匹配。",
             "minimumGift": "TikTok 最低钻石价值",
@@ -43523,8 +43567,18 @@
           "conditionPresets": {
             "chatKeyword": "メッセージにテキストが含まれる",
             "chatKeywordDescription": "チャット内の単語やフレーズに一致します。",
-            "chatCommand": "チャットコマンド",
-            "chatCommandDescription": "チャットメッセージの先頭に一致します。",
+            "chatCommand": "特定のコマンド",
+            "chatCommandDescription": "!help や /play を入力します。コマンドの後に引数があっても一致します。",
+            "anyChatCommand": "すべてのコマンド",
+            "anyChatCommandDescription": "! / - . $ > ? のいずれかで始まるコマンドに一致します。",
+            "chatCommandPrefix": "コマンドの接頭辞",
+            "chatCommandPrefixDescription": "コマンド名の直前にある記号を選びます。",
+            "chatCommandArgs": "コマンドの引数",
+            "chatCommandArgsDescription": "コマンドの後の文字列を検索します。例は /play Blue Moon の Blue です。",
+            "chatStartsWith": "メッセージの前方一致",
+            "chatStartsWithDescription": "単語の一部でも、メッセージの先頭にあれば一致します。",
+            "prefix": "接頭辞",
+            "invalidCommand": "!help や /play のように、接頭辞と名前を空白なしで入力してください。",
             "specificGift": "特定のギフト",
             "specificGiftDescription": "ギフト名に一致します。",
             "minimumGift": "TikTokダイヤモンドの最小値",
@@ -45060,6 +45114,7 @@
         "automation.event.field.event.data.text.label": "Texto",
         "automation.event.field.event.data.content.label": "Contenido",
         "automation.event.field.event.data.command.label": "Comando",
+        "automation.event.field.event.data.prefix.label": "Prefijo",
         "automation.event.field.event.data.args.label": "Argumentos",
         "automation.event.field.event.data.count.label": "Cantidad",
         "automation.event.field.event.data.total.label": "Total",
@@ -45104,6 +45159,7 @@
         "automation.event.field.event.data.text.label": "Texto",
         "automation.event.field.event.data.content.label": "Conteúdo",
         "automation.event.field.event.data.command.label": "Comando",
+        "automation.event.field.event.data.prefix.label": "Prefixo",
         "automation.event.field.event.data.args.label": "Argumentos",
         "automation.event.field.event.data.count.label": "Quantidade",
         "automation.event.field.event.data.total.label": "Total",
@@ -45148,6 +45204,7 @@
         "automation.event.field.event.data.text.label": "Texte",
         "automation.event.field.event.data.content.label": "Contenu",
         "automation.event.field.event.data.command.label": "Commande",
+        "automation.event.field.event.data.prefix.label": "Préfixe",
         "automation.event.field.event.data.args.label": "Arguments",
         "automation.event.field.event.data.count.label": "Nombre",
         "automation.event.field.event.data.total.label": "Total",
