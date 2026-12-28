@@ -7,6 +7,8 @@ import { useAutomationLibraryData } from '../model/use-automation-library-data.t
 import { useAutomationRecordSession } from '../model/use-automation-record-session.ts';
 import AutomationToggleDialog from '@/features/manage-automations/ui/AutomationToggleDialog.vue';
 import AutomationRecordEditor from './AutomationRecordEditor.vue';
+import PointsRulesPanel from '@/features/configure-points/ui/PointsRulesPanel.vue';
+import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
 import { storeToRefs } from 'pinia';
 import { computed, inject, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { routeLocationKey, routerKey } from 'vue-router';
@@ -48,6 +50,7 @@ import AutomationLibrary from '@/widgets/automation-library/ui/AutomationLibrary
 import AutomationRunsPanel from '@/widgets/automation-runs/ui/AutomationRunsPanel.vue';
 
 const { t } = useAutomationText();
+const hosted = useHostedWorkspace();
 const automation = useAutomationControls();
 // The template dialog asks for (source, context); the store signature is
 // (source, refresh, pluginId, context).
@@ -218,6 +221,7 @@ useAutomationGuideActions({
 });
 
 onMounted(() => {
+  if (hosted) return;
   openRequestedTrigger();
   void automation.loadCustomTemplates();
   window.addEventListener('keydown', onSheetKeydown);
@@ -229,7 +233,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <div v-if="hosted" class="automations-page" data-guide-scope="automations">
+    <header class="automations-page__toolbar">
+      <BaseButton @click="hosted.overlay.open()">{{ hosted.overlay.title.value }}</BaseButton>
+      <span>{{ hosted.copy.value.listen }}</span>
+    </header>
+    <PointsRulesPanel data-guide="points-rules" />
+  </div>
   <div
+    v-else
     ref="guideScope"
     class="automations-page"
     data-guide-scope="automations"

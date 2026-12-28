@@ -26,6 +26,7 @@ import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 
 const props = defineProps<{
   locked: boolean;
+  readonly?: boolean;
 }>();
 
 const query = defineModel<string>('query', { default: '' });
@@ -99,7 +100,7 @@ function resetAll(): void {
             </template>
           </BaseTextField>
         </template>
-        <template #actions>
+        <template v-if="!readonly" #actions>
           <BaseIconButton
             :label="t('points.leaderboard.refresh')"
             size="sm"
@@ -118,7 +119,7 @@ function resetAll(): void {
     />
     <BaseContextMenu
       :items="viewerMenu"
-      :disabled="!selected"
+      :disabled="readonly || !selected"
       @select="onAction"
     >
       <LeaderboardTable
@@ -128,9 +129,9 @@ function resetAll(): void {
         class="points-leaderboard__table"
         :viewers="leaderboard"
         :query="query"
-        :currency="pointsConfig.currencyName"
+        :currency="readonly ? t('navigation.points') : pointsConfig.currencyName"
       >
-        <template #actions="{ viewer }">
+        <template v-if="!readonly" #actions="{ viewer }">
           <BaseIconButton
             :label="t('points.actions.menu', { viewer: `@${viewer.uniqueId}` })"
             size="sm"
@@ -142,13 +143,14 @@ function resetAll(): void {
       </LeaderboardTable>
     </BaseContextMenu>
     <BaseMenu
+      v-if="!readonly"
       v-model:open="menuOpen"
       :items="viewerMenu"
       :anchor="menuAnchor"
       placement="bottom-end"
       @select="onAction"
     />
-    <template #footer>
+    <template v-if="!readonly" #footer>
       <BaseButton
         variant="danger"
         size="sm"
@@ -162,11 +164,13 @@ function resetAll(): void {
       </BaseButton>
     </template>
     <AdjustPointsDialog
+      v-if="!readonly"
       v-model:open="adjustOpen"
       :viewer="selected"
       :initial-mode="adjustMode"
     />
     <ResetPointsDialog
+      v-if="!readonly"
       v-model:open="resetOpen"
       :viewer="resetTarget"
     />

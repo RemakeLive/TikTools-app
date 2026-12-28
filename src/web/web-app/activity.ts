@@ -1,13 +1,16 @@
 import { reactive } from 'vue';
+import { systemDay } from '@/entities/analytics/lib/analytics-range.ts';
+import { useAnalyticsStore } from '@/entities/analytics/model/analytics-store.ts';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
 import { useLiveFeedStore } from '@/entities/live-event/model/live-feed-store.ts';
 import { usePointsStore } from '@/entities/points/model/points-store.ts';
-import type { UiEvent, ViewerRecord } from '@shared/messages.ts';
+import type { AnalyticsTotals, UiEvent, ViewerRecord } from '@shared/messages.ts';
 import type { WebLiveEvent } from './api/live-client.ts';
 
 const initialRates = { chat: 1, gift: 10, follow: 5, share: 3, like: 0, join: 0 };
-export type Activity = keyof typeof initialRates;
-export const activities = Object.keys(initialRates).filter((key): key is Activity => key in initialRates);
+type Activity = keyof typeof initialRates;
+type Participant = ViewerRecord & { gifts: number; interactions: number };
+const metrics = { chat: 'chats', gift: 'gifts', follow: 'follows', share: 'shares', like: 'likes', join: 'joins' } as const;
 const labels = {
   chat: 'chatMessage', gift: 'giftSent', join: 'joinedLive', like: 'likeSent',
   share: 'sharedLive', follow: 'followedCreator',
@@ -15,19 +18,65 @@ const labels = {
 const maxParticipants = 5000;
 const rankingDelay = 200;
 
+function emptyTotals(): AnalyticsTotals {
+  return { chats: 0, gifts: 0, giftEvents: 0, likes: 0, likeEvents: 0, shares: 0, follows: 0, joins: 0, peakViewers: 0, diamonds: 0 };
+}
+
+function bucket(rows: Map<number, AnalyticsTotals>, key: number) {
+  let row = rows.get(key);
+  if (!row) {
+    row = emptyTotals();
+    rows.set(key, row);
+  }
+  return row;
+}
+
 export function useWebActivity() {
   const connection = useConnectionStore();
   const feed = useLiveFeedStore();
   const points = usePointsStore();
-  const viewers = new Map<string, ViewerRecord>();
-  const totals = reactive({ chat: 0, gift: 0, follow: 0, share: 0, like: 0, join: 0 });
+  const analytics = useAnalyticsStore();
+  const viewers = new Map<string, Participant>();
+  const totals = emptyTotals();
+  const days = new Map<number, AnalyticsTotals>();
+  const hours = new Map<number, AnalyticsTotals>();
+  let startedAt = 0;
   const rates = reactive({ ...initialRates });
   let pending: ReturnType<typeof setTimeout> | undefined;
+
+  function record(now: number, event: Activity | 'roomUser', count: number) {
+    for (const row of [totals, bucket(days, systemDay(now)), bucket(hours, new Date(now).getHours())]) {
+      if (event === 'roomUser') row.peakViewers = Math.max(row.peakViewers, count);
+      else {
+        row[metrics[event]] += count;
+        if (event === 'gift') row.giftEvents++;
+        if (event === 'like') row.likeEvents++;
+      }
+    }
+    pending ??= setTimeout(refresh, rankingDelay);
+  }
 
   function refresh() {
     pending = undefined;
     const board = Array.from(viewers.values()).sort((a, b) => b.points - a.points);
     points.leaderboard = board;
+    // Publish immutable snapshots at the same cadence as the leaderboard.
+    // Only this connection is in scope. No creator history is available.
+    analytics.summary = startedAt ? {
+      creatorUniqueId: connection.activeCreator,
+      startDay: systemDay(startedAt),
+      endDay: systemDay(Date.now()),
+      totals: { ...totals },
+      days: Array.from(days, ([day, row]) => ({ day, ...row })),
+      hours: Array.from(hours, ([hour, row]) => ({ hour, ...row })),
+      topViewers: board.map(viewer => ({
+        uniqueId: viewer.uniqueId, chats: viewer.totalChats, gifts: viewer.gifts, likes: viewer.totalLikes,
+        diamonds: 0, shares: viewer.totalShares, interactions: viewer.interactions, lastSeen: Math.floor(viewer.lastSeen / 1000),
+      })).sort((a, b) => b.interactions - a.interactions),
+      sessions: 1,
+      sessionList: [{ startedAt: Math.floor(startedAt / 1000), endedAt: null, ...totals }],
+      audience: { activeViewers: board.length, newViewers: 0 },
+    } : null;
     const ranked = (viewer: ViewerRecord, index: number) => ({
       rank: index + 1, uniqueId: viewer.uniqueId, nickname: viewer.nickname || viewer.uniqueId,
       userId: viewer.uniqueId, delta: 0, score: viewer.points,
@@ -38,13 +87,16 @@ export function useWebActivity() {
   }
   function reset(account = false) {
     clearTimeout(pending);
+    startedAt = 0;
+    days.clear();
+    hours.clear();
+    Object.assign(totals, emptyTotals());
     viewers.clear();
     connection.status = 'disconnected';
     connection.activeCreator = '';
     feed.resetEvents();
-    feed.setSession({});
+    feed.setSession({}, 'session');
     refresh();
-    for (const name of activities) totals[name] = 0;
     if (account) {
       Object.assign(rates, initialRates);
       feed.setSearchQuery('');
@@ -53,14 +105,16 @@ export function useWebActivity() {
     }
   }
   function start(uniqueId: string, roomId: string) {
+    startedAt = Date.now();
     connection.activeCreator = uniqueId;
     connection.status = 'connected';
-    feed.setSession({ uniqueId, roomId });
+    feed.setSession({ uniqueId, roomId }, 'session');
   }
   function push(roomId: string, event: WebLiveEvent): boolean {
     if (connection.status !== 'connected') return false;
     if (event.type === 'roomUser') {
       feed.liveViewers = event.viewerCount;
+      record(Date.now(), event.type, event.viewerCount);
       return false;
     }
     // A streak can reuse the same ID for every packet. Only its final count is authoritative.
@@ -73,7 +127,7 @@ export function useWebActivity() {
     const now = Date.now();
     const previous = viewers.get(uniqueId) ?? {
       uniqueId, firstSeen: now, points: 0, isSubscriber: false,
-      totalLikes: 0, totalCoins: 0, totalChats: 0, totalShares: 0,
+      totalLikes: 0, totalCoins: 0, totalChats: 0, totalShares: 0, gifts: 0, interactions: 0,
     };
     const rate = Number(rates[name]);
     const delta = Number.isSafeInteger(rate) && rate > 0 && rate <= 10000 ? rate * count : 0;
@@ -90,7 +144,7 @@ export function useWebActivity() {
       streakable: event.streakable, repeatEnd: event.repeatEnd,
     };
     if (!feed.pushFeedEvent(row)) return false;
-    totals[name] += count;
+    record(now, name, count);
     if (viewers.size >= maxParticipants && !viewers.has(uniqueId)) {
       const oldest = viewers.keys().next().value;
       if (oldest) viewers.delete(oldest);
@@ -99,9 +153,9 @@ export function useWebActivity() {
     viewers.set(uniqueId, {
       ...previous, nickname, lastSeen: now, points: total, level, totalLikes: likes,
       totalChats: previous.totalChats + Number(name === 'chat'), totalShares: previous.totalShares + Number(name === 'share'),
+      gifts: previous.gifts + (name === 'gift' ? count : 0), interactions: previous.interactions + 1,
     });
-    pending ??= setTimeout(refresh, rankingDelay);
     return count > 0;
   }
-  return { connection, feed, points, totals, rates, start, push, reset };
+  return { connection, feed, points, analytics, rates, start, push, reset };
 }

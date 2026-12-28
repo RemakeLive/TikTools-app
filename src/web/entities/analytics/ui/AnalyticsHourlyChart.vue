@@ -1,9 +1,9 @@
 <script setup lang="ts">
+import { useAnalyticsMetrics } from '@/entities/analytics/model/metric-selection.ts';
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
-  analyticsMetrics,
   formatHourLabel,
   HOURS_PER_DAY,
   type AnalyticsMetricSelection,
@@ -11,6 +11,7 @@ import {
 } from '../lib/analytics-metrics.ts';
 import AnalyticsSlotChart from './AnalyticsSlotChart.vue';
 
+const analyticsMetrics = useAnalyticsMetrics();
 const props = defineProps<{
   series: MetricSeries;
   metric: AnalyticsMetricSelection;

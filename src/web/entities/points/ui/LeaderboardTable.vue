@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { AdaptiveDataTable, Badge } from '@remakelive/ui';
-import { computed } from 'vue';
+import { computed, useSlots } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ViewerRecord } from '@shared/messages.ts';
 import { formatCount } from '@/shared/lib/intl.ts';
@@ -16,13 +16,14 @@ const props = defineProps<{
 const sort = defineModel<TableSort | null>('sort', { default: null });
 const selected = defineModel<string | null>('selected', { default: null });
 const { t, locale } = useI18n();
+const slots = useSlots();
 
 const columns = computed(() => [
   { key: 'rank', label: t('points.leaderboard.rank'), width: '64px', compactWidth: '44px', sortable: true },
   { key: 'uniqueId', label: t('points.leaderboard.viewer'), sortable: true },
   { key: 'level', label: t('points.leaderboard.level'), width: '80px', compactWidth: '64px', align: 'end' as const, sortable: true },
   { key: 'points', label: props.currency, width: '120px', compactWidth: '96px', align: 'end' as const, sortable: true },
-  { key: 'actions', label: '', width: '44px', align: 'center' as const },
+  ...(slots.actions ? [{ key: 'actions', label: '', width: '44px', align: 'center' as const }] : []),
 ]);
 
 const rows = computed(() => {
@@ -43,7 +44,7 @@ defineExpose({ count: computed(() => rows.value.length) });
     :rows="rows"
     :row-key="(row: RankedViewer) => row.uniqueId"
     selectable
-    pin-last-column
+    :pin-last-column="!!slots.actions"
   >
     <template #cell-rank="{ row }">
       <span

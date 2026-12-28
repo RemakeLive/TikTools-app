@@ -1,6 +1,6 @@
 import { computed, type Ref } from 'vue';
 import { useCatalogStore } from '@/entities/catalog/model/catalog-store.ts';
-import { catalogPlugins, type PluginsPanelTab } from '@/entities/plugin/lib/plugin-catalog.ts';
+import { catalogPlugins, matchesCatalogQuery, type PluginsPanelTab } from '@/entities/plugin/lib/plugin-catalog.ts';
 import type { UpdateInfo } from '@/entities/plugin-package/api/package-types.ts';
 import { remoteSelection } from '@/entities/plugin-package/lib/package-format.ts';
 import { isGitHubQuery } from '@/entities/plugin-package/lib/github-query.ts';
@@ -9,7 +9,7 @@ import type { CatalogRow, PluginCatalogProps } from './catalog-types.ts';
 
 export function usePluginCatalogRows(props: Readonly<PluginCatalogProps>, tab: Readonly<Ref<PluginsPanelTab>>, query: Readonly<Ref<string>>) {
   const catalogStore = useCatalogStore();
-  const installedCount = computed(() => props.plugins.filter((plugin) => plugin.installed).length);
+  const installedCount = computed(() => (props.managed ?? props.plugins).filter((plugin) => plugin.installed).length);
   const pendingUpdates = computed(() => props.updates.filter((entry) => entry.latest && entry.latestStatus === 'approved' && !entry.pinned));
   function updateName(update: UpdateInfo): string {
     const plugin = props.plugins.find((entry) => entry.descriptor.id === update.id);
@@ -17,13 +17,19 @@ export function usePluginCatalogRows(props: Readonly<PluginCatalogProps>, tab: R
   }
 
   /** Explore shows the Cloud catalog only when the host serves it. */
-  const exploring = computed(() => props.exploreCatalog === true && tab.value === 'browse');
+  const exploring = computed(() => !props.managed && props.exploreCatalog === true && tab.value === 'browse');
   const installedIds = computed(() => new Set(props.plugins.filter((plugin) => plugin.installed).map((plugin) => plugin.descriptor.id)));
   /** Bundled plugins already listed above the catalog: the catalog does not repeat them. */
   const listedLocally = computed(() => new Set(props.plugins.filter((plugin) => !plugin.installed).map((plugin) => plugin.descriptor.id)));
   const updatesById = computed(() => new Map(props.updates.filter((update) => update.latest && !update.pinned).map((update) => [update.id, update])));
 
   const rows = computed<CatalogRow[]>(() => {
+    if (props.managed) {
+      return props.managed
+        .filter(entry => (tab.value === 'browse' || entry.installed) &&
+          matchesCatalogQuery(query.value, [entry.id, entry.title, entry.summary]))
+        .map(entry => ({ key: entry.id, kind: 'managed', entry }));
+    }
     if (tab.value === 'updates') {
       const words = query.value.trim().toLowerCase();
       return props.updates

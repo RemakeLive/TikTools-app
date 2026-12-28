@@ -32,11 +32,11 @@ const hostCapabilities = useCapabilityStore();
 const account = useAccountStore();
 const automation = useAutomationStore();
 const { behavior: automationSnapshot } = storeToRefs(automation);
-const signedIn = computed(() => account.status?.state === 'signed-in');
 const catalogContext = inject(guideCatalogContextKey, {});
+const signedIn = computed(() => catalogContext.signedIn ?? (account.status?.state === 'signed-in'));
 const catalogOpen = ref(false);
 defineExpose({ open: () => { catalogOpen.value = true; } });
-watch(catalogOpen, (isOpen) => { if (isOpen) void account.ensureRestored(); });
+watch(catalogOpen, (isOpen) => { if (isOpen && catalogContext.signedIn === undefined) void account.ensureRestored(); });
 </script>
 
 <template>

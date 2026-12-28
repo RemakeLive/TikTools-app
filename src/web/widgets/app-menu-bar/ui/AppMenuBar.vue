@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ownerIpc } from '@/shared/api/owner-ipc.ts';
+import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
+import IconLogOut from '@/shared/ui/icon/icons/IconLogOut.vue';
 import { menuAccessoryKey } from '@/shared/ui/menu/accessory.ts';
 import { computed, inject, markRaw, onScopeDispose, ref, useTemplateRef, watch, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -42,6 +44,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const hosted = useHostedWorkspace();
 const accessory = inject(menuAccessoryKey, null);
 const guideCatalog = useTemplateRef<InstanceType<typeof GuideCatalogButton>>('guideCatalog');
 function openGuides(): void { guideCatalog.value?.open(); }
@@ -107,7 +110,7 @@ function serializeMenuEntry(entry: MenuEntry): WireMenuEntry {
   return wire;
 }
 
-const ipc = ownerIpc();
+const ipc = hosted ? undefined : ownerIpc();
 if (ipc) {
   const root = document.documentElement;
   const theme = ref(currentAppTheme());
@@ -159,7 +162,14 @@ function onSelect(action: MenuAction): void {
       hide-button
       :task-state="guideTaskState"
     />
-    <component :is="accessory" v-if="accessory" />
+    <BaseIconButton
+      v-if="hosted"
+      class="app-menu-bar__title"
+      size="sm"
+      :label="hosted.copy.value.signOut"
+      @click="hosted.signOut()"
+    ><IconLogOut /></BaseIconButton>
+    <component :is="accessory" v-else-if="accessory" />
     <span v-else class="app-menu-bar__title">TikTools</span>
   </header>
 </template>

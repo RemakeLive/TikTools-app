@@ -5,6 +5,7 @@ import { errorMessage } from '@/shared/api/control-contracts.ts';
 import type { LiveChannelsPage } from '@/entities/live-room/api/live-rooms-api.ts';
 import type { ConnectionStatus } from '@/types.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
+import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
 
 const LIST = 'live.provider.list';
 const SESSIONS = 'live.provider.sessions';
@@ -157,9 +158,10 @@ function useProviderSessions(available: Readonly<Ref<boolean>>) {
 
 function createProviderManager() {
   const client = useControlClient();
+  const relayOnly = Boolean(useHostedWorkspace());
   const capabilities = useCapabilityStore();
-  const available = computed(() => capabilities.supports(LIST) === true);
-  const supportsSessions = computed(() => capabilities.supports(SESSIONS) === true);
+  const available = computed(() => !relayOnly && capabilities.supports(LIST) === true);
+  const supportsSessions = computed(() => !relayOnly && capabilities.supports(SESSIONS) === true);
   const { refreshSessions, sessionError, sessions, forProvider } = useProviderSessions(supportsSessions);
   const entries = ref<ProviderEntry[]>([]);
   const loading = ref(false);
@@ -216,6 +218,9 @@ function createProviderManager() {
   });
 
   function availableForTikTok(capability: string): boolean {
+    // Hosted sessions can follow one public handle. Only the native host
+    // owns provider packages, browsing, cookies and background monitoring.
+    if (relayOnly) return capability === 'live.connect';
     if (!loaded.value) return !available.value;
     const entry = entries.value.find(({ id }) => id === TIKTOK_PROVIDER_ID);
     return Boolean(entry?.enabled && !entry.error && entry.manifest?.capabilities?.includes(capability));
@@ -233,13 +238,14 @@ function createProviderManager() {
   function connectionOptions(id: string) {
     const native = id === TIKTOK_PROVIDER_ID;
     const connect = native ? availableForTikTok('live.connect') : canConnect(id);
-    const monitor = native && connect && ['live.monitor.status', 'live.monitor.start', 'live.monitor.stop']
+    const local = native && connect && !relayOnly;
+    const monitor = local && ['live.monitor.status', 'live.monitor.start', 'live.monitor.stop']
       .every(method => capabilities.supports(method) !== false);
     return {
       connect,
       monitor,
       autoConnect: monitor,
-      authentication: native && connect ? 'session-cookie' as const : undefined,
+      authentication: local ? 'session-cookie' as const : undefined,
       openFeed: connect && (native || supportsSessions.value),
     };
   }
@@ -311,7 +317,7 @@ function createProviderManager() {
   }
 
   return {
-    desktop: Boolean(window.ipc), catalog, install, remove, setEnabled,
+    desktop: !relayOnly && Boolean(window.ipc), catalog, install, remove, setEnabled,
     available, loading, loaded, error, sessionError, rows, refresh, availableForTikTok, canConnect, connect, disconnect,
     supportsSessions, newStream, connectionOptions, canBrowse, browse,
     canDisconnect: computed(() => capabilities.supports(DISCONNECT) === true),

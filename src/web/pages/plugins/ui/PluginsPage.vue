@@ -2,6 +2,9 @@
 import { useCatalogStore } from '@/entities/catalog/model/catalog-store.ts';
 import { computed, inject, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { routeLocationKey, routerKey } from 'vue-router';
+import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
+import DesktopDownloadLink from '@/web-app/DesktopDownloadLink.vue';
 import { usePluginControls } from '@/features/manage-plugins/model/use-plugin-controls.ts';
 import InstallPluginDialog from '@/features/install-plugin/ui/InstallPluginDialog.vue';
 import type { PluginCatalogTab, PluginsPanelTab } from '@/entities/plugin/lib/plugin-catalog.ts';
@@ -28,13 +31,14 @@ import { PLUGINS_PAGE_CLASSES } from './plugins-page-classes.ts';
 
 type PluginsView = 'plugins' | 'processors';
 
+const hosted = useHostedWorkspace();
 const control = useControlClient();
 const plugins = usePluginControls();
 const syncAdapter = usePluginSyncAdapter();
 const packages = usePackagesStore();
 const processorsStore = useProcessorsStore();
 const capabilities = useCapabilityStore();
-const saved = loadViewState().plugins;
+const saved = hosted ? undefined : loadViewState().plugins;
 
 /**
  * The installed plugins are the entry point. A saved `catalog` or `cloud` view (the removed Cloud
@@ -44,7 +48,7 @@ function restoreView(state: typeof saved): PluginsView | null {
   return state?.view === 'processors' ? 'processors' : null;
 }
 const view = ref<PluginsView | null>(restoreView(saved));
-const catalog = ref<PluginCatalogTab>(saved?.catalog ?? 'installed');
+const catalog = ref<PluginCatalogTab>(hosted ? 'browse' : saved?.catalog ?? 'installed');
 const query = ref(saved?.query ?? '');
 const processorQuery = ref('');
 const selected = ref<string | null>(saved?.selected ?? null);
@@ -55,9 +59,10 @@ const processorSelected = ref<string | null>(null);
 /** Plugin-wide preferences replace the catalog like a detail does; `?view=preferences` opens them directly. */
 const route = inject(routeLocationKey, null);
 const router = inject(routerKey, null);
-const preferencesOpen = ref(route?.query.view === 'preferences');
+const preferencesOpen = ref(!hosted && route?.query.view === 'preferences');
 
 function openPlugin(id: string): void {
+  if (hosted) return hosted.plugins.activate(id);
   selected.value = id;
 }
 
@@ -151,7 +156,7 @@ const remoteEntries = computed(() => packages.searchResults?.entries ?? []);
  * Explore lists the Cloud catalog unless the host says it does not serve it: `undefined`
  * (discovery pending) keeps calling, `false` falls back to the registry search of older hosts.
  */
-const exploreCatalog = computed(() => capabilities.supports('catalog.items') !== false);
+const exploreCatalog = computed(() => !hosted && capabilities.supports('catalog.items') !== false);
 /** Registry fallback only: unknown until the registry list loads; only `false` shows the unavailable state. */
 const marketplaceAvailable = computed(() =>
   packages.registriesLoaded ? packages.registries.some((registry) => registry.enabled) : undefined,
@@ -162,6 +167,7 @@ function search(): void {
 }
 
 function openCatalogTab(next: PluginCatalogTab): void {
+  if (hosted) return;
   if (next === 'browse' && !exploreCatalog.value && !packages.searchResults && !packages.searching) search();
 }
 
@@ -173,7 +179,7 @@ function loadRegistryExplore(): void {
 
 const explore = useCatalogStore();
 const guideScope = useTemplateRef<HTMLElement>('guideScope');
-useGuideActions(guideScopeNames.plugins, {
+if (!hosted) useGuideActions(guideScopeNames.plugins, {
     [guideAction.plugins.showCatalog]: () => {
       if (!preferencesOpen.value && activeView.value === 'plugins' && !detailsOpen.value) return false;
       // The settings and connection editors may contain unsaved work.
@@ -227,6 +233,7 @@ useGuideActions(guideScopeNames.plugins, {
     },
 }, guideScope);
 onMounted(() => {
+  if (hosted) return;
   void packages.initialize();
   if (!exploreCatalog.value) loadRegistryExplore();
 });
@@ -243,7 +250,7 @@ watch(
   },
 );
 
-usePersistentViewState('plugins', () => ({
+if (!hosted) usePersistentViewState('plugins', () => ({
   view: view.value ?? undefined,
   catalog: catalog.value,
   query: query.value,
@@ -261,7 +268,10 @@ watch(activeView, () => { processorSelected.value = null; });
     data-guide-scope="plugins"
     data-guide="plugin-workspace"
   >
-    <PluginJobsPanel />
+    <BaseAlert v-if="hosted" inline tone="info" :title="hosted.copy.value.openDesktop">
+      <DesktopDownloadLink>{{ hosted.copy.value.downloadDesktop }}</DesktopDownloadLink>
+    </BaseAlert>
+    <PluginJobsPanel v-else />
 
     <!-- One navigation area: the catalog or processors, or the open item with a way back. -->
     <PluginPreferences
@@ -299,6 +309,7 @@ watch(activeView, () => { processorSelected.value = null; });
       v-model:remote-query="packages.searchQuery"
       v-model:processor-query="processorQuery"
       data-guide="plugin-catalog"
+      :managed="hosted?.plugins.entries.value"
       :plugins="behavior.plugins"
       :action-types="behavior.actionTypes"
       :remote="remoteEntries"
@@ -309,7 +320,7 @@ watch(activeView, () => { processorSelected.value = null; });
       :checking-updates="packages.checkingUpdates"
       :marketplace-available="marketplaceAvailable"
       :explore-catalog="exploreCatalog"
-      :install-disabled="packages.review.open"
+      :install-disabled="hosted ? hosted.plugins.busy.value : packages.review.open"
       :rescanning="rescanning"
       :sync-adapter="syncAdapter"
       @install-package="plugins.installPackage()"
@@ -331,7 +342,7 @@ watch(activeView, () => { processorSelected.value = null; });
         />
       </template>
     </PluginCatalog>
-    <InstallPluginDialog />
+    <InstallPluginDialog v-if="!hosted" />
   </div>
 </template>
 

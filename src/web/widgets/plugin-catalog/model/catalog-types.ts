@@ -2,13 +2,26 @@ import type { ActionTypeDefinition, PluginStatus } from '@automation/behavior/ty
 import type { SyncAdapter } from '@/entities/cloud-sync/api/sync-adapter.ts';
 import type { SearchEntry, UpdateInfo } from '@/entities/plugin-package/api/package-types.ts';
 
+/** A host-managed entry has no package, local process, or registry version. */
+export interface ManagedPlugin {
+  id: string;
+  title: string;
+  summary: string;
+  installed: boolean;
+  installLabel: string;
+  unavailable?: string;
+}
+
 export type CatalogRow =
+  | { key: string; kind: 'managed'; entry: ManagedPlugin }
   | { key: string; kind: 'local'; plugin: PluginStatus; update?: UpdateInfo }
   | { key: string; kind: 'remote'; entry: SearchEntry }
   | { key: string; kind: 'update'; update: UpdateInfo; plugin: PluginStatus | undefined };
 
 
 export interface PluginCatalogProps {
+  /** A supplied list replaces registry discovery and native package operations. */
+  managed?: readonly ManagedPlugin[];
   plugins: readonly PluginStatus[];
   actionTypes: readonly ActionTypeDefinition[];
   remote: readonly SearchEntry[];

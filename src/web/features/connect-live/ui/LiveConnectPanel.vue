@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useGuideTaskState } from '@/features/guided-help/model/guide-task-state.ts';
 import DiagnosticStatusAction from "@/shared/diagnostics/DiagnosticStatusAction.vue";
-import { computed, markRaw, ref, useTemplateRef } from 'vue';
+import { computed, markRaw, ref, useId, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { isConnectionBusy } from '@/entities/connection/lib/connection-status.ts';
 import LiveConnectionFrame from '@/entities/connection/ui/LiveConnectionFrame.vue';
@@ -24,7 +24,10 @@ const props = defineProps<{
   packageError?: string;
   platform?: { name: string; manage?: () => void };
   status: ConnectionStatus;
-  recents: readonly string[];
+  recents?: readonly string[];
+  handleLabel?: string;
+  handleMaxLength?: number;
+  connectLabel?: string;
   error: string;
   reconnectAttempt?: number | null;
   reconnectDelayMs?: number | null;
@@ -50,6 +53,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const formId = useId();
 const recentsButton = useTemplateRef('recentsButton');
 const recentsOpen = ref(false);
 
@@ -57,7 +61,7 @@ const live = computed(() => props.status === 'connected');
 const busy = computed(() => isConnectionBusy(props.status));
 const locked = computed(() => live.value || busy.value || props.monitorEnabled || props.monitorBusy);
 const recentItems = computed<MenuEntry[]>(() =>
-  props.recents.map((entry) => {
+  (props.recents ?? []).map((entry) => {
     const clean = entry.replace(/^@/, '');
     return { id: clean, label: `@${clean}`, icon: markRaw(IconUser) };
   }),
@@ -100,6 +104,7 @@ useGuideTaskState(() => ({ 'connection.connected': props.status === 'connected' 
       {{ packageError }}
     </BaseAlert>
     <form
+      :id="formId"
       class="live-connect"
       @submit.prevent="submit"
     >
@@ -110,7 +115,8 @@ useGuideTaskState(() => ({ 'connection.connected': props.status === 'connected' 
           v-model="handle"
           class="live-connect__field"
           :placeholder="t('connections.live.handlePlaceholder')"
-          :aria-label="t('connections.live.creator')"
+          :aria-label="handleLabel ?? t('connections.live.creator')"
+          :maxlength="handleMaxLength"
           :title="live ? t('connections.live.lockedHint') : t('connections.live.handleHint')"
           :disabled="locked"
           autocomplete="off"
@@ -120,7 +126,7 @@ useGuideTaskState(() => ({ 'connection.connected': props.status === 'connected' 
             @
           </template>
         </BaseTextField>
-        <span ref="recentsButton">
+        <span v-if="recents" ref="recentsButton">
           <BaseIconButton
             :label="t('connections.live.recents')"
             variant="default"
@@ -180,8 +186,10 @@ useGuideTaskState(() => ({ 'connection.connected': props.status === 'connected' 
         inline
         :title="t('connection.handleRequired')"
       />
+      <slot name="hint" />
     </form>
     <BaseMenu
+      v-if="recents"
       v-model:open="recentsOpen"
       :items="recentItems"
       :anchor="recentsButton"
@@ -224,11 +232,13 @@ useGuideTaskState(() => ({ 'connection.connected': props.status === 'connected' 
         </BaseButton>
         <BaseButton
           variant="primary"
+          type="submit"
+          :form="formId"
           data-guide="connection-submit"
           :disabled="!handle.trim()"
-          @click="submit"
+          @click.prevent="submit"
         >
-          {{ t('connection.connect') }}
+          {{ connectLabel ?? t('connection.connect') }}
         </BaseButton>
       </template>
     </template>

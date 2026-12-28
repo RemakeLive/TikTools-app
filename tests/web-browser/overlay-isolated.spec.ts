@@ -144,9 +144,10 @@ test('only opted-in fresh chat from the account backend reaches Stage', async ({
     await expect(feed).toContainText('hello');
     await openTab(page, 'Points');
     await expect(page.getByText('@ana', { exact: true })).toBeVisible();
-    await expect(page.getByText('7 Points', { exact: true })).toBeVisible();
+    await expect(page.locator('.leaderboard-table__points')).toHaveText('7');
     await openTab(page, 'Analytics');
-    await expect(page.getByRole('meter', { name: 'Chat messages' })).toHaveAttribute('value', '1');
+    const metrics = page.locator('[data-guide="analytics-metrics"]');
+    await expect(metrics.locator('button').filter({ hasText: 'Chats' })).toContainText('1');
     await openTab(page, 'Stage Alerts');
     await expect(listen).not.toBeChecked();
     expect(posts).toHaveLength(0);

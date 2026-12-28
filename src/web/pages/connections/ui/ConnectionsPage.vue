@@ -8,6 +8,8 @@ import LiveConnectPanel from '@/features/connect-live/ui/LiveConnectPanel.vue';
 import LiveExplorerPanel from '@/features/explore-live-rooms/ui/LiveExplorerPanel.vue';
 import { loadViewState } from '@/shared/lib/view-state.ts';
 import { usePersistentViewState } from '@/shared/composables/use-persistent-view-state.ts';
+import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
+import DesktopDownloadLink from '@/web-app/DesktopDownloadLink.vue';
 import PluginServersPanel from '@/widgets/plugin-servers/ui/PluginServersPanel.vue';
 import { TIKTOK_PROVIDER_ID, useProviderManager } from '@/entities/connection/model/provider-manager.ts';
 import ProviderManagerPanel from './ProviderManagerPanel.vue';
@@ -15,6 +17,7 @@ import ProviderManagerPanel from './ProviderManagerPanel.vue';
 defineProps<{ preferredProvider?: string }>();
 
 const router = inject(routerKey, undefined);
+const hosted = useHostedWorkspace();
 const connection = useConnectionStore();
 const providers = useProviderManager();
 const options = computed(() => providers.connectionOptions(TIKTOK_PROVIDER_ID));
@@ -55,7 +58,7 @@ const openFeedAfterConnect = computed({
   set: (value: boolean) => connection.setOpenFeedAfterConnect(value),
 });
 
-const handle = computed({
+const handle = hosted?.handle ?? computed({
   get: () => connection.uniqueId,
   set: (value: string) => connection.setUniqueId(value),
 });
@@ -88,12 +91,22 @@ function connectRoom(room: LiveChannel): void {
 }
 
 function connect(): void {
+  if (hosted) {
+    void hosted.connect();
+    return;
+  }
   if (options.value.autoConnect && autoConnect.value) {
     const target = connection.prepareMonitoredConnection();
     if (target) void connection.startMonitor(target, connection.sessionCookie);
     return;
   }
   connection.handleConnect();
+}
+
+function reconnect(): void {
+  if (!hosted) return connection.handleReconnect();
+  hosted.disconnect();
+  void hosted.connect();
 }
 
 function selectRecent(username: string): void {
@@ -129,25 +142,38 @@ usePersistentViewState('connections', () => ({
           v-model:open-feed-after-connect="openFeedAfterConnect"
           data-guide="connection-form"
           class="connections-page__live"
+          :class="{ 'web-live': hosted }"
           :package-error="packageError"
           :platform="platform"
           :options="options"
-          :status="connection.status"
+          :status="hosted?.busy.value ? 'connecting' : connection.status"
           :monitor-enabled="connection.monitorStatus?.enabled"
           :monitor-phase="connection.monitorStatus?.phase"
           :monitor-busy="connection.monitorBusy"
           :monitor-error="connection.monitorError || connection.monitorStatus?.lastError || ''"
-          :recents="connection.recents"
+          :recents="hosted ? undefined : connection.recents"
+          :handle-label="hosted?.copy.value.liveHandle"
+          :handle-max-length="hosted ? 25 : undefined"
+          :connect-label="hosted?.copy.value.liveConnect"
           :error="connection.error"
           :reconnect-attempt="connection.reconnectAttempt"
           :reconnect-delay-ms="connection.reconnectDelayMs"
           :max-reconnect-attempts="connection.maxReconnectAttempts"
           @stop-monitor="autoConnect = false"
           @connect="connect"
-          @disconnect="connection.handleDisconnect()"
-          @reconnect="connection.handleReconnect()"
+          @disconnect="hosted ? hosted.disconnect() : connection.handleDisconnect()"
+          @reconnect="reconnect"
           @select-recent="selectRecent"
-        />
+        >
+          <template v-if="hosted" #hint>
+            <DesktopDownloadLink v-if="hosted.status.value === hosted.copy.value.platformSession">
+              {{ hosted.copy.value.downloadDesktop }}
+            </DesktopDownloadLink>
+            <p v-else-if="!hosted.connected.value && !hosted.busy.value" data-live-empty="true" class="m-0">
+              {{ hosted.copy.value.liveEmpty }}
+            </p>
+          </template>
+        </LiveConnectPanel>
       </template>
       <template v-if="tiktokDiscoveryAvailable" #discover>
         <LiveExplorerPanel
@@ -159,6 +185,7 @@ usePersistentViewState('connections', () => ({
       </template>
     </ProviderManagerPanel>
     <PluginServersPanel
+      v-if="!hosted"
       v-model:selected="selectedServer"
       data-guide="connection-plugins"
       class="connections-page__servers min-w-0 shrink-0"

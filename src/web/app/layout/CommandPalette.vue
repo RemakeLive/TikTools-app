@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
+import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import type { NavigationItem } from '@/widgets/app-navigation/model/navigation-types.ts';
@@ -11,6 +12,7 @@ const props = defineProps<{ pages: readonly NavigationItem[] }>();
 const emit = defineEmits<{ sidebar: []; guides: []; diagnostics: [] }>();
 const { t, locale } = useI18n();
 const router = useRouter();
+const hosted = useHostedWorkspace();
 const open = ref(false);
 const search = useTemplateRef('search');
 const query = ref('');
@@ -21,7 +23,7 @@ const results = computed(() => {
     ...props.pages.map(page => ({ id: 'page-' + page.id, label: page.label, run: () => router.push(page.to) })),
     { id: 'sidebar', label: t('navigation.toggleSidebar'), run: () => emit('sidebar') },
     { id: 'guides', label: t('guides.catalog.button'), run: () => emit('guides') },
-    { id: 'diagnostics', label: t('diagnostics.title'), run: () => emit('diagnostics') },
+    ...(hosted ? [] : [{ id: 'diagnostics', label: t('diagnostics.title'), run: () => emit('diagnostics') }]),
   ].filter(item => item.label.toLocaleLowerCase(locale.value).includes(term));
 });
 watch(results, () => { index.value = 0; });

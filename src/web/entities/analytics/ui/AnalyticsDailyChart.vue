@@ -1,12 +1,14 @@
 <script setup lang="ts">
+import { useAnalyticsMetrics } from '@/entities/analytics/model/metric-selection.ts';
 import { DailyChart, type ChartSeries } from '@remakelive/ui/charts';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { AnalyticsDayRow } from '@shared/messages.ts';
 import { formatCount } from '@/shared/lib/intl.ts';
-import { analyticsMetrics, fillDaySeries, metricColor, type AnalyticsMetricSelection } from '../lib/analytics-metrics.ts';
+import { fillDaySeries, metricColor, type AnalyticsMetricSelection } from '../lib/analytics-metrics.ts';
 import { formatDayDate, formatDayLabel, type AnalyticsDaySpan } from '../lib/analytics-range.ts';
 
+const analyticsMetrics = useAnalyticsMetrics();
 const props = defineProps<{
   days: readonly AnalyticsDayRow[];
   span: AnalyticsDaySpan;

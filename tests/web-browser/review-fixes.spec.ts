@@ -68,7 +68,7 @@ test('reduced motion applies to the workspace and both Stage previews', async ({
   await page.reload();
   await expect(page.locator('[data-stage-alerts]')).toBeVisible();
   await openTab(page, 'Settings');
-  await expect(page.getByRole('heading', { name: 'Preferences' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save preferences' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-reduced-motion', '');
 });
 
@@ -88,7 +88,7 @@ test('a delayed document list stays hidden until the current session finishes lo
   await page.reload();
   await pending.promise;
   await expect(page.getByLabel('Creator handle')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Preferences' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Save preferences' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
   release.resolve();
   await expect(page.getByLabel('Creator handle')).toBeVisible();

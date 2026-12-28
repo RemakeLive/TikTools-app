@@ -100,7 +100,7 @@ const tabs = computed(() => [
     badge: pendingUpdates.value.length || undefined,
   },
   { value: 'processors' as const, label: t('plugins.views.processors'), icon: IconFlow },
-]);
+].filter(item => !props.managed || item.value === 'browse' || item.value === 'installed'));
 
 /** Right-click (or Menu / Shift+F10) on an installed or bundled plugin row. */
 const menuPlugin = computed(() => {
@@ -120,17 +120,18 @@ function onMenu(action: MenuAction): void {
 }
 
 const filtering = computed(() => query.value.trim().length > 0);
-const searchable = computed(() => !(tab.value === 'browse' && !exploring.value && props.marketplaceAvailable === false));
+const remoteBrowse = computed(() => tab.value === 'browse' && !props.managed);
+const searchable = computed(() => !(remoteBrowse.value && !exploring.value && props.marketplaceAvailable === false));
 const searchValue = computed({
-  get: () => (tab.value === 'browse' ? remoteQuery.value : tab.value === 'processors' ? processorQuery.value : query.value),
+  get: () => (remoteBrowse.value ? remoteQuery.value : tab.value === 'processors' ? processorQuery.value : query.value),
   set: (value: string) => {
-    if (tab.value === 'browse') remoteQuery.value = value;
+    if (remoteBrowse.value) remoteQuery.value = value;
     else if (tab.value === 'processors') processorQuery.value = value;
     else query.value = value;
   },
 });
 const searchLabel = computed(() =>
-  tab.value === 'browse'
+  remoteBrowse.value
     ? t('plugins.catalog.searchRegistry')
     : tab.value === 'processors'
       ? t('plugins.processors.search')
@@ -138,7 +139,7 @@ const searchLabel = computed(() =>
 );
 
 function submitSearch(): void {
-  if (tab.value === 'browse') emit('search');
+  if (remoteBrowse.value) emit('search');
 }
 
 /**
@@ -216,7 +217,7 @@ function openCatalogPlugin(id: string, installed: boolean): void {
               </template>
             </BaseTextField>
           </form>
-          <span class="plugin-catalog__tools">
+          <span v-if="!managed" class="plugin-catalog__tools">
             <BaseButton
               class="plugin-catalog__rescan"
               data-guide="plugins-rescan"
@@ -298,14 +299,14 @@ function openCatalogPlugin(id: string, installed: boolean): void {
 
       <div class="plugin-catalog__body">
         <BaseAlert
-          v-if="tab === 'browse' && !exploring && marketplaceAvailable === false"
+          v-if="remoteBrowse && !exploring && marketplaceAvailable === false"
           class="plugin-catalog__notice"
           inline
           tone="info"
           :title="t('plugins.catalog.marketplaceUnavailable')"
         />
         <BaseAlert
-          v-if="tab === 'browse' && (!exploring || githubMode) && searchError"
+          v-if="remoteBrowse && (!exploring || githubMode) && searchError"
           class="plugin-catalog__error"
           inline
           :title="searchError"
@@ -333,6 +334,7 @@ function openCatalogPlugin(id: string, installed: boolean): void {
               :key="row.key"
               :row="row"
               :tab="tab"
+              :install-disabled="installDisabled"
               :checking-updates="checkingUpdates"
               @open="emit('open', $event)"
               @command="(id, command) => emit('command', id, command)"
@@ -340,7 +342,7 @@ function openCatalogPlugin(id: string, installed: boolean): void {
             />
           </ul>
           <BaseEmptyState
-            v-else-if="tab === 'installed' && filtering"
+            v-else-if="(tab === 'installed' || managed) && filtering"
             :title="t('plugins.catalog.noMatches', { query: query.trim() })"
           />
           <BaseEmptyState
@@ -359,7 +361,7 @@ function openCatalogPlugin(id: string, installed: boolean): void {
             </BaseButton>
           </BaseEmptyState>
           <BaseEmptyState
-            v-else-if="tab === 'browse' && !exploring && marketplaceAvailable === false"
+            v-else-if="remoteBrowse && !exploring && marketplaceAvailable === false"
             :title="t('plugins.catalog.marketplaceUnavailable')"
             :description="t('plugins.catalog.marketplaceUnavailableHint')"
           >
@@ -371,7 +373,7 @@ function openCatalogPlugin(id: string, installed: boolean): void {
             </BaseButton>
           </BaseEmptyState>
           <BaseEmptyState
-            v-else-if="tab === 'browse' && !exploring"
+            v-else-if="remoteBrowse && !exploring"
             :title="searching ? t('plugins.catalog.searching') : t('plugins.catalog.emptyBrowse')"
             :description="t('plugins.catalog.emptyBrowseHint')"
           >

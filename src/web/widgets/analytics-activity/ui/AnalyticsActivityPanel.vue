@@ -1,9 +1,9 @@
 <script setup lang="ts">
+import { useAnalyticsMetrics } from '@/entities/analytics/model/metric-selection.ts';
 import { computed, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { AnalyticsSummaryData } from '@shared/messages.ts';
 import {
-  analyticsMetrics,
   dayRowsToWeekdaySeries,
   hourRowsToSeries,
   metricColor,
@@ -26,6 +26,7 @@ import BaseIconSelect from '@/shared/ui/menu/BaseIconSelect.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
 
+const analyticsMetrics = useAnalyticsMetrics();
 const props = defineProps<{
   summary: AnalyticsSummaryData;
   previous: AnalyticsSummaryData | null;

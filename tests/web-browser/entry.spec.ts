@@ -16,7 +16,7 @@ test('signed-in preferences persist and LIVE shows an honest empty state', async
   await signIn(page);
   await expect(page.locator('[data-live-empty]')).toHaveText('No LIVE channel is connected.');
   await openTab(page, 'Settings');
-  await expect(page.getByRole('heading', { name: 'Preferences' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save preferences' })).toBeVisible();
   await page.getByRole('radio', { name: 'Dark' }).click();
   await page.getByRole('button', { name: 'Save preferences' }).click();
   await expect(page.getByRole('status', { name: 'TikTools web' })).toHaveText('Preferences saved to RemakeBackend.');
@@ -24,6 +24,7 @@ test('signed-in preferences persist and LIVE shows an honest empty state', async
   await expect(page.getByLabel('Creator handle')).toBeVisible();
   await openTab(page, 'Settings');
   await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked();
+  await page.getByRole('tab', { name: 'Account & Cloud' }).click();
   await expect(page.getByText('preferences · r')).toBeVisible();
 });
 
@@ -37,7 +38,7 @@ test('a failed login keeps the desktop download accessible without exposing the 
   await expect(page.getByRole('status', { name: 'TikTools web' })).toContainText('Sign-in failed');
   await expect(page.getByLabel('Email')).toHaveValue('visitor@example.test');
   await expect(page.getByLabel('Creator handle')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Preferences' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Save preferences' })).toHaveCount(0);
   const download = page.getByRole('link', { name: 'Download the desktop app' });
   await expect(download).toHaveAttribute('href', 'https://github.com/RemakeLive/TikTools-app/releases');
   await download.scrollIntoViewIfNeeded();
@@ -64,7 +65,7 @@ for (const { failure, message } of [
     const download = page.getByRole('link', { name: 'Download the desktop app' });
     await expect(download).toBeInViewport({ ratio: 1 });
     await expect(page.getByLabel('Creator handle')).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Preferences' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Save preferences' })).toHaveCount(0);
     expect(await page.locator('#app').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   });
 }
@@ -89,3 +90,25 @@ for (const { failure, message } of [
     }
   });
 }
+
+test('the shared workspace clears tab searches when another account opens in the same page', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.name));
+  await signIn(page);
+  await expect(page.locator('.app-menu-bar')).toBeVisible();
+  await expect(page.locator('.app-status-bar')).toBeVisible();
+  await expect(page.locator('#live-handle')).toBeVisible();
+  await expect(page.locator('#live-cookie, #demo-controls')).toHaveCount(0);
+  await openTab(page, 'Points');
+  const search = page.locator('.points-leaderboard input[type="search"]');
+  await search.fill('first-viewer');
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByLabel('Email').fill('second-owner@example.test');
+  await page.locator('#login-password').fill('new-owner-pass');
+  await page.locator('button[type=submit]').click();
+  await expect(page.locator('#live-handle')).toHaveValue('');
+  await openTab(page, 'Points');
+  await expect(search).toHaveValue('');
+  expect(errors).toEqual([]);
+});

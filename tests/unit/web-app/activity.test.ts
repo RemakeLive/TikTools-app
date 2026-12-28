@@ -1,17 +1,21 @@
-import { defineComponent } from 'vue';
-import { expect, test } from 'vitest';
-import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
+import { afterEach, expect, test, vi } from 'vitest';
+import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { useWebActivity } from '@/web-app/activity.ts';
-import { installWorkspace } from '@/web-app/workspace.ts';
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+function session() {
+  vi.useFakeTimers();
+  const host = createFakeControlClient(() => undefined);
+  const activity = createStoreHarness(host.client).use(useWebActivity);
+  activity.start('host', '42');
+  return { activity, calls: host.calls };
+}
 
 test('only the final gift in a streak consumes the ID and awards points once', () => {
-  const view = defineComponent({
-    setup: () => ({ activity: useWebActivity() }),
-    render: () => null,
-  });
-  const wrapper = mountWithPlugins(view, { global: { plugins: [installWorkspace] } });
-  const { activity } = wrapper.vm;
-  activity.start('host', '42');
+  const { activity } = session();
   const packet = {
     type: 'gift', msgId: '1000', isHistory: false,
     user: { nickname: 'Ana', uniqueId: 'ana' }, giftName: 'Rose', streakable: true,
@@ -20,11 +24,36 @@ test('only the final gift in a streak consumes the ID and awards points once', (
   expect(activity.push('42', { ...packet, repeatCount: 1, repeatEnd: false })).toBe(false);
   expect(activity.push('42', final)).toBe(true);
   expect(activity.push('42', final)).toBe(false);
-  expect(activity.totals.gift).toBe(3);
+  vi.runOnlyPendingTimers();
+  expect(activity.analytics.summary?.totals).toMatchObject({ gifts: 3, giftEvents: 1 });
+  expect(activity.analytics.summary?.topViewers[0]).toMatchObject({ gifts: 3, interactions: 1 });
   expect(activity.feed.events).toHaveLength(1);
   expect(activity.feed.events[0]?.points).toBe(3 * activity.rates.gift);
   activity.reset(true);
   expect(activity.feed.events).toHaveLength(0);
-  expect(activity.totals.gift).toBe(0);
-  wrapper.unmount();
+  expect(activity.analytics.summary).toBeNull();
+});
+
+test('the public session fills the shared tables and clears pending events on disconnect', () => {
+  const { activity, calls } = session();
+  const user = { nickname: 'Ana', uniqueId: 'ana' };
+  activity.rates.like = 2;
+  activity.push('42', { type: 'like', user, msgId: '1', isHistory: false, likeCount: 5 });
+  activity.push('42', { type: 'roomUser', msgId: '2', isHistory: false, viewerCount: 12 });
+  activity.push('42', { type: 'roomUser', msgId: '3', isHistory: false, viewerCount: 9 });
+  vi.runOnlyPendingTimers();
+  const snapshot = activity.analytics.summary;
+  expect(snapshot?.days[0]).toMatchObject({ likes: 5, likeEvents: 1 });
+  expect(snapshot?.hours[0]).toMatchObject({ peakViewers: 12 });
+  expect(snapshot?.sessionList[0]).toMatchObject({ peakViewers: 12, endedAt: null });
+  expect(activity.points.leaderboard[0]?.points).toBe(10);
+
+  activity.push('42', { type: 'like', user, msgId: '4', isHistory: false, likeCount: 1 });
+  activity.reset();
+  vi.runOnlyPendingTimers();
+  expect(snapshot?.totals.likes).toBe(5);
+  expect(activity.analytics.summary).toBeNull();
+  expect(activity.points.leaderboard).toHaveLength(0);
+  expect(activity.rates.like).toBe(2);
+  expect(calls).toEqual([]);
 });

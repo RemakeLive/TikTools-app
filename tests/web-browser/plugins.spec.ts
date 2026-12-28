@@ -6,6 +6,12 @@ test('web plugins install in an opaque sandbox and desktop plugins stay locked',
   await openTab(page, 'Plugins');
 
   const hotkeys = page.locator('[data-plugin-id="hotkeys"]');
+  const search = page.locator('.plugin-catalog__search input');
+  await search.fill('stage');
+  await expect(hotkeys).toHaveCount(0);
+  await expect(page.locator('[data-plugin-id="tiktools.stage-alerts"]')).toBeVisible();
+  await search.clear();
+  await expect(page.locator('[data-guide="plugins-install"]')).toHaveCount(0);
   await expect(hotkeys).toHaveAttribute('data-locked', 'true');
   await expect(hotkeys.getByRole('button')).toHaveAttribute('title', 'This plugin needs the desktop app.');
   const download = page.getByRole('link', { name: 'Download the desktop app' });

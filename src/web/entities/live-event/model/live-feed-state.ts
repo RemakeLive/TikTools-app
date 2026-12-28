@@ -240,7 +240,7 @@ export function createLiveFeedState(control: ControlClient, callbacks: LiveFeedC
     }
   }));
 
-  const setSession = (data: { uniqueId?: string; roomId?: string }): void => {
+  const setSession = (data: { uniqueId?: string; roomId?: string }, rankingSource: 'host' | 'session' = 'host'): void => {
     if (disposed) return;
     const scope = JSON.stringify([data.uniqueId ?? '', data.roomId ?? '']);
     const restartedWithHistory = sessionScope === '' && historyScope === scope && restoredEvents.length > 0;
@@ -287,7 +287,7 @@ export function createLiveFeedState(control: ControlClient, callbacks: LiveFeedC
       recovery.invalidate(true);
     }
     // Idempotent: also reloads ranking snapshots after a same-room reconnect.
-    void feedRankings.connect(data.uniqueId ?? '', data.roomId ?? '');
+    if (rankingSource === 'host') void feedRankings.connect(data.uniqueId ?? '', data.roomId ?? '');
   };
   unsubscribers.push(control.onTopic('live.connected', setSession));
   unsubscribers.push(control.onTopic<{ event: UiEvent; sequence?: number; cursor?: number }>('live.ui-event', (data) => {

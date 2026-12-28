@@ -22,23 +22,25 @@ export function pluginTags(descriptor: PluginDescriptor, actionTypes: readonly A
   return derived;
 }
 
+export function matchesCatalogQuery(query: string, fields: readonly string[]): boolean {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const haystack = fields.join(' ').toLowerCase();
+  return words.every((word) => haystack.includes(word));
+}
+
 export function matchesPluginQuery(
   plugin: PluginStatus,
   actionTypes: readonly ActionTypeDefinition[],
   query: string,
   localize: Localize,
 ): boolean {
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return true;
-  const haystack = [
+  if (!query.trim()) return true;
+  return matchesCatalogQuery(query, [
     plugin.descriptor.id,
     localize(plugin.descriptor.name),
     localize(plugin.descriptor.description),
     ...pluginTags(plugin.descriptor, actionTypes),
-  ]
-    .join(' ')
-    .toLowerCase();
-  return words.every((word) => haystack.includes(word));
+  ]);
 }
 
 export function catalogPlugins(

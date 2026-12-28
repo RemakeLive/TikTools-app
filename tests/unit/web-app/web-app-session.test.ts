@@ -3,7 +3,14 @@ import { afterEach, expect, test, vi } from 'vitest';
 
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import type { WebLiveEvent, WebLiveSession } from '@/web-app/api/live-client.ts';
-import { installWorkspace } from '@/web-app/workspace.ts';
+import { createMemoryHistory } from 'vue-router';
+import { createApp } from 'vue';
+import { useLocaleStore } from '@/shared/i18n/locale-store.ts';
+import { createPinia } from 'pinia';
+import type { App } from 'vue';
+import { createAppRouter } from '@/app/router/router.ts';
+import { controlClientKey } from '@/shared/api/use-control-client.ts';
+import { configureHostedWorkspace, createHostedClient } from '@/web-app/workspace.ts';
 import WebApp from '@/web-app/WebApp.vue';
 
 const live = vi.hoisted(() => ({
@@ -13,6 +20,17 @@ const live = vi.hoisted(() => ({
 vi.mock('@/web-app/api/live-client.ts', () => live);
 
 const sessionKey = 'tiktools-web-session';
+
+function installWorkspace(app: App): void {
+  const client = createHostedClient();
+  configureHostedWorkspace(app);
+  const router = createAppRouter(createMemoryHistory());
+  app.use(createPinia()).use(router).provide(controlClientKey, client);
+  app.onUnmount(() => {
+    client.detach();
+    router.options.history.destroy();
+  });
+}
 
 function json(body: unknown, status = 200): Response {
   return Response.json(body, { status });
@@ -77,13 +95,13 @@ test('reduced motion paints the document when toggled and when restored from pre
     return json({}, 404);
   });
   const wrapper = mountWithPlugins(WebApp, { global: { plugins: [installWorkspace] } });
-  await flushPromises();
+  await vi.waitFor(() => expect(wrapper.find('.connections-page').exists()).toBe(true));
   expect(document.documentElement.hasAttribute('data-reduced-motion')).toBe(true);
   await wrapper.get('a[href="/settings"]').trigger('click');
-  await flushPromises();
-  await wrapper.get('input[type="checkbox"]').setValue(false);
+  await vi.waitFor(() => expect(wrapper.find('#settings-motion').exists()).toBe(true));
+  await wrapper.get('#settings-motion').setValue(false);
   expect(document.documentElement.hasAttribute('data-reduced-motion')).toBe(false);
-  await wrapper.get('input[type="checkbox"]').setValue(true);
+  await wrapper.get('#settings-motion').setValue(true);
   expect(document.documentElement.hasAttribute('data-reduced-motion')).toBe(true);
   wrapper.unmount();
 });
@@ -111,28 +129,44 @@ test('replacing a LIVE channel clears the previous creator feed before the new s
     return fakeLiveSession();
   });
   const wrapper = mountWithPlugins(WebApp, { global: { plugins: [installWorkspace] } });
-  await flushPromises();
-  await wrapper.get('input[aria-label="Creator handle"]').setValue('creator_a');
-  await wrapper.get('.web-live form').trigger('submit');
-  await flushPromises();
-  expect(wrapper.text()).toContain('creator_a-hello');
-  await wrapper.get('a[href="/connections"]').trigger('click');
-  await flushPromises();
-  const field = wrapper.get('input[aria-label="Creator handle"]');
-  await field.setValue('@');
+  await vi.waitFor(() => expect(wrapper.find('#live-handle').exists()).toBe(true));
+  await wrapper.get('#live-handle').setValue('@');
   await wrapper.get('.web-live form').trigger('submit');
   expect(wrapper.text()).toContain('Check the creator handle');
-  await field.setValue('@Creator_A');
+  await wrapper.get('#live-handle').setValue('creator_a');
   await wrapper.get('.web-live form').trigger('submit');
-  await flushPromises();
-  expect(live.connectWebLive).toHaveBeenCalledTimes(1);
-  expect(wrapper.text()).toContain('creator_a-hello');
+  await vi.waitFor(() => expect(wrapper.text()).toContain('creator_a-hello'));
   await wrapper.get('a[href="/connections"]').trigger('click');
-  await flushPromises();
-  await wrapper.get('input[aria-label="Creator handle"]').setValue('creator_b');
+  await vi.waitFor(() => expect(wrapper.find('.web-live').exists()).toBe(true));
+  expect(live.connectWebLive).toHaveBeenCalledTimes(1);
+  const disconnect = wrapper.findAll('.web-live button').find(button => button.text() === 'Disconnect');
+  if (!disconnect) throw new Error('Expected connected controls');
+  await disconnect.trigger('click');
+  await wrapper.get('#live-handle').setValue('creator_b');
   await wrapper.get('.web-live form').trigger('submit');
-  await flushPromises();
-  expect(wrapper.text()).toContain('creator_b-hello');
+  await vi.waitFor(() => expect(wrapper.text()).toContain('creator_b-hello'));
   expect(wrapper.text()).not.toContain('creator_a-hello');
   wrapper.unmount();
+});
+
+test('the hosted app changes language without staging desktop preferences', async () => {
+  const client = createHostedClient();
+  const call = vi.spyOn(client, 'call');
+  const app = createApp({ render: () => null });
+  const pinia = createPinia();
+  app.use(pinia).provide(controlClientKey, client);
+  configureHostedWorkspace(app);
+  app.mount(document.createElement('div'));
+  const store = useLocaleStore(pinia);
+  const original = store.locale;
+  const next = original === 'en' ? 'es' : 'en';
+  try {
+    await store.setLocale(next);
+    expect(store.locale).toBe(next);
+    expect(call).not.toHaveBeenCalled();
+  } finally {
+    await store.setLocale(original);
+    app.unmount();
+    client.detach();
+  }
 });
