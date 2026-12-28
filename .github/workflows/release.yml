@@ -291,8 +291,8 @@ jobs:
           RELEASE_PLATFORM: ${{ matrix.platform }}
         run: bun scripts/release/package-installers.ts
 
-      - name: Test clean Windows install and upgrade from alpha.6
-        if: runner.os == 'Windows' && needs.version.outputs.manual_download == 'true'
+      - name: Test clean Windows install and upgrade from TikTools RC1
+        if: runner.os == 'Windows'
         shell: pwsh
         timeout-minutes: 8
         env:

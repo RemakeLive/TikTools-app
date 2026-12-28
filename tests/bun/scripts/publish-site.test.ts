@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { desktopAssetPrefix, releaseAssetNames, releaseRepository } from '../../../scripts/lib/release-assets.ts';
 import {
   SITE_MANIFEST, loadSiteArtifact, ownerManifestPath, parseSiteManifest, planSiteUpdate,
   publicationRepository, publishSite, publishUpdateFeed, reapplyWithCas,
@@ -505,17 +506,46 @@ test('only the authorized manual alpha opts out of updates and is published as a
   expect(release).toContain("Publish verified draft\n        if: needs.version.outputs.manual_download == 'false'");
 });
 
-test('Windows checks the previous manual installer before tagging and upgrading', async () => {
+test('Windows release PRs verify the pinned TikTools RC1 installer before tagging', async () => {
   const ci = await readFile(new URL('../../../.github/workflows/ci.yml', import.meta.url), 'utf8');
   const smoke = await readFile(new URL('../../../scripts/ci/smoke-manual-windows.ps1', import.meta.url), 'utf8');
-  expect(ci).toContain("github.head_ref == 'release/v4.8.0-alpha.7'");
+  expect(ci).toContain("startsWith(github.head_ref, 'release/v')");
   expect(ci).toContain('smoke-manual-windows.ps1 -BaselineOnly');
-  expect(smoke).toContain('releases/download/v4.8.0-alpha.6');
-  expect(smoke).toContain('TikTools-4.8.0-alpha.6-windows-x86_64-installer.exe');
-  expect(smoke).toContain('65844e37a581e35cd87deacbeeca10ae99291351bdd93f21fd7ff51b0bc0c5c8');
-  expect(smoke).toContain("Install-Desktop $previous $upgrade '4.8.0-alpha.6'");
-  expect(smoke).toContain('Install-Desktop $candidate $upgrade $version');
+  expect(smoke).toContain("$baseline = '4.8.0-rc.1'");
+  expect(smoke).toContain('https://github.com/' + releaseRepository + '/releases/download/v$baseline');
+  expect(smoke).toContain('TikTools-$baseline-windows-x86_64-installer.exe');
+  expect(smoke).toContain('6d62a307e856c3dd3e36e6a656566b675360b8b45b622fe7fc449a7ee9c6196b');
+  expect(smoke).toContain('Install-Desktop $previous $upgrade $baseline');
+});
+
+test('every Windows release validates fresh and upgraded installers before uploading assets', async () => {
+  const release = await readFile(new URL('../../../.github/workflows/release.yml', import.meta.url), 'utf8');
+  const smoke = await readFile(new URL('../../../scripts/ci/smoke-manual-windows.ps1', import.meta.url), 'utf8');
+  const config = await readFile(new URL('../../../Packager.toml', import.meta.url), 'utf8');
+  const steps = release.split('\n      - name: ');
+  const pack = steps.findIndex(step => step.includes('run: bun scripts/release/package-installers.ts'));
+  const check = steps.findIndex(step => step.includes('run: ./scripts/ci/smoke-manual-windows.ps1'));
+  const upload = steps.findIndex(step => step.startsWith('Upload release archive'));
+  expect(pack).toBeGreaterThan(-1);
+  expect(check).toBeGreaterThan(pack);
+  expect(upload).toBeGreaterThan(check);
+  expect(steps[check]).toContain("if: runner.os == 'Windows'\n");
+  expect(steps[check]).not.toContain('-BaselineOnly');
+  expect(steps[upload]).toContain('path: release/' + desktopAssetPrefix + '-*');
+
+  const installer = releaseAssetNames('$version', false).find(name => name.endsWith('.exe'));
+  const filename = defined(installer, 'Windows installer').replace(desktopAssetPrefix, '$assetPrefix');
+  expect(smoke).toContain("$assetPrefix = '" + desktopAssetPrefix + "'");
+  expect(smoke).toContain('Resolve-Path "release\\' + filename + '"');
+  expect(smoke).toContain("$staging = Join-Path 'release\\staging' $assetPrefix");
+  expect(smoke).toContain('Get-FileHash (Join-Path $staging $name)');
+  expect(config).toContain('binaries-dir = "release/staging/' + desktopAssetPrefix + '"');
+  expect(config).toContain('CreateDirectory "$INSTDIR\\plugins"');
+  expect(smoke).toContain('--update-installation-type');
   expect(smoke).toContain('Install-Desktop $candidate $fresh $version');
+  expect(smoke).toContain("if ($UseSavedLocation) { '/S /NS' }");
+  expect(smoke).toContain('Install-Desktop $candidate $upgrade $version -UseSavedLocation');
+  expect(smoke).toContain('Test-StageAlerts $upgrade -Existing');
 });
 
 test('Windows validates the same Stage Alerts artifact that the demo installs', async () => {

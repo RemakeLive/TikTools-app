@@ -70,5 +70,8 @@ webview_missing:
   SetErrorLevel 1
   Abort
 webview_ready:
+  ; cargo-packager skips empty resource directories. The updater checks for
+  ; this directory before treating the registered executable as an NSIS install.
+  CreateDirectory "$INSTDIR\plugins"
 SectionEnd
 '''
