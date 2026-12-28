@@ -1,4 +1,5 @@
 import { storeToRefs } from 'pinia';
+import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
 import { computed } from 'vue';
 import type { JsonObject } from '@automation/types.ts';
 import { useLiveFeedStore } from '@/entities/live-event/model/live-feed-store.ts';
@@ -10,6 +11,7 @@ import { useNavigationStore } from '@/shared/model/navigation-store.ts';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
 
 export function useAutomationControls() {
+  const hosted = useHostedWorkspace();
   const automation = useAutomationStore();
   const plugins = usePluginsStore();
   const templates = useRuleTemplatesStore();
@@ -74,6 +76,7 @@ export function useAutomationControls() {
     duplicateProfile: profiles.duplicateProfile,
     exportProfile: profiles.exportProfile,
     loadProfiles: profiles.loadProfiles,
+    ...hosted?.profiles,
   };
 }
 

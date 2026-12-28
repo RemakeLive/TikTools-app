@@ -91,8 +91,9 @@ useGuideTaskState(() => ({ 'connection.connected': props.status === 'connected' 
     :reconnect-delay-ms="reconnectDelayMs"
     :max-reconnect-attempts="maxReconnectAttempts"
   >
-    <template v-if="error" #status>
-      <DiagnosticStatusAction :label="t('diagnostics.connectionFailed')" source="live" />
+    <template v-if="error || $slots.status" #status>
+      <DiagnosticStatusAction v-if="error" :label="t('diagnostics.connectionFailed')" source="live" />
+      <slot v-else name="status" />
     </template>
     <BaseAlert
       v-if="packageError"

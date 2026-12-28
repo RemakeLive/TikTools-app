@@ -13,17 +13,30 @@
   min-width: 0;
 }
 
-.live-explorer:has(.live-explorer__tools):not(.live-explorer--compact) {
+.live-explorer:has(.live-explorer__tools) {
   min-height: 16rem;
 }
 
-.live-explorer--compact {
-  align-self: start;
+.live-explorer--hosted .base-panel__header {
+  padding: var(--space-4) var(--space-5);
+  gap: var(--space-4);
 }
 
-.live-explorer.base-panel--stacked .base-panel__header {
+.live-explorer--hosted .base-panel__actions {
+  flex: 0 1 28rem;
+}
+
+.live-explorer--hosted .base-panel__body {
+  display: flex;
+  flex-direction: column;
+}
+
+.live-explorer--hosted :is(.base-empty-state, .live-explorer__table) {
+  flex: 1;
+}
+
+.live-explorer--hosted .base-panel__footer {
   padding: var(--space-4);
-  gap: var(--space-4);
 }
 
 .live-explorer__tools + .base-button {
@@ -33,14 +46,12 @@
 @media (width < 600px) {
   .live-explorer__tools { flex-basis: 8rem; }
   .live-explorer .base-panel__actions { flex: 1 1 100%; }
-  .live-explorer__random { flex-wrap: wrap; }
-  .live-explorer__table :is(th, td):nth-child(2) { display: none; }
-  .live-explorer__table :is(th, td) { padding-inline: var(--space-2); }
-  .live-explorer__table .base-table__header { white-space: normal; overflow-wrap: anywhere; }
 }
 
 .live-explorer__random {
   display: flex;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-3) var(--space-4);
@@ -78,7 +89,54 @@
   height: 100%;
 }
 
+.live-explorer__table .base-table__table {
+  table-layout: fixed;
+}
+
+.live-explorer__table .base-table__cell {
+  height: var(--control-height-touch);
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+}
+
+.live-explorer__table .base-table__header {
+  height: var(--control-height-lg);
+  border-right: none;
+  font-size: var(--font-size-sm);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.live-explorer__table[data-density='compact'] :is(col, th, td):nth-child(2) {
+  display: none;
+}
+
+.live-explorer__creator {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.live-explorer__identity {
+  display: grid;
+  min-width: 0;
+  color: var(--color-handle);
+}
+
+.live-explorer__identity bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.live-explorer__identity bdi + bdi {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
 .live-explorer__title {
   color: var(--color-text-muted);
+}
+
+@media (width < 400px) {
+  .live-explorer__creator .viewer-avatar { display: none; }
 }
 

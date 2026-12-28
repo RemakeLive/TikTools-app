@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, useSlots } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ControlCallError } from '@/shared/api/control-contracts.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 import { isLocale } from '@/shared/i18n/supported-locales.ts';
+import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
-import BaseDisclosure from '@/shared/ui/disclosure/BaseDisclosure.vue';
 import BaseGroupBox from '@/shared/ui/group-box/BaseGroupBox.vue';
 import { accessCopy, type AccessIssue } from '../model/access-copy.ts';
 import AccountAccessForm from './AccountAccessForm.vue';
+import PortableAccount from './PortableAccount.vue';
 
 type Session = { signedIn: false } | { signedIn: true; email: string; expiresAt: number };
+type Summary = { id: string; revision: number };
+type Inventory = { signedIn: false } | { signedIn: true; documents: Summary[] };
 
 const { locale, t } = useI18n();
 const copy = computed(() => accessCopy[isLocale(locale.value) ? locale.value : 'en']);
@@ -18,17 +21,49 @@ const client = useControlClient();
 const session = ref<Session>();
 const busy = ref(false);
 const issue = ref<AccessIssue>();
+const documents = ref<Summary[]>([]);
+const documentsLoading = ref(false);
+const documentsFailed = ref(false);
+
+// A previously authenticated backup account, or an operator-provisioned
+// server, may have its own tools. Never re-use TikTools credentials there.
+const sync = useSlots().default ? useAccountStore() : null;
+const hasTools = computed(() => Boolean(sync && (
+  window.__tiktoolsCustomSyncAvailable === true || sync.status?.state === 'signed-in'
+  || sync.status?.state === 'signing-in' || sync.loginActive || sync.loginCode
+)));
+const toolsSelected = ref(false);
 let disposed = false;
 let expiry: ReturnType<typeof setTimeout> | undefined;
 
-function update(value: Session) {
+async function update(value: Session) {
   if (disposed) return;
   clearTimeout(expiry);
+  documents.value = [];
+  documentsFailed.value = false;
   session.value = value;
   if (value.signedIn) {
     const remaining = value.expiresAt * 1000 - Date.now();
-    if (remaining > 0) expiry = setTimeout(refresh, Math.min(remaining, 2_147_483_647));
-    else session.value = { signedIn: false };
+    if (remaining <= 0) {
+      session.value = { signedIn: false };
+      return;
+    }
+    documentsLoading.value = true;
+    try {
+      const result = await client.call<Inventory>('ui.webAccount.documents', {});
+      if (disposed) return;
+      if (!result.signedIn) {
+        session.value = { signedIn: false };
+        return;
+      }
+      documents.value = result.documents;
+    } catch {
+      // A failed read is not evidence of a revoked account. Keep logout accessible.
+      documentsFailed.value = true;
+    } finally {
+      documentsLoading.value = false;
+    }
+    if (!disposed) expiry = setTimeout(refresh, Math.min(value.expiresAt * 1000 - Date.now(), 2_147_483_647));
   }
 }
 
@@ -36,7 +71,7 @@ async function refresh() {
   if (busy.value || disposed) return;
   busy.value = true;
   try {
-    update(await client.call<Session>('ui.webAccount.status', {}));
+    await update(await client.call<Session>('ui.webAccount.status', {}));
     issue.value = undefined;
   } catch {
     session.value = undefined;
@@ -50,7 +85,7 @@ async function authenticate(email: string, password: string, registering: boolea
   busy.value = true;
   try {
     const method = registering ? 'ui.webAccount.register' : 'ui.webAccount.login';
-    update(await client.call<Session>(method, { email, password }));
+    await update(await client.call<Session>(method, { email, password }));
     return undefined;
   } catch (error) {
     if (error instanceof ControlCallError) {
@@ -60,7 +95,7 @@ async function authenticate(email: string, password: string, registering: boolea
         case 'registration_disabled': return 'registrationDisabled';
         case 'rate_limited': return 'loginLimited';
         case 'already_signed_in':
-          update(await client.call<Session>('ui.webAccount.status', {}).catch(() => ({ signedIn: false } as const)));
+          await update(await client.call<Session>('ui.webAccount.status', {}).catch(() => ({ signedIn: false } as const)));
           if (session.value?.signedIn) return undefined;
       }
     }
@@ -75,10 +110,10 @@ async function signOut() {
   busy.value = true;
   issue.value = undefined;
   try {
-    update(await client.call<Session>('ui.webAccount.logout', {}));
+    await update(await client.call<Session>('ui.webAccount.logout', {}));
   } catch (error) {
     if (error instanceof ControlCallError && error.code === 'logout_unconfirmed') {
-      update({ signedIn: false });
+      await update({ signedIn: false });
       issue.value = 'logoutUnconfirmed';
     } else issue.value = 'backendUnavailable';
   } finally {
@@ -86,7 +121,10 @@ async function signOut() {
   }
 }
 
-onMounted(refresh);
+onMounted(() => {
+  void refresh();
+  void sync?.ensureRestored();
+});
 onBeforeUnmount(() => {
   disposed = true;
   clearTimeout(expiry);
@@ -95,24 +133,40 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="desktop-account">
-    <BaseGroupBox :title="copy.title">
-      <div v-if="!session" class="cloud-account__actions" role="status">
-        {{ issue ? copy[issue] : t('account.loading') }}
-        <BaseButton v-if="issue" :disabled="busy" @click="refresh">{{ t('connections.explore.retry') }}</BaseButton>
-        <BaseButton v-if="issue" :disabled="busy" @click="signOut">{{ copy.signOut }}</BaseButton>
-      </div>
-      <div v-else-if="session.signedIn" class="cloud-account">
-        <strong>{{ session.email }}</strong>
-        <p class="cloud-account__muted">{{ t('account.signedIn') }} · {{ t('account.storedInMemory') }}</p>
-        <p v-if="issue" role="alert">{{ copy[issue] }}</p>
-        <div class="cloud-account__actions">
-          <BaseButton :disabled="busy" @click="signOut">{{ copy.signOut }}</BaseButton>
-        </div>
-      </div>
-      <AccountAccessForm v-else v-model:issue="issue" desktop :busy="busy" :authenticate="authenticate" />
-    </BaseGroupBox>
-    <BaseDisclosure :title="copy.cloudTools">
+    <template v-if="hasTools && toolsSelected">
+      <BaseButton
+        class="desktop-account__switch"
+        :disabled="sync?.working || sync?.backupWorking"
+        @click="toolsSelected = false"
+      >
+        {{ t('common.back') }}
+      </BaseButton>
       <slot />
-    </BaseDisclosure>
+    </template>
+    <template v-else>
+      <PortableAccount
+        v-if="session?.signedIn"
+        desktop
+        :email="session.email"
+        :documents="documents"
+        :loading="documentsLoading"
+        :failed="documentsFailed"
+        :busy="busy"
+        @sign-out="signOut"
+        @refresh="refresh"
+      />
+      <BaseGroupBox v-else class="desktop-account__access" data-guide-scope="account" :title="t('account.group')">
+        <div v-if="!session" class="cloud-account__actions" role="status">
+          {{ issue ? copy[issue] : t('account.loading') }}
+          <BaseButton v-if="issue" :disabled="busy" @click="refresh">{{ t('connections.explore.retry') }}</BaseButton>
+          <BaseButton v-if="issue" :disabled="busy" @click="signOut">{{ copy.signOut }}</BaseButton>
+        </div>
+        <AccountAccessForm v-else v-model:issue="issue" desktop :busy="busy" :authenticate="authenticate" />
+      </BaseGroupBox>
+      <p v-if="session?.signedIn && issue" role="alert">{{ copy[issue] }}</p>
+      <BaseButton v-if="hasTools" class="desktop-account__switch" :disabled="busy" @click="toolsSelected = true">
+        {{ copy.cloudTools }}
+      </BaseButton>
+    </template>
   </div>
 </template>

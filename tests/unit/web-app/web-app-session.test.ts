@@ -97,9 +97,13 @@ test('reduced motion paints the document when toggled and when restored from pre
     return json({}, 404);
   });
   const wrapper = mountWithPlugins(WebApp, { global: { plugins: [installWorkspace] } });
+  // The router imports both pages lazily after session restoration.
+  await flushPromises();
+  await vi.dynamicImportSettled();
   await vi.waitFor(() => expect(wrapper.find('.connections-page').exists()).toBe(true));
   expect(document.documentElement.hasAttribute('data-reduced-motion')).toBe(true);
   await wrapper.get('a[href="/settings"]').trigger('click');
+  await vi.dynamicImportSettled();
   await vi.waitFor(() => expect(wrapper.find('#settings-motion').exists()).toBe(true));
   await wrapper.get('#settings-motion').setValue(false);
   expect(document.documentElement.hasAttribute('data-reduced-motion')).toBe(false);

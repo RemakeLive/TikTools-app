@@ -254,12 +254,12 @@ onBeforeUnmount(() => {
     class="automations-page"
     data-guide-scope="automations"
   >
-    <header v-if="!hosted" class="automations-page__toolbar">
+    <header class="automations-page__toolbar">
       <ProfileToolbar
         data-guide="automation-profiles"
         :packs="packs"
         :active-id="automation.activeProfileId.value"
-        :disabled="automation.profileLoading.value"
+        :disabled="automation.profileLoading.value || (!!hosted && !!editing)"
         :records="profileRecords"
         @switch="switchProfile"
         @create="createProfile"
@@ -270,10 +270,12 @@ onBeforeUnmount(() => {
         @import="profileImportOpen = true"
       />
       <span
+        v-if="!hosted"
         class="automations-page__divider"
         aria-hidden="true"
       />
       <BaseIconButton
+        v-if="!hosted"
         :label="t('automations.templates.open')"
         data-guide="automation-templates"
         variant="default"
@@ -287,7 +289,7 @@ onBeforeUnmount(() => {
       </BaseButton>
       <span class="automations-page__spacer" />
       <BaseButton
-        v-if="automation.profileLoading.value"
+        v-if="!hosted && automation.profileLoading.value"
         size="sm"
         :disabled="retryingLibrary"
         data-test="library-retry-loading"
@@ -297,6 +299,7 @@ onBeforeUnmount(() => {
         {{ t('libraryRecovery.retryLoading') }}
       </BaseButton>
       <HotkeyIndicator
+        v-if="!hosted"
         :plugins="snapshot.plugins"
         :status="automation.hotkeyStatus.value"
         :last-event="automation.lastHotkeyEvent.value"
@@ -304,9 +307,12 @@ onBeforeUnmount(() => {
         @request-access="automation.requestHotkeyAccess()"
       />
     </header>
+    <p v-if="hosted && automation.profileError.value && !profileImportOpen" role="alert" class="automations-page__issue">
+      {{ automation.profileError.value }}
+    </p>
     <!-- One navigation area: the library, or the open record with a way back. Runs stay below. -->
     <component :is="preview.component" v-if="preview && previewOpen && area !== 'variables'" />
-    <div v-else class="automations-page__work">
+    <div v-else class="automations-page__work" :inert="!!hosted && automation.profileLoading.value">
       <div class="automations-page__nav">
         <AutomationLibrary
           v-if="!editing || isNarrow"
@@ -421,10 +427,9 @@ onBeforeUnmount(() => {
       @delete-custom="automation.deleteCustomTemplate"
     />
     <ProfileImportDialog
-      v-if="!hosted"
       v-model:open="profileImportOpen"
       :error="automation.profileError.value"
-      :working="library.working.value || library.gate.busy.value"
+      :working="hosted ? automation.profileLoading.value : library.working.value || library.gate.busy.value"
       @apply="applyProfile"
     />
     <BaseConfirmDialog

@@ -29,7 +29,6 @@ body #app { overflow: auto; }
 .web-app p { margin: 0; color: var(--color-text-muted); line-height: 1.5; }
 .web-row { display: flex; flex-wrap: wrap; gap: var(--space-5); align-items: center; }
 .web-field { display: grid; gap: var(--space-3); min-width: 0; flex: 1 1 14rem; }
-.web-app .web-status:empty { position: absolute; }
 @media (width < 720px) {
   .web-app { grid-template-columns: minmax(0, 1fr); padding: var(--space-4); }
 }
@@ -58,9 +57,6 @@ iframe.web-frame {
 .web-app--login .web-heading { gap: var(--space-4); }
 .web-app--login .web-heading a { color: var(--color-text-muted); }
 .web-login {
-  --control-height-md: 46px;
-  --control-padding-x: 12px;
-  --font-size-md: 16px;
   background: var(--color-bg-panel);
   font-size: 14px;
   line-height: var(--line-height-normal);
@@ -71,52 +67,7 @@ iframe.web-frame {
   border-radius: var(--radius-lg);
   overflow: hidden;
 }
-.web-login__form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6);
-  padding: var(--login-inset);
-}
-.web-login h2 {
-  font-size: 1.55rem;
-  line-height: var(--line-height-tight);
-  margin: 0 0 var(--space-3);
-  letter-spacing: -.025em;
-}
-.web-login label, .web-login .base-button { font-weight: var(--font-weight-semibold); }
-.web-login .base-text-field {
-  gap: var(--space-4);
-  border-color: color-mix(in srgb, var(--color-text) 38%, var(--color-bg-field));
-}
-.web-login .base-text-field:hover { border-color: var(--color-text-muted); }
-.web-login .base-text-field:focus-within { border-color: var(--color-border-focus); }
-.web-login .base-text-field__reveal {
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  margin-right: calc(-1 * var(--control-padding-x));
-}
-.web-login__form .web-login__switch { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: var(--space-2); }
-.web-login__switch .base-button { padding-inline: var(--space-3); min-height: var(--control-height-touch); color: var(--color-text-accent); }
-.web-login__form { padding-bottom: var(--space-4); }
-.web-login__form .web-field p { font-size: var(--font-size-sm); }
-.web-login .web-status:not(:empty) {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-4);
-  padding: var(--space-5);
-  border-radius: var(--radius-md);
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-text-warning) 10%, var(--color-bg-panel));
-}
-.web-login .web-status svg {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin-top: var(--space-1);
-  color: var(--color-text-warning);
-}
+.web-login__form { padding: var(--login-inset) var(--login-inset) var(--space-4); }
 .web-login__desktop {
   text-align: center;
   background: color-mix(in srgb, var(--color-bg-app) 55%, var(--color-bg-panel));

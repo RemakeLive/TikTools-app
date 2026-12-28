@@ -3,6 +3,7 @@ import { computed, inject, ref, watch } from 'vue';
 import { routerKey } from 'vue-router';
 import type { LiveChannel } from '@/types.ts';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
+import ConnectionIndicator from '@/entities/connection/ui/ConnectionIndicator.vue';
 import LiveConnectPanel from '@/features/connect-live/ui/LiveConnectPanel.vue';
 import LiveExplorerPanel from '@/features/explore-live-rooms/ui/LiveExplorerPanel.vue';
 import { loadViewState } from '@/shared/lib/view-state.ts';
@@ -121,6 +122,7 @@ usePersistentViewState('connections', () => ({
 <template>
   <div
     class="connections-page flex min-h-0 min-w-0 flex-1 flex-col gap-[var(--space-4)] overflow-y-auto p-[var(--space-4)]"
+    :class="{ 'connections-page--hosted': hosted }"
     data-guide-scope="connections"
   >
     <ProviderManagerPanel
@@ -162,13 +164,13 @@ usePersistentViewState('connections', () => ({
           @reconnect="reconnect"
           @select-recent="selectRecent"
         >
-          <template v-if="hosted" #hint>
-            <DesktopDownloadLink v-if="hosted.status.value === hosted.copy.value.platformSession">
+          <template v-if="hosted && !hosted.connected.value && !hosted.busy.value" #status>
+            <ConnectionIndicator data-live-empty="true" status="idle" :label="hosted.copy.value.liveEmpty" />
+          </template>
+          <template v-if="hosted && hosted.status.value === hosted.copy.value.platformSession" #hint>
+            <DesktopDownloadLink>
               {{ hosted.copy.value.downloadDesktop }}
             </DesktopDownloadLink>
-            <p v-else-if="!hosted.connected.value && !hosted.busy.value" data-live-empty="true" class="m-0">
-              {{ hosted.copy.value.liveEmpty }}
-            </p>
           </template>
         </LiveConnectPanel>
       </template>

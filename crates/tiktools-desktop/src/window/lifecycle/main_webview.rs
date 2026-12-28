@@ -112,6 +112,11 @@ impl DesktopApp {
             builder = builder.with_owner_initialization_script(
                 "if (window.top === window && window.__tiktoolsOwnerIpc) window.__tiktoolsWebAccountAvailable = true;",
             );
+            if tiktools_core::cloud_account::custom_sync_server() {
+                builder = builder.with_owner_initialization_script(
+                    "if (window.top === window && window.__tiktoolsOwnerIpc) window.__tiktoolsCustomSyncAvailable = true;",
+                );
+            }
         }
         // WebKitGTK can attribute a subframe message to the top-level URI.
         // Require the main-frame capability as well as the selected origin.

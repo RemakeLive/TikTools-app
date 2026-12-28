@@ -22,7 +22,9 @@ test('hosted rules use the shared editors and persist to the account across brow
   await page.locator('button[type=submit]').click();
   await expect(page.locator('#live-handle')).toBeVisible();
   await openTab(page, 'Automations');
-  await expect(page.locator('[data-guide="automation-profiles"], [data-guide="automation-templates"]')).toHaveCount(0);
+  const profile = page.locator('.profile-toolbar__trigger');
+  await expect(profile).toContainText('Default');
+  await expect(page.locator('[data-guide="automation-templates"]')).toHaveCount(0);
   await expect(page.locator('[data-guide="points-rules"], [data-test="automation-owner-scope"]')).toHaveCount(0);
 
   await test.step('save a portable variable without local secrets', async () => {
@@ -37,6 +39,15 @@ test('hosted rules use the shared editors and persist to the account across brow
     await save.click();
     await expect(save).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Add global' })).toBeEnabled();
+  });
+
+  await test.step('create an account profile in the shared picker', async () => {
+    await profile.click();
+    await page.getByRole('button', { name: 'New profile…' }).click();
+    const dialog = page.getByRole('dialog', { name: 'New profile', exact: true });
+    await dialog.getByLabel('Profile name').fill('Chat show');
+    await dialog.getByRole('button', { name: 'Create', exact: true }).click();
+    await expect(profile).toContainText('Chat show');
   });
 
   await test.step('save a log action using the variable', async () => {
@@ -109,11 +120,13 @@ test('hosted rules use the shared editors and persist to the account across brow
   await test.step('reload and verify the cloud copy without local browser data', async () => {
     await page.reload();
     await openTab(page, 'Automations');
+    await expect(profile).toContainText('Chat show');
     await expect(page.locator('.automation-library tbody')).toContainText(eventName);
     const second = await browser.newPage({ baseURL: new URL(page.url()).origin, reducedMotion: 'reduce' });
     try {
       await signIn(second, email);
       await openTab(second, 'Automations');
+      await expect(second.locator('.profile-toolbar__trigger')).toContainText('Chat show');
       const saved = second.locator('.automation-library tbody tr').filter({ hasText: eventName });
       await expect(saved).toContainText(actionName);
       await second.getByRole('tab', { name: 'Variables', exact: true }).click();
@@ -121,6 +134,20 @@ test('hosted rules use the shared editors and persist to the account across brow
     } finally {
       await second.close();
     }
+  });
+
+  await test.step('switching profile scopes both lists without losing records', async () => {
+    await profile.click();
+    await page.locator('[data-profile-id="default"] .profile-panel__option-name').click();
+    await expect(profile).toContainText('Default');
+    await expect(page.getByText(eventName, { exact: true })).toHaveCount(0);
+    await page.getByRole('tab', { name: /^Actions/ }).click();
+    await expect(page.getByText(actionName, { exact: true })).toHaveCount(0);
+    await profile.click();
+    await page.locator('[data-profile-id="chat-show"] .profile-panel__option-name').click();
+    await expect(page.locator('.automation-library tbody')).toContainText(actionName);
+    await page.getByRole('tab', { name: /^Events/ }).click();
+    await expect(page.locator('.automation-library tbody')).toContainText(eventName);
   });
 
   await test.step('enable the saved event and render a public chat message in Runs', async () => {

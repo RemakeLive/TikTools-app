@@ -16,6 +16,13 @@ use crate::paths::AppPaths;
 
 pub use tiktools_cloud_auth::{AccountState, AccountStatus, AuthError, Persistence};
 
+/// Only operator-configured servers should offer the independent sync login.
+/// The owner view needs this decision, never an origin or a credential.
+pub fn custom_sync_server() -> bool {
+    tiktools_cloud_auth::resolve_cloud_origin()
+        .is_some_and(|origin| origin != tiktools_cloud_auth::DEFAULT_CLOUD_ORIGIN)
+}
+
 pub(crate) struct CloudAccount {
     auth: CloudAuth,
 }

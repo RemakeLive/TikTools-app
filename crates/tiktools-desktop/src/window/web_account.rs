@@ -33,6 +33,8 @@ enum Command {
     Register(SignIn),
     #[serde(rename = "ui.webAccount.status")]
     Status(Empty),
+    #[serde(rename = "ui.webAccount.documents")]
+    Documents(Empty),
     #[serde(rename = "ui.webAccount.logout")]
     Logout(Empty),
 }
@@ -93,6 +95,19 @@ impl WebAccount {
         let (input, action) = match command {
             Command::Login(input) => (input, Authentication::Login),
             Command::Register(input) => (input, Authentication::Register),
+            Command::Documents(_) => {
+                let Some(active) = slot.as_ref() else {
+                    return Ok(signed_out());
+                };
+                return match active.client.document_summaries().await {
+                    Ok(documents) => Ok(json!({ "signedIn": true, "documents": documents })),
+                    Err(Error::Http(StatusCode::UNAUTHORIZED)) => {
+                        *slot = None;
+                        Ok(signed_out())
+                    }
+                    Err(error) => Err(account_error(error)),
+                };
+            }
             Command::Status(_) => {
                 let Some(active) = slot.as_ref() else {
                     return Ok(signed_out());

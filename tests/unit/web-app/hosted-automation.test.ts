@@ -1,10 +1,13 @@
 import { EVENT_KIND } from '@tests/shared/events.ts';
 import { RPC } from '@tests/shared/rpc.ts';
+import { defined } from '@tests/shared/index.ts';
 import { ERROR_CODE } from '@tests/shared/errors.ts';
 import { expect, test, vi } from 'vitest';
 import { overlayAction } from '@tiktools/overlay-sdk';
 import type { LiveAction, LiveEvent } from '@automation/behavior/types.ts';
 import { createHostedAutomation } from '@/web-app/hosted-automation.ts';
+import { allPacks, exportableProfile } from '@/web-app/profile-changes.ts';
+import { instantiateProfile, parseRuleProfileImport } from '@/entities/rule-template/lib/rule-profiles.ts';
 import { readRules, rulesId, rulesSchema, supportedEvent } from '@/web-app/hosted-rules.ts';
 import { WebBackendError, type CloudRecord } from '@/web-app/api/backend-client.ts';
 
@@ -113,4 +116,69 @@ test('a newer workspace remains intact when points change in an older web app', 
   await expect(host.saveRates(host.rules.rates)).rejects.toMatchObject({ code: 'protocol' });
   expect(putDocument).not.toHaveBeenCalled();
   host.close();
+});
+
+test('a new document starts above the account deletion floor', async () => {
+  const putDocument = vi.fn(async (id: string, base: number, document: Record<string, unknown>) =>
+    ({ id, revision: base ? base + 1 : 12, document }));
+  const host = createHostedAutomation({
+    backend: { putDocument }, publish: vi.fn(), saved: vi.fn(), notify: vi.fn(), message: k => k,
+  });
+  await host.installStage();
+  await host.changeProfile({ operation: 'create-profile', id: 'show', name: 'Show', description: '' });
+  expect(putDocument.mock.calls.map(call => call[1])).toEqual([0, 12]);
+  host.close();
+});
+
+test('a profile switch scopes live effects and preserves disabled records across switches', async () => {
+  const { host, publish, putDocument } = setup();
+  await host.changeProfile({ operation: 'duplicate-profile', id: 'default', name: 'Copy' });
+  const copy = defined(host.rules.profiles.packs[0], 'duplicate');
+  expect(copy.actionIds).not.toContain(action.id);
+  expect(copy.eventIds).not.toContain(rule.id);
+  expect(host.observe('room', 'channel', message)).toEqual(new Set());
+  expect(publish).not.toHaveBeenCalled();
+  await host.changeProfile({ operation: 'rename-profile', id: copy.id, name: 'Second' });
+  await host.changeProfile({ operation: 'switch-profile', id: 'default' });
+  host.observe('room', 'channel', { ...message, msgId: '124' });
+  expect(publish).toHaveBeenCalledTimes(1);
+  await host.changeProfile({ operation: 'switch-profile', id: copy.id });
+  host.observe('room', 'channel', { ...message, msgId: '125' });
+  expect(publish).toHaveBeenCalledTimes(1);
+  expect(host.rules.profiles.packs[0]?.name).toBe('Second');
+  await host.changeProfile({ operation: 'delete-profile', id: copy.id });
+  expect(host.rules.profiles).toEqual({ activeId: 'default', packs: [] });
+  expect(host.rules.actions).toEqual([action]);
+  expect(host.rules.events).toEqual([rule]);
+  expect(putDocument).toHaveBeenCalledTimes(5);
+  host.close();
+});
+
+test('portable profile import remaps records in one write and rejects incompatible actions before upload', async () => {
+  const { host, putDocument } = setup();
+  const pack = defined(allPacks(host.rules)[0], 'default profile');
+  const file = defined(exportableProfile(host.rules, pack, 'Default'), 'exported file');
+  const parsed = defined(parseRuleProfileImport(file).profile, 'imported profile');
+  const entries = instantiateProfile(parsed);
+  const profile = { id: parsed.id, name: parsed.name, description: parsed.description };
+  await host.changeProfile({ operation: 'import-profile', profile, entries });
+  expect(host.rules.profiles.activeId).toBe(profile.id);
+  const imported = defined(host.rules.events[1], 'imported event');
+  expect(imported.enabled).toBe(false);
+  expect(imported.actionIds).toEqual([host.rules.actions[1]?.id]);
+  expect(imported.actionIds).not.toContain(action.id);
+  const unsafe = [{ actions: [{ ...action, typeId: 'core.script' }], event: rule }];
+  await expect(host.changeProfile({ operation: 'import-profile', profile, entries: unsafe })).rejects.toThrow();
+  expect(putDocument).toHaveBeenCalledTimes(1);
+  host.close();
+});
+
+test('export rejects orphaned actions and event templates exceeding the import limit', () => {
+  const data = readRules();
+  data.actions = Array.from({ length: 9 }, (_, i) => ({ ...action, id: 'a' + i }));
+  data.events = [{ ...rule, actionIds: ['a0'] }];
+  const pack = defined(allPacks(data)[0], 'default profile');
+  expect(exportableProfile(data, pack, 'Default')).toBeUndefined();
+  data.events = [{ ...rule, actionIds: pack.actionIds }];
+  expect(exportableProfile(data, pack, 'Default')).toBeUndefined();
 });

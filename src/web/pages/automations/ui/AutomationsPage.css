@@ -22,6 +22,12 @@
   flex: 1;
 }
 
+.automations-page__issue {
+  margin: 0;
+  color: var(--color-text-warning);
+  overflow-wrap: anywhere;
+}
+
 /* Separates the profile picker group from page actions. */
 .automations-page__divider {
   align-self: stretch;

@@ -3,7 +3,8 @@ import type { LiveAction, LiveEvent } from '@automation/behavior/types.ts';
 import { variableText } from '@/entities/runtime-global/lib/runtime-variable.ts';
 import { browserRecords } from './api/browser-records.ts';
 import { WebBackendError, type WebBackendClient, type CloudRecord } from './api/backend-client.ts';
-import { hostedSnapshot, publicVariables, readRules, rulesId, rulesSchema, supportedAction, supportedEvent, type HostedRules } from './hosted-rules.ts';
+import { activeRules, checkOwnership, hostedSnapshot, publicVariables, readRules, rulesId, rulesSchema, supportedAction, supportedEvent, type HostedRules } from './hosted-rules.ts';
+import { changeProfiles, type ProfileChange } from './profile-changes.ts';
 import { createRuleRunner, type PublishAlert } from './rule-runner.ts';
 
 interface Account {
@@ -39,7 +40,8 @@ export function createHostedAutomation(account: Account) {
   let closed = false;
   let tail = Promise.resolve();
   const versions = new Map<string, number>();
-  const runner = createRuleRunner(() => data, account.publish, run => account.notify('automation.run.completed', { run }));
+  let active = activeRules(data);
+  const runner = createRuleRunner(() => active, account.publish, run => account.notify('automation.run.completed', { run }));
   if (!unreadable) void cache.replace(revision, data);
 
   function current() {
@@ -64,6 +66,8 @@ export function createHostedAutomation(account: Account) {
       current();
       const draft = structuredClone(data);
       const done = change(draft);
+      if (draft.events.length > 32 || draft.actions.length > 32) throw new ControlCallError('too_large', account.message('size'));
+      checkOwnership(draft);
       const document = { schema: rulesSchema, workspace: draft };
       if (new TextEncoder().encode(JSON.stringify(draft)).length > 7950) throw new ControlCallError('too_large', account.message('size'));
       let confirmed: CloudRecord;
@@ -74,8 +78,13 @@ export function createHostedAutomation(account: Account) {
         throw new ControlCallError('unavailable', account.message('failed'));
       }
       current();
-      if (confirmed.revision !== revision + 1) conflict();
-      data = readRules(confirmed);
+      // New documents start above the account's deletion floor.
+      if (!Number.isSafeInteger(confirmed.revision) || confirmed.revision < 1 ||
+          (revision !== 0 && confirmed.revision !== revision + 1)) conflict();
+      const next = readRules(confirmed);
+      if (data.profiles.activeId !== next.profiles.activeId) runner.disconnect();
+      data = next;
+      active = activeRules(data);
       revision = confirmed.revision;
       account.saved(confirmed);
       const response = done();
@@ -125,7 +134,9 @@ export function createHostedAutomation(account: Account) {
       if (!result) throw new ControlCallError('automation_not_found', 'Record not found.', meta);
       return { result, meta };
     }
+    const owner = data.profiles.activeId;
     return commit(draft => {
+      if (owner !== draft.profiles.activeId) conflict();
       const { kind, record } = params;
       if (kind !== 'action' && kind !== 'event') throw new ControlCallError('invalid_params', 'Invalid automation kind.');
       const rows: (LiveEvent | LiveAction)[] = kind === 'action' ? draft.actions : draft.events;
@@ -134,10 +145,14 @@ export function createHostedAutomation(account: Account) {
       const index = rows.findIndex(row => row.id === id);
       const create = method === 'automation.create';
       if (create !== (index < 0)) conflict();
+      const membership = kind === 'action' ? 'actionIds' : 'eventIds';
+      const pack = draft.profiles.packs.find(p => p.id === owner);
+      if (!create && (draft.profiles.packs.find(p => p[membership].includes(id))?.id ?? 'default') !== owner) conflict();
       if (!create && resource(kind, id).revision !== meta?.expectedRevision) conflict();
       const affected: string[] = [];
       if (method === 'automation.delete') {
         rows.splice(index, 1);
+        if (pack) pack[membership] = pack[membership].filter(member => member !== id);
         if (kind === 'action') for (const event of draft.events) {
           if (!event.actionIds.includes(id)) continue;
           event.actionIds = event.actionIds.filter(action => action !== id);
@@ -152,7 +167,10 @@ export function createHostedAutomation(account: Account) {
         if (!item || item.id !== id || ('typeId' in item && item.typeId !== 'core.log' && !draft.stage)) {
           throw new ControlCallError('invalid_params', 'Unsupported automation.');
         }
-        if (create) rows.push(item);
+        if (create) {
+          rows.push(item);
+          pack?.[membership].push(id);
+        }
         else rows[index] = item;
       }
       return () => ({
@@ -164,6 +182,15 @@ export function createHostedAutomation(account: Account) {
   return {
     request, observe: runner.observe, disconnect: runner.disconnect,
     get rules() { return data; },
+    changeProfile: (change: ProfileChange) => commit(draft => {
+      changeProfiles(draft, change);
+      // Preserve tombstone revisions when deleting an entire pack.
+      const removed = data.profiles.packs.find(p => !draft.profiles.packs.some(row => row.id === p.id));
+      return () => {
+        for (const id of removed?.eventIds ?? []) bump('event', id);
+        for (const id of removed?.actionIds ?? []) bump('action', id);
+      };
+    }),
     saveRates: (rates: Record<string, number>) => commit(draft => {
       draft.rates = rates;
       return () => undefined;

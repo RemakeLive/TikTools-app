@@ -4,10 +4,13 @@ import type { PluginNavigationPage } from '@automation/plugins/declarative.ts';
 import type { useWebActivity } from '@/web-app/activity.ts';
 import type { WebAppCopy } from '@/web-app/copy.ts';
 import type { HostedPlugins } from '@/web-app/plugins.ts';
+import type { HostedProfiles } from '@/web-app/profile-controls.ts';
 import type { WebThemePreference } from '@/web-app/theme.ts';
 
 /** The authenticated host owns the session. Pages never receive a bearer or a native bridge. */
 export interface HostedWorkspace {
+  email: Ref<string>;
+  profiles: HostedProfiles;
   handle: Ref<string>;
   busy: Ref<boolean>;
   connected: Ref<boolean>;

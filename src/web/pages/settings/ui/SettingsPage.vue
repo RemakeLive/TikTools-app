@@ -13,6 +13,7 @@ import { startupLoginKey } from '@/features/cloud-account/model/startup-login.ts
 import BaseSwitch from '@/shared/ui/switch/BaseSwitch.vue';
 import CloudAccountEditor from '@/features/cloud-account/ui/CloudAccountEditor.vue';
 import DesktopWebAccount from '@/features/cloud-account/ui/DesktopWebAccount.vue';
+import PortableAccount from '@/features/cloud-account/ui/PortableAccount.vue';
 import AppUpdater from '@/features/app-updater/ui/AppUpdater.vue';
 import LanguageSelect from '@/features/change-language/ui/LanguageSelect.vue';
 import type { Locale } from '@/shared/i18n/i18n.ts';
@@ -174,13 +175,7 @@ function changeAccent(value: AppAccent | undefined): void {
           <AppUpdater v-if="!hosted" data-guide="settings-updater" />
         </template>
         <template v-else-if="section === 'account'">
-          <BaseGroupBox v-if="hosted && webCopy" :title="webCopy.documents">
-            <p v-if="!hosted.documents.value.length">{{ webCopy.documentsEmpty }}</p>
-            <ul v-else>
-              <li v-for="record in hosted.documents.value" :key="record.id">{{ record.id }} · r{{ record.revision }}</li>
-            </ul>
-            <BaseButton @click="hosted.signOut()">{{ webCopy.signOut }}</BaseButton>
-          </BaseGroupBox>
+          <PortableAccount v-if="hosted" :email="hosted.email.value" :documents="hosted.documents.value" />
           <DesktopWebAccount v-else-if="desktopAccount">
             <CloudAccountEditor />
           </DesktopWebAccount>
