@@ -63,10 +63,12 @@ export function useWebActivity() {
       feed.liveViewers = event.viewerCount;
       return false;
     }
+    // A streak can reuse the same ID for every packet. Only its final count is authoritative.
+    if (event.type === 'gift' && event.streakable && !event.repeatEnd) return false;
     const { uniqueId, nickname } = event.user;
     const name = event.type === 'social' ? (event.action === 1 ? 'follow' : 'share')
       : event.type === 'member' ? 'join' : event.type;
-    const count = event.type === 'gift' ? (event.streakable && !event.repeatEnd ? 0 : event.repeatCount)
+    const count = event.type === 'gift' ? event.repeatCount
       : event.type === 'like' ? event.likeCount : 1;
     const now = Date.now();
     const previous = viewers.get(uniqueId) ?? {
