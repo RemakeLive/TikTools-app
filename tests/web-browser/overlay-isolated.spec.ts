@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createControllerLogin, installStage, openTab } from './workspace.ts';
+import {
+  createControllerLogin, installStage, newStageProject, openStageSource, openTab, selectStageProject, stageProject,
+} from './workspace.ts';
 
 // The stale-save scenario revokes this login, so keep it separate from other specs.
 const openOverlayController = createControllerLogin();
@@ -21,7 +23,16 @@ test('an isolated overlay context receives Test alerts and reconnects after relo
   const preview = page.frameLocator('iframe[data-overlay-preview]');
   await expect(preview.locator('body')).toHaveAttribute('data-ready', 'true');
   const idle = page.locator('[data-stage-idle]');
+  const draftTab = page.getByRole('tab', { name: 'Preview' });
+  const outputTab = page.getByRole('tab', { name: 'OBS output' });
+  await expect(page.locator('[data-plugin-frame]')).toBeVisible();
+  await expect(page.locator('[data-overlay-preview]')).toBeHidden();
+  await draftTab.press('ArrowRight');
+  await expect(outputTab).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('[data-plugin-frame]')).toBeHidden();
+  await expect(page.locator('[data-overlay-preview]')).toBeVisible();
   await expect(idle).toContainText('Waiting for an alert');
+  await outputTab.press('ArrowLeft');
   await expect(overlay.locator('body')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(page.locator('iframe[data-plugin-frame]')).toHaveCSS('color-scheme', 'normal');
   await expect(page.locator('[data-overlay-url] input')).toHaveAttribute('type', 'password');
@@ -37,10 +48,12 @@ test('an isolated overlay context receives Test alerts and reconnects after relo
   await page.locator('[data-overlay-test]').getByRole('button').click();
   await expect(overlay.locator('[data-overlay-alert] strong')).toHaveText('Luna sent Rose!');
 
+  await outputTab.click();
   await expect(preview.locator('[data-overlay-alert] strong')).toHaveText('Luna sent Rose!');
   await expect(idle).toBeHidden();
   await expect(overlay.locator(rose)).toBeVisible();
   await expect(preview.locator(rose)).toBeVisible();
+  await draftTab.click();
   await expect(draft.locator(rose)).toBeVisible();
   await expect(draft.locator('#plugin-alert [data-stage]')).toHaveAttribute('data-stage', 'gift');
   await overlay.reload();
@@ -48,6 +61,7 @@ test('an isolated overlay context receives Test alerts and reconnects after relo
   await expect(overlay.locator('[data-overlay-alert]')).toHaveCount(0);
   await page.locator('[data-overlay-test]').getByRole('button').click();
   await expect(overlay.locator('[data-overlay-alert] strong')).toHaveText('Luna sent Rose!');
+  await openStageSource(page);
   await page.locator('[data-overlay-rotate]').getByRole('button').click();
   await expect(page.locator('[data-overlay-url] input')).not.toHaveValue(overlayUrl);
   const rotated = await page.locator('[data-overlay-url] input').inputValue();
@@ -57,9 +71,11 @@ test('an isolated overlay context receives Test alerts and reconnects after relo
   await expect(overlay.locator('[data-overlay-alert]')).toHaveCount(0);
   await page.locator('[data-overlay-test]').getByRole('button').click();
   await expect(overlay.locator('[data-overlay-alert] strong')).toHaveText('Luna sent Rose!');
+  await outputTab.click();
   const alertExpiryLimit = 8000;
   await expect(idle).toBeVisible({ timeout: alertExpiryLimit });
   await expect(preview.locator('[data-overlay-alert]')).toHaveCount(0);
+  await draftTab.click();
   await expect(draft.locator(rose)).toBeVisible();
   await isolated.close();
 });
@@ -67,6 +83,7 @@ test('an isolated overlay context receives Test alerts and reconnects after relo
 test('a revoked or invalid overlay token renders nothing and exposes no data', async ({ page, browser }) => {
   await signInAndInstall(page);
   const overlayUrl = await page.locator('[data-overlay-url] input').inputValue();
+  await openStageSource(page);
   await page.locator('[data-overlay-revoke]').getByRole('button').click();
   await expect(page.getByRole('status', { name: 'RemakeLive Studio web' })).toHaveText('Overlay token revoked.');
 
@@ -76,6 +93,7 @@ test('a revoked or invalid overlay token renders nothing and exposes no data', a
   await expect(page.locator('[data-overlay-test] button')).toBeDisabled();
   await page.locator('[data-overlay-copy] button').click();
   await page.locator('[data-overlay-test] button').click();
+  await page.getByRole('tab', { name: 'OBS output' }).click();
   await expect(page.frameLocator('[data-overlay-preview]').locator('[data-overlay-alert]')).toBeVisible();
   await expect(overlay.locator('[data-overlay-alert]')).toHaveCount(0);
   await expect(overlay.locator('body')).not.toContainText('Luna sent Rose!');
@@ -89,7 +107,7 @@ test('a revoked or invalid overlay token renders nothing and exposes no data', a
 });
 
 test('a configured follow template reaches the preview and an isolated player on mobile', async ({ page, browser }) => {
-  await page.setViewportSize({ width: 360, height: 760 });
+  await page.setViewportSize({ width: 320, height: 760 });
   await signInAndInstall(page);
   const url = await page.locator('[data-overlay-url] input').inputValue();
   const isolated = await browser.newContext();
@@ -112,6 +130,8 @@ test('a configured follow template reaches the preview and an isolated player on
   await expect(overlay.locator('[data-stage="follow"] strong')).toHaveText('Welcome <b>Luna</b>');
   await expect(overlay.locator('b')).toHaveCount(0);
   const stage = page.locator('[data-stage-alerts]');
+  await openStageSource(page);
+  await expect(stage.locator('[data-overlay-url] input')).toBeVisible();
   expect(await stage.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await isolated.close();
 });
@@ -210,7 +230,7 @@ test('saving two Stage projects preserves their URLs and routes only to the sele
 
   await test.step('switch projects without losing an unsaved draft', async () => {
     await message.fill('Draft for {name}');
-    await stage.getByRole('button', { name: 'New 3D card' }).click();
+    await newStageProject(page);
     await expect(message).not.toHaveValue('Draft for {name}');
     await expect(url).not.toHaveValue(first);
     await stage.getByRole('radio', { name: 'Follow' }).click();
@@ -231,10 +251,10 @@ test('saving two Stage projects preserves their URLs and routes only to the sele
     layer.text = JSON.stringify({ ...JSON.parse(layer.text), accent: 'pink' });
     await route.fulfill({ response, json });
   });
-  await stage.getByRole('button', { name: /^stage-alerts ·/ }).click();
+  await selectStageProject(page, /^stage-alerts ·/);
   await expect(message).toHaveValue('Draft for {name}');
   await expect(url).toHaveValue(first);
-  await stage.getByRole('button', { name: /^stage-alerts-2 ·/ }).click();
+  await selectStageProject(page, /^stage-alerts-2 ·/);
   await expect(url).toHaveValue(second);
 
   await test.step('reload without issuing a token or enabling LIVE delivery', async () => {
@@ -255,12 +275,14 @@ test('saving two Stage projects preserves their URLs and routes only to the sele
     await expect(original.locator('[data-overlay-alert]')).toHaveCount(0);
   });
 
+  await openStageSource(page);
   await stage.locator('[data-overlay-revoke] button').click();
   await expect(url).toHaveCount(0);
   await page.reload();
+  await openStageSource(page);
   await expect(stage.getByRole('button', { name: 'Revoke token' })).toBeDisabled();
   await expect(url).toHaveCount(0);
-  await stage.getByRole('button', { name: /^stage-alerts ·/ }).click();
+  await selectStageProject(page, /^stage-alerts ·/);
   await expect(url).toHaveValue(first);
   await expect(message).not.toHaveValue('Draft for {name}');
   await stage.locator('[data-overlay-test] button').click();
@@ -271,14 +293,14 @@ test('saving two Stage projects preserves their URLs and routes only to the sele
 test('a stale save keeps the draft until the user explicitly reloads the current revision', async ({ page }) => {
   await signInAndInstall(page);
   const stage = page.locator('[data-stage-alerts]');
-  await stage.getByRole('button', { name: 'New 3D card' }).click();
-  const selected = stage.getByRole('button', { pressed: true, name: /^stage-alerts-\d+ ·/ });
-  await expect(selected).toBeVisible();
-  const name = (await selected.innerText()).trim();
+  await newStageProject(page);
+  const selected = stageProject(page);
+  await expect(selected).toHaveValue(/^stage-alerts-\d+ ·/);
+  const name = await selected.inputValue();
   const second = await page.context().newPage();
   await signInAndInstall(second);
-  await second.getByRole('button', { name, exact: true }).click();
-  await expect(second.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await selectStageProject(second, name);
+  await expect(stageProject(second)).toHaveValue(name);
   const message = stage.getByLabel('Alert message');
   const original = await stage.locator('[data-overlay-url] input').inputValue();
   await message.fill('My draft');
@@ -287,15 +309,17 @@ test('a stale save keeps the draft until the user explicitly reloads the current
   await expect(second.getByText('Overlay saved.')).toBeVisible();
 
   await test.step('concurrent creation preserves both projects and the old base revision', async () => {
-    const created = second.getByRole('button', { pressed: true, name: /^stage-alerts-\d+ ·/ });
-    const published = await created.innerText();
-    await second.getByRole('button', { name: 'New 3D card' }).click();
-    await expect(created).not.toHaveText(published);
-    const competing = (await created.innerText()).trim();
-    await stage.getByRole('button', { name: 'New 3D card' }).click();
-    await expect(stage.getByRole('button', { name: competing, exact: true })).toHaveAttribute('aria-pressed', 'false');
-    await expect(selected).not.toHaveText(name);
-    await stage.getByRole('button', { name, exact: true }).click();
+    const created = stageProject(second);
+    const published = await created.inputValue();
+    await newStageProject(second);
+    await expect(created).not.toHaveValue(published);
+    const competing = await created.inputValue();
+    await newStageProject(page);
+    await expect(selected).not.toHaveValue(name);
+    await selected.click();
+    await expect(page.getByRole('option', { name: competing, exact: true })).toHaveAttribute('aria-selected', 'false');
+    await selected.fill(name);
+    await selected.press('Enter');
     await expect(message).toHaveValue('My draft');
   });
 

@@ -3,6 +3,7 @@ import type { WebAppCopy } from './copy.ts';
 
 export const stageCopy = {
   en: {
+    newProject: 'New',
     insert: 'Insert', missing: 'Enter a message to preview your alert.',
     connecting: 'Connecting to the relay…', idle: 'Waiting for an alert',
     testHint: 'Test sends the alert to OBS. Try it off air.',
@@ -13,6 +14,7 @@ export const stageCopy = {
     saveAppearance: 'Save the style to use it in OBS and test the alert.',
   },
   es: {
+    newProject: 'Nuevo',
     insert: 'Insertar', missing: 'Escribe un mensaje para ver la alerta.',
     connecting: 'Conectando al servidor…', idle: 'Esperando una alerta',
     testHint: 'La prueba llega a OBS. Hazla fuera de emisión.',
@@ -23,6 +25,7 @@ export const stageCopy = {
     saveAppearance: 'Guarda el estilo para usarlo en OBS y probar la alerta.',
   },
   pt: {
+    newProject: 'Novo',
     insert: 'Inserir', missing: 'Escreva uma mensagem para ver o alerta.',
     connecting: 'Conectando ao servidor…', idle: 'Aguardando um alerta',
     testHint: 'O teste chega ao OBS. Faça o teste fora do ar.',
@@ -33,6 +36,7 @@ export const stageCopy = {
     saveAppearance: 'Salve o estilo para usar no OBS e testar o alerta.',
   },
   fr: {
+    newProject: 'Nouveau',
     insert: 'Insérer', missing: 'Saisissez un message pour voir l’alerte.',
     connecting: 'Connexion au relais…', idle: 'En attente d’une alerte',
     testHint: 'Le test envoie l’alerte à OBS. Testez hors antenne.',
@@ -43,6 +47,7 @@ export const stageCopy = {
     saveAppearance: 'Enregistrez le style pour l’utiliser dans OBS et tester l’alerte.',
   },
   zh: {
+    newProject: '新建',
     insert: '插入', missing: '输入消息以预览提醒。',
     connecting: '正在连接服务器…', idle: '等待提醒',
     testHint: '测试会将提醒发送到 OBS。请在未开播时测试。',
@@ -53,6 +58,7 @@ export const stageCopy = {
     saveAppearance: '保存样式后即可在 OBS 中使用并测试提醒。',
   },
   ja: {
+    newProject: '新規',
     insert: '挿入', missing: 'メッセージを入力するとプレビューが表示されます。',
     connecting: 'サーバーに接続中…', idle: '通知を待っています',
     testHint: 'テストは OBS にも届きます。配信前にお試しください。',

@@ -1,11 +1,14 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import IconEye from '@/shared/ui/icon/icons/IconEye.vue';
 import IconPlay from '@/shared/ui/icon/icons/IconPlay.vue';
 import IconVideo from '@/shared/ui/icon/icons/IconVideo.vue';
+import BaseTabs from '@/shared/ui/tabs/BaseTabs.vue';
+import type { TabOption } from '@/shared/ui/tabs/tab-types.ts';
 import type { StageCopy } from './stage-copy.ts';
 
-defineProps<{
+const props = defineProps<{
   text: StageCopy;
   previewSrc: string;
   outputSrc: string;
@@ -15,41 +18,42 @@ defineProps<{
   canTest: boolean;
 }>();
 defineEmits<{ load: []; test: [] }>();
+type Monitor = 'preview' | 'output';
+const view = ref<Monitor>('preview');
+const tabs = computed<TabOption<Monitor>[]>(() => [
+  { value: 'preview', label: props.text.preview, icon: IconEye },
+  { value: 'output', label: props.text.obsOutput, icon: IconVideo },
+]);
 </script>
 
 <template>
   <div class="web-stage__players" data-guide="stage-players">
-    <figure>
-      <figcaption><IconEye />{{ text.preview }}</figcaption>
+    <BaseTabs v-model="view" :tabs="tabs" :label="text.stageAlerts">
       <div class="web-stage__screen">
+        <!-- Keep both renderers mounted so switching views never restarts the relay or the 3D canvas. -->
         <iframe
-          data-plugin-frame class="web-frame" :title="text.pluginFrame"
+          v-show="view === 'preview'" data-plugin-frame class="web-frame" :title="text.pluginFrame"
           sandbox="allow-scripts" referrerpolicy="no-referrer" :src="previewSrc" @load="$emit('load')"
         />
-        <p v-if="invalid" class="web-stage__idle">{{ text.missing }}</p>
-      </div>
-    </figure>
-    <figure>
-      <figcaption>
-        <IconVideo />{{ text.obsOutput }}
-        <span data-overlay-test data-guide="stage-test">
-          <BaseButton variant="primary" :disabled="!canTest" @click="$emit('test')">
-            <template #icon><IconPlay /></template>
-            {{ text.test }}
-          </BaseButton>
-        </span>
-      </figcaption>
-      <div class="web-stage__screen">
         <iframe
-          v-if="outputSrc" :key="outputSrc" data-overlay-preview class="web-frame" :title="text.overlayPreview"
-          referrerpolicy="no-referrer" :src="outputSrc" @load="$emit('load')"
+          v-if="outputSrc" v-show="view === 'output'" :key="outputSrc" data-overlay-preview
+          class="web-frame" :title="text.overlayPreview" referrerpolicy="no-referrer" :src="outputSrc" @load="$emit('load')"
         />
-        <div v-if="!playing" class="web-stage__idle" data-stage-idle>
+        <p v-if="view === 'preview' && invalid" class="web-stage__idle">{{ text.missing }}</p>
+        <div v-if="view === 'output' && !playing" class="web-stage__idle" data-stage-idle>
           <IconVideo :size="24" />
           <strong>{{ !outputSrc ? text.overlayRevoked : outputReady ? text.idle : text.connecting }}</strong>
-          <span v-if="outputReady">{{ text.testHint }}</span>
         </div>
       </div>
-    </figure>
+    </BaseTabs>
+    <div class="web-stage__test" data-guide="stage-test">
+      <p>{{ text.testHint }}</p>
+      <span data-overlay-test>
+        <BaseButton :disabled="!canTest" @click="$emit('test')">
+          <template #icon><IconPlay /></template>
+          {{ text.test }}
+        </BaseButton>
+      </span>
+    </div>
   </div>
 </template>

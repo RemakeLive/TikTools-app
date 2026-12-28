@@ -55,7 +55,29 @@ export async function installStage(page: Page) {
   await openTab(page, 'Plugins');
   await page.locator('[data-plugin-id="tiktools.stage-alerts"]').getByRole('button', { name: /^(Install|Open)$/ }).click();
   await expect(page.locator('[data-stage-alerts]')).toBeVisible();
-  await expect(page.locator('[data-overlay-url]')).toBeVisible();
+  await expect(page.locator('[data-overlay-url]')).toBeAttached();
+  await expect(page.locator('[data-overlay-url]')).toBeHidden();
+  await expect(page.getByRole('tab', { name: 'Preview' })).toHaveAttribute('aria-selected', 'true');
+}
+
+export async function openStageSource(page: Page) {
+  const toggle = page.getByRole('button', { name: 'OBS browser source' });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+}
+
+export function stageProject(page: Page) {
+  return page.getByRole('combobox', { name: 'Overlay projects' });
+}
+
+export async function selectStageProject(page: Page, name: string | RegExp) {
+  await stageProject(page).click();
+  await page.getByRole('option', { name, exact: true }).click();
+}
+
+export async function newStageProject(page: Page, kind: 'New 3D card' | 'New caption' = 'New 3D card') {
+  await page.locator('[data-guide="stage-projects"]').getByRole('button', { name: 'New', exact: true }).click();
+  await page.getByRole('menuitem', { name: kind }).click();
 }
 
 export async function installEngine(page: Page, id: 'tts' | 'moderation') {
