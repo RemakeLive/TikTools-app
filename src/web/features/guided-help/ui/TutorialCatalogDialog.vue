@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { routerKey } from 'vue-router';
 import { localizedText } from '@/shared/i18n/i18n.ts';
 import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
-import IconArrowUpRight from '@/shared/ui/icon/icons/IconArrowUpRight.vue';
+import WebResourceLink from '@/web-app/WebResourceLink.vue';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
 import IconSearch from '@/shared/ui/icon/icons/IconSearch.vue';
@@ -204,10 +204,7 @@ async function launch(id: string): Promise<void> {
       @prepare-requirement="prepareRequirement"
     />
     <template v-if="hosted && screen === 'catalog'" #footer-start>
-      <a class="web-handbook" :href="`../${tourLocale}/user/web-app.html`" target="_blank" rel="noopener noreferrer">
-        {{ hosted.copy.value.webGuide }}
-        <IconArrowUpRight :size="14" aria-hidden="true" />
-      </a>
+      <WebResourceLink resource="handbook" :locale="tourLocale">{{ hosted.copy.value.webGuide }}</WebResourceLink>
     </template>
   </BaseDialog>
 </template>

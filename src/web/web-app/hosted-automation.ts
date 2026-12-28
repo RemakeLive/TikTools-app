@@ -82,7 +82,7 @@ export function createHostedAutomation(account: Account) {
       if (!Number.isSafeInteger(confirmed.revision) || confirmed.revision < 1 ||
           (revision !== 0 && confirmed.revision !== revision + 1)) conflict();
       const next = readRules(confirmed);
-      if (data.profiles.activeId !== next.profiles.activeId) runner.disconnect();
+      if (data.profiles.activeId !== next.profiles.activeId) runner.resetEffects();
       else if (JSON.stringify(data.actions) !== JSON.stringify(next.actions) ||
         JSON.stringify(data.events) !== JSON.stringify(next.events)) runner.stopSpeech();
       data = next;

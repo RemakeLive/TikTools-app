@@ -23,7 +23,9 @@ export type PublishAlert = (id: string, payload: StageSignal, abort: AbortSignal
 export function createRuleRunner(read: () => HostedRules, publish: PublishAlert, report: (run: BehaviorRun) => void) {
   const runs: BehaviorRun[] = [];
   const cooldown = new Map<string, number>();
-  const seen = new Set<string>();
+  // Reconnect clears the feed, but replayed IDs must not trigger effects a second time.
+  const seen = new Map<string, number>();
+  let connection = 0;
   let session = new AbortController();
   let speech = new AbortController();
   let speak = speechQueue();
@@ -91,9 +93,11 @@ export function createRuleRunner(read: () => HostedRules, publish: PublishAlert,
       : input.type === 'member' ? 'join' : input.type;
     const type = 'live.' + name;
     const id = roomId + '/' + type + '/' + input.msgId;
-    if (!isHostedTrigger(type) || seen.has(id)) return;
-    seen.add(id);
-    if (seen.size > 4096) seen.delete(seen.values().next().value ?? '');
+    const previous = seen.get(id);
+    if (!isHostedTrigger(type) || previous === connection) return;
+    seen.delete(id);
+    seen.set(id, connection);
+    if (seen.size > 4096) seen.delete(seen.keys().next().value ?? '');
     const event: AutomationEvent = {
       id, type, timestamp: Date.now(), platform: TIKTOK_PROVIDER_ID, creator: { roomId, uniqueId: creator },
       user: { ...input.user, secUid: '', avatarUrl: null, isModerator: null, isSubscriber: null, userId: null },
@@ -102,6 +106,10 @@ export function createRuleRunner(read: () => HostedRules, publish: PublishAlert,
     const routed = new Set<string>();
     const { actions, events } = read();
     const plan = planEvent(event, events.filter(rule => rule.enabled), actions, cooldown);
+    if (previous !== undefined) {
+      if (!plan.hidden) admit?.(0);
+      return;
+    }
     if (!plan.hidden && admit && !admit(plan.bonus)) return;
     plan.commitCooldowns();
     for (const match of plan.matches) {
@@ -162,11 +170,15 @@ export function createRuleRunner(read: () => HostedRules, publish: PublishAlert,
     speak = speechQueue();
   }
 
-  function disconnect() {
+  function resetEffects() {
     session.abort();
     session = new AbortController();
     stopSpeech();
     cooldown.clear();
   }
-  return { observe, runs, disconnect, stopSpeech, test };
+  function disconnect() {
+    connection++;
+    resetEffects();
+  }
+  return { observe, runs, disconnect, resetEffects, stopSpeech, test };
 }

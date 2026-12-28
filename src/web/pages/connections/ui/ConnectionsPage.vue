@@ -9,7 +9,7 @@ import LiveExplorerPanel from '@/features/explore-live-rooms/ui/LiveExplorerPane
 import { loadViewState } from '@/shared/lib/view-state.ts';
 import { usePersistentViewState } from '@/shared/composables/use-persistent-view-state.ts';
 import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
-import DesktopDownloadLink from '@/web-app/DesktopDownloadLink.vue';
+import WebResourceLink from '@/web-app/WebResourceLink.vue';
 import PluginServersPanel from '@/widgets/plugin-servers/ui/PluginServersPanel.vue';
 import { TIKTOK_PROVIDER_ID, useProviderManager } from '@/entities/connection/model/provider-manager.ts';
 import ProviderManagerPanel from './ProviderManagerPanel.vue';
@@ -168,9 +168,9 @@ usePersistentViewState('connections', () => ({
             <ConnectionIndicator data-live-empty="true" status="idle" :label="hosted.copy.value.liveEmpty" />
           </template>
           <template v-if="hosted && hosted.status.value === hosted.copy.value.platformSession" #hint>
-            <DesktopDownloadLink>
+            <WebResourceLink resource="download">
               {{ hosted.copy.value.downloadDesktop }}
-            </DesktopDownloadLink>
+            </WebResourceLink>
           </template>
         </LiveConnectPanel>
       </template>

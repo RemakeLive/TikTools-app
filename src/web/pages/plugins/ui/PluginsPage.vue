@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n';
 import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import IconFlow from '@/shared/ui/icon/icons/IconFlow.vue';
-import DesktopDownloadLink from '@/web-app/DesktopDownloadLink.vue';
+import WebResourceLink from '@/web-app/WebResourceLink.vue';
 import { usePluginControls } from '@/features/manage-plugins/model/use-plugin-controls.ts';
 import InstallPluginDialog from '@/features/install-plugin/ui/InstallPluginDialog.vue';
 import type { PluginCatalogTab, PluginsPanelTab } from '@/entities/plugin/lib/plugin-catalog.ts';
@@ -340,9 +340,9 @@ watch(activeView, () => { processorSelected.value = null; });
             <h3>{{ group.label }}</h3>
             <p>{{ group.id === 'desktop' ? hosted.copy.value.openDesktop : hosted.copy.value.builtInActions }}</p>
           </div>
-          <DesktopDownloadLink v-if="group.id === 'desktop'" data-guide="plugins-desktop">
+          <WebResourceLink resource="download" v-if="group.id === 'desktop'" data-guide="plugins-desktop">
             {{ hosted.copy.value.downloadDesktop }}
-          </DesktopDownloadLink>
+          </WebResourceLink>
           <BaseButton v-else-if="router" @click="router.push('/automations')">
             <template #icon><IconFlow /></template>
             {{ t('navigation.automations') }}

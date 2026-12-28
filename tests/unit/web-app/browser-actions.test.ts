@@ -118,6 +118,25 @@ test('later moderation stops dispatch, listener, text logs and points without co
   host.close();
 });
 
+test('reconnecting restores visible rows once without repeating bonuses, alerts or hidden chat', () => {
+  device();
+  const { host, publish } = browserHost();
+  const admit = vi.fn(() => true);
+  const visible = { ...message, msgId: '2', comment: 'hello' };
+  host.observe(room, channel, message, admit);
+  host.observe(room, channel, visible, admit);
+  expect(admit).toHaveBeenCalledExactlyOnceWith(10);
+  host.disconnect();
+  admit.mockClear();
+  expect(host.observe(room, channel, message, admit)).toBeUndefined();
+  expect(admit).not.toHaveBeenCalled();
+  expect(host.observe(room, channel, visible, admit)).toBeUndefined();
+  expect(host.observe(room, channel, visible, admit)).toBeUndefined();
+  expect(admit).toHaveBeenCalledExactlyOnceWith(0);
+  expect(publish).toHaveBeenCalledTimes(1);
+  host.close();
+});
+
 test('mute preserves points, feed and alerts while suppressing speech across rules', async () => {
   const { speak } = device();
   const { host, publish } = browserHost('mute');

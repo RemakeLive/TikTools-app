@@ -28,7 +28,7 @@ import { isLocale } from '@/shared/i18n/supported-locales.ts';
 import { webAppCopy } from './copy.ts';
 import AccountAccessForm from '@/features/cloud-account/ui/AccountAccessForm.vue';
 import type { AccessIssue } from '@/features/cloud-account/model/access-copy.ts';
-import DesktopDownloadLink from './DesktopDownloadLink.vue';
+import WebResourceLink from './WebResourceLink.vue';
 import { overlayRelayOrigin } from './origins.ts';
 import { overlayPlayerUrl, WebBackendClient, WebBackendError, type CloudRecord, type OverlayToken } from './api/backend-client.ts';
 import { connectWebLive } from './api/live-client.ts';
@@ -628,7 +628,7 @@ onUnmounted(() => configureAppStorage(undefined));
       <AccountAccessForm v-model:issue="loginIssue" :busy="busy" :authenticate="signIn" />
       <footer class="web-login__desktop">
         <p>{{ t.desktopAccess }}</p>
-        <DesktopDownloadLink>{{ t.downloadDesktop }}</DesktopDownloadLink>
+        <WebResourceLink resource="download">{{ t.downloadDesktop }}</WebResourceLink>
       </footer>
     </section>
 
