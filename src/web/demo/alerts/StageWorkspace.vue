@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
+import StageStudioFrame from '@/shared/ui/stage/StageStudioFrame.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import IconGift from '@/shared/ui/icon/icons/IconGift.vue';
@@ -57,7 +58,6 @@ const t = computed(() => {
 });
 const labels = computed(() => alertCopy[props.locale]);
 const standalone = window === parent && window.origin !== 'null' && typeof BroadcastChannel !== 'undefined';
-const studio = new URL('studio/index.html?embed=1&examples=0', document.baseURI).href;
 const current = computed(() => props.projects.list[props.projects.state.selected]);
 const source = computed(() => {
   const item = current.value?.item;
@@ -80,9 +80,8 @@ onBeforeUnmount(() => {
   clearTimeout(timer);
   current.value?.detach();
 });
-function attach(event: Event) {
-  const frame = event.target;
-  if (frame instanceof HTMLIFrameElement && frame.contentWindow) current.value?.attach(frame.contentWindow, props.locale);
+function attach(target: Window) {
+  current.value?.attach(target, props.locale);
 }
 // A Play request belongs only to this newly created project. Switching tabs
 // while its compiler loads must never replay it against another document.
@@ -186,7 +185,7 @@ async function copyText(value: string, type: string) {
         <small v-if="!current.item.ready" role="status">{{ current.item.error || guideCopy[locale].running }}</small>
       </div>
       <textarea v-if="fallback" ref="field" readonly :value="fallback" :aria-label="t.component" @blur="fallback = ''" />
-      <iframe :key="current.item.id" title="Stage Engine" sandbox="allow-scripts allow-downloads" :src="studio" @load="attach" />
+      <StageStudioFrame :key="current.item.id" @attach="attach" />
     </template>
   </section>
 </template>

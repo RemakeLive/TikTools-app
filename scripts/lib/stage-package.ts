@@ -5,16 +5,22 @@ import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { stageAsset, stageDigest, stageSize } from '../../src/web/demo/alerts/release.ts';
 
+export function studioAssets(root: string) {
+  const assets = mkdtempSync(resolve(tmpdir(), 'tiktools-studio-'));
+  process.once('exit', () => rmSync(assets, { recursive: true, force: true }));
+  cpSync(resolve(root, '../../../node_modules/@remakelive/stage-studio'), resolve(assets, 'studio'),
+    { recursive: true, dereference: true });
+  return assets;
+}
+
 // A separate lazy module keeps the compressed release off the startup path.
 // The browser never needs access to GitHub or an external plugin registry.
 export function stagePackage(root: string): Plugin {
-  const assets = mkdtempSync(resolve(tmpdir(), 'tiktools-studio-'));
-  process.once('exit', () => rmSync(assets, { recursive: true, force: true }));
   return {
     name: 'stage-package',
     async config(_, { isPreview }) {
       if (isPreview) return;
-      cpSync(resolve(root, '../../../node_modules/@remakelive/stage-studio'), resolve(assets, 'studio'), { recursive: true, dereference: true });
+      const assets = studioAssets(root);
       const response = await fetch(stageAsset, { signal: AbortSignal.timeout(30000) });
       if (!response.ok) throw new Error('Stage Alerts download failed: ' + response.status);
       const bytes = Buffer.from(await response.arrayBuffer());

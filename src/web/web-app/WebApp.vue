@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { toRaw, nextTick, computed, onBeforeUnmount, onMounted, onUnmounted, provide, reactive, ref, watch } from 'vue';
+import { defineAsyncComponent, toRaw, nextTick, computed, onBeforeUnmount, onMounted, onUnmounted, provide, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import App from '@/app/App.vue';
 import { builtinPages } from '@/app/model/use-shell-navigation.ts';
@@ -27,7 +27,7 @@ import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 import IconLayers from '@/shared/ui/icon/icons/IconLayers.vue';
 import IconPlus from '@/shared/ui/icon/icons/IconPlus.vue';
 import StageComposer from './StageComposer.vue';
-import CaptionAppearance from './CaptionAppearance.vue';
+import StageAppearance from './StageAppearance.vue';
 import StageMonitors from './StageMonitors.vue';
 import StageSource from './StageSource.vue';
 import { stageCopy } from './stage-copy.ts';
@@ -40,7 +40,9 @@ import WebResourceLink from './WebResourceLink.vue';
 import { overlayRelayOrigin } from './origins.ts';
 import { overlayPlayerUrl, WebBackendClient, WebBackendError, type CloudRecord, type OverlayToken, type WebSession } from './api/backend-client.ts';
 import { connectWebLive } from './api/live-client.ts';
-import { stageManifest } from '@tiktools/stage-alerts';
+import { downloadTextFile } from '@/shared/lib/download-file.ts';
+import IconDownload from '@/shared/ui/icon/icons/IconDownload.vue';
+import { parseSettings, stageManifest } from '@tiktools/stage-alerts';
 import { stageSources } from './stage-sources.ts';
 import { accountStorage } from './session-storage.ts';
 import { useStageProjects } from './stage-projects.ts';
@@ -54,7 +56,6 @@ import {
   createHostedPlugins,
   mergeCatalogTargets,
   pluginInstallable,
-  CAPTION_PLUGIN_ID,
   STAGE_ALERTS_PLUGIN_ID,
   WEB_PLUGIN_CATALOG,
   type WebPluginListing,
@@ -130,12 +131,13 @@ const { settings, trigger, choices, message, variables, listening, preview, show
   () => { status.value = t.value.overlayFailed; },
 );
 const project = useStageProjects(client, documents, locale, settings, trigger);
-const { id: projectId, projects: allProjects, conflict, valid, needsSave } = project;
+const { id: projectId, projects, conflict, valid, needsSave } = project;
 const stageStatus = ref('');
 watch([trigger, message, needsSave], () => {
   stageStatus.value = '';
   if (needsSave.value) listening.value = false;
 }, { flush: 'sync' });
+const StageStudio = defineAsyncComponent(() => import('./StageStudio.vue'));
 const stagePage = stageManifest.ui.pages[0];
 if (!stagePage) throw new Error('Missing Stage workspace page');
 const stageMounted = ref(false);
@@ -143,21 +145,17 @@ const stageInstalled = computed(() => installed.has(STAGE_ALERTS_PLUGIN_ID));
 const overlayPages = computed(() => [
   { pluginId: STAGE_ALERTS_PLUGIN_ID, id: stagePage.id, title: { default: t.value.stageAlerts, i18key: '' },
     icon: stagePage.icon, connectionOnly: false },
-  { pluginId: CAPTION_PLUGIN_ID, id: 'captions', title: { default: t.value.declarativeTitle, i18key: '' },
-    icon: stagePage.icon, connectionOnly: false },
 ].filter(item => installed.has(item.pluginId)));
 const overlayPlugin = computed(() => route.name === pluginPageRouteName
   ? overlayPages.value.find(item => route.params.pluginId === item.pluginId && route.params.pageId === item.id)?.pluginId
   : undefined);
 const isCaption = computed(() => captionProject.test(projectId.value));
-const projectPlugin = (id: string) => captionProject.test(id) ? CAPTION_PLUGIN_ID : STAGE_ALERTS_PLUGIN_ID;
-const stageActive = computed(() => overlayPlugin.value === projectPlugin(projectId.value));
-const projects = computed(() => allProjects.value.filter(item => projectPlugin(item.id) === overlayPlugin.value));
-
-const destinations = computed(() => allProjects.value.flatMap(item => {
-  const plugin = overlayPages.value.find(page => page.pluginId === projectPlugin(item.id));
-  return plugin && item.available ? [{ id: item.id, pluginId: plugin.pluginId, name: plugin.title.default }] : [];
-}));
+// Existing caption-only rules keep working without enabling other actions.
+const stageEnabled = ref(false);
+const destinations = computed(() => stageInstalled.value
+  ? projects.value.filter(item => item.available && (captionProject.test(item.id) || stageEnabled.value))
+    .map(item => ({ id: item.id }))
+  : []);
 // Refresh the action schema after a project is added, including JSON imports.
 watch(() => destinations.value.map(item => item.id).join(','), () => {
   if (signedIn.value && control.current) void automation.refresh();
@@ -174,7 +172,7 @@ provide(guideCatalogContextKey, {
   signedIn: true,
   get tours() {
     return hostedTutorialIds.filter(id => {
-      if (id === 'webStageAlerts') return stageInstalled.value && stageMounted.value && !isCaption.value;
+      if (id === 'webStageAlerts') return stageInstalled.value && stageMounted.value;
       const provider = providers.find(item => item.tutorial === id);
       return !provider || installed.has(provider.id);
     });
@@ -239,11 +237,13 @@ function applyPreferences(preferences?: CloudRecord) {
   }
 }
 
-// A valid saved caption, including one imported from JSON, makes the editor
-// available. Opening the player and forwarding LIVE events remain explicit.
-function restoreCaptionPlugin() {
-  if (allProjects.value.some(item => item.available && captionProject.test(item.id))
-    && catalog.value.some(row => row.id === CAPTION_PLUGIN_ID && pluginInstallable(row))) installed.add(CAPTION_PLUGIN_ID);
+// A saved caption used to be the only installation marker for that layout.
+function restoreStagePlugin() {
+  stageEnabled.value = !!control.current?.rules.stage;
+  const available = stageEnabled.value || projects.value.some(item => item.available && captionProject.test(item.id));
+  if (available && catalog.value.some(row => row.id === STAGE_ALERTS_PLUGIN_ID && pluginInstallable(row))) {
+    installed.add(STAGE_ALERTS_PLUGIN_ID);
+  }
 }
 
 async function loadWorkspace(owner: number, session?: WebSession): Promise<void> {
@@ -277,10 +277,7 @@ async function loadWorkspace(owner: number, session?: WebSession): Promise<void>
   inference.restore();
   profiles.sync();
   Object.assign(activity.rates, rules.rules.rates);
-  if (rules.rules.stage && catalog.value.some(row => row.id === STAGE_ALERTS_PLUGIN_ID && pluginInstallable(row))) {
-    installed.add(STAGE_ALERTS_PLUGIN_ID);
-  }
-  restoreCaptionPlugin();
+  restoreStagePlugin();
   // The authenticated rules are ready. Opening IndexedDB must not delay the LIVE page.
   void automation.refresh();
   if (owner !== account) return;
@@ -373,6 +370,7 @@ function resetWorkspace(notify = true): void {
   account += 1;
   closeRules();
   stageMounted.value = false;
+  stageEnabled.value = false;
   clearLiveState();
   reset();
   outputReady.value = false;
@@ -423,7 +421,7 @@ async function savePortableDocument({ id, revision, document }: CloudRecord): Pr
     if (revision && record.revision !== revision + 1) throw new WebBackendError(409, 'Revision changed');
     documents.value = [...documents.value.filter(item => item.id !== record.id), record];
     if (id === 'preferences') applyPreferences(record);
-    if (captionProject.test(id)) restoreCaptionPlugin();
+    if (document.schema === 'overlay/v1') restoreStagePlugin();
   } finally {
     if (owner === account) saving.value = false;
   }
@@ -550,13 +548,13 @@ async function selectProject(record: CloudRecord) {
 
 async function restoreOverlay(owner: number) {
   if (!signedIn.value || !overlayPages.value.length) return;
-  const available = allProjects.value.filter(item => item.available && installed.has(projectPlugin(item.id)));
+  const available = destinations.value;
   const selected = sources.restore(available.map(item => item.id));
   const record = documents.value.find(item => item.id === selected);
   if (!record) return;
   await withOverlay(async () => {
     await selectProject(record);
-    if (owner === account) openPlugin(projectPlugin(record.id));
+    if (owner === account) openPlugin(STAGE_ALERTS_PLUGIN_ID);
   });
 }
 
@@ -564,23 +562,35 @@ async function restoreOverlay(owner: number) {
 // to settle, and attempt the new selection once per navigation.
 let opening: string | undefined;
 watch([overlayPlugin, overlayBusy], ([plugin, busy]) => {
-  if (!plugin || (stageMounted.value && stageActive.value)) {
+  if (!plugin || stageMounted.value) {
     opening = undefined;
     return;
   }
   if (busy || opening === plugin) return;
   opening = plugin;
-  const selected = sources.last(projects.value.filter(item => item.available).map(item => item.id));
+  const selected = sources.last(destinations.value.map(item => item.id));
   const record = documents.value.find(item => item.id === selected);
   if (record) void withOverlay(() => selectProject(record));
 });
 
-async function changeProject(id?: string) {
+async function changeProject(id?: string, caption = false) {
   if (stageMounted.value && id === projectId.value) return;
   await withOverlay(async () => {
-    const record = id ? documents.value.find(item => item.id === id) : await project.create(overlayPlugin.value === CAPTION_PLUGIN_ID);
+    const rules = control.current;
+    if (!rules) return;
+    if (!rules.rules.stage && !(id ? captionProject.test(id) : caption)) {
+      await rules.installStage();
+      if (control.current !== rules) return;
+      stageEnabled.value = true;
+    }
+    const record = id ? documents.value.find(item => item.id === id) : await project.create(caption);
     if (record) await selectProject(record);
   });
+}
+
+function exportDesktop() {
+  const draft = parseSettings(settings.value);
+  if (draft && !isCaption.value) downloadTextFile(draft.document + '.json', JSON.stringify(draft, null, 2));
 }
 
 async function saveProject() {
@@ -602,12 +612,12 @@ async function installPlugin(listing: WebPluginListing): Promise<void> {
   await withOverlay(async () => {
     const rules = control.current;
     if (!rules) return;
-    const first = allProjects.value.find(item => item.available && projectPlugin(item.id) === listing.id);
+    const first = projects.value.find(item => item.available);
     const record = documents.value.find(item => item.id === first?.id);
-    await selectProject(record ?? await project.create(listing.id === CAPTION_PLUGIN_ID));
-    if (listing.id === STAGE_ALERTS_PLUGIN_ID) await rules.installStage();
+    await selectProject(record ?? await project.create());
+    await rules.installStage();
     if (control.current !== rules) return;
-    installed.add(listing.id);
+    restoreStagePlugin();
     await automation.refresh();
     if (control.current !== rules) return;
     openPlugin(listing.id);
@@ -764,17 +774,29 @@ onUnmounted(() => configureAppStorage(undefined));
         <div v-if="overlayPlugin || stageMounted" v-show="!!overlayPlugin" class="web-pages">
           <div class="web-content">
             <BasePanel
-              :title="overlayPlugin === CAPTION_PLUGIN_ID ? t.declarativeTitle : t.stageAlerts" header-layout="inline"
+              :title="t.stageAlerts" header-layout="inline"
               :data-stage-alerts="!isCaption ? 'true' : undefined" :data-caption-overlay="isCaption ? 'true' : undefined"
             >
               <template #leading><IconLayers /></template>
-              <template #actions>
-                <BaseButton :disabled="overlayBusy" @click="changeProject()">
-                  <template #icon><IconPlus /></template>
-                  {{ t.newOverlay }}
-                </BaseButton>
-              </template>
               <div class="web-stage" data-guide-scope="stage">
+                <div class="web-stage__toolbar">
+                  <BaseButton :disabled="overlayBusy" @click="changeProject()">
+                    <template #icon><IconPlus /></template>
+                    {{ t.newOverlay }}
+                  </BaseButton>
+                  <BaseButton :disabled="overlayBusy" @click="changeProject(undefined, true)">
+                    <template #icon><IconPlus /></template>
+                    {{ t.newCaption }}
+                  </BaseButton>
+                  <BaseButton v-if="stageMounted && !isCaption" :disabled="!valid || overlayBusy" @click="exportDesktop">
+                    <template #icon><IconDownload /></template>{{ stageText.desktopFile }}
+                  </BaseButton>
+                  <StageStudio
+                    v-if="overlayPlugin && stageMounted" :key="projectId + trigger" :text="stageText"
+                    :disabled="overlayBusy || !valid" :settings="settings" :trigger="trigger" :locale="locale"
+                    @apply="Object.assign(settings[trigger], $event)"
+                  />
+                </div>
                 <nav class="web-stage__projects" data-guide="stage-projects" :aria-label="t.stageProjects">
                   <BaseButton
                     v-for="item in projects" :key="item.id" :pressed="stageMounted && item.id === projectId"
@@ -783,14 +805,14 @@ onUnmounted(() => configureAppStorage(undefined));
                   >{{ item.id }} · r{{ item.revision }}</BaseButton>
                 </nav>
                 <p v-if="projects.some(item => !item.available)">{{ t.stageUnsupported }}</p>
-                <template v-if="stageMounted && (!overlayPlugin || stageActive)">
+                <template v-if="stageMounted">
                   <StageComposer
                     v-model:trigger="trigger" v-model:message="message" :text="stageText" :choices="choices"
                     :variables="variables" :busy="overlayBusy" :can-save="valid && !conflict" :invalid="!preview"
                     @save="saveProject"
                   />
-                  <CaptionAppearance
-                    v-if="isCaption" v-model:accent="settings[trigger].accent" v-model:seconds="settings[trigger].seconds"
+                  <StageAppearance
+                    v-model:accent="settings[trigger].accent" v-model:seconds="settings[trigger].seconds"
                     :text="stageText" :busy="overlayBusy"
                   />
                   <div v-if="conflict" class="web-row" role="alert">
@@ -801,7 +823,7 @@ onUnmounted(() => configureAppStorage(undefined));
                   <p v-else-if="stageStatus" role="status">{{ stageStatus }}</p>
                   <StageMonitors
                     :text="stageText" :preview-src="pluginSrc" :output-src="overlayUrl" :output-ready="outputReady"
-                    :playing="outputPlaying" :invalid="!preview" :caption="isCaption"
+                    :playing="outputPlaying" :invalid="!preview"
                     :can-test="!overlayBusy && outputReady && !!preview && pluginReady && !needsSave"
                     @test="withOverlay(sendTest)" @load="syncMotion"
                   />
@@ -814,7 +836,7 @@ onUnmounted(() => configureAppStorage(undefined));
                     <p>{{ liveConnected ? t.sendHint : t.connectForAlerts }}</p>
                   </div>
                   <StageSource
-                    v-if="stageActive" ref="sourcePanel" :text="stageText" :url="overlayUrl" :busy="overlayBusy" :copied="copied"
+                    v-if="overlayPlugin" ref="sourcePanel" :text="stageText" :url="overlayUrl" :busy="overlayBusy" :copied="copied"
                     @copy="withOverlay(copyOverlay)" @rotate="withOverlay(rotateToken)" @revoke="withOverlay(revokeToken)"
                   />
                 </template>

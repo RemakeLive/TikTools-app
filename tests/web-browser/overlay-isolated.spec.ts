@@ -210,7 +210,7 @@ test('saving two Stage projects preserves their URLs and routes only to the sele
 
   await test.step('switch projects without losing an unsaved draft', async () => {
     await message.fill('Draft for {name}');
-    await stage.getByRole('button', { name: 'New overlay' }).click();
+    await stage.getByRole('button', { name: 'New 3D card' }).click();
     await expect(message).not.toHaveValue('Draft for {name}');
     await expect(url).not.toHaveValue(first);
     await stage.getByRole('radio', { name: 'Follow' }).click();
@@ -271,7 +271,7 @@ test('saving two Stage projects preserves their URLs and routes only to the sele
 test('a stale save keeps the draft until the user explicitly reloads the current revision', async ({ page }) => {
   await signInAndInstall(page);
   const stage = page.locator('[data-stage-alerts]');
-  await stage.getByRole('button', { name: 'New overlay' }).click();
+  await stage.getByRole('button', { name: 'New 3D card' }).click();
   const selected = stage.getByRole('button', { pressed: true, name: /^stage-alerts-\d+ ·/ });
   await expect(selected).toBeVisible();
   const name = (await selected.innerText()).trim();
@@ -289,10 +289,10 @@ test('a stale save keeps the draft until the user explicitly reloads the current
   await test.step('concurrent creation preserves both projects and the old base revision', async () => {
     const created = second.getByRole('button', { pressed: true, name: /^stage-alerts-\d+ ·/ });
     const published = await created.innerText();
-    await second.getByRole('button', { name: 'New overlay' }).click();
+    await second.getByRole('button', { name: 'New 3D card' }).click();
     await expect(created).not.toHaveText(published);
     const competing = (await created.innerText()).trim();
-    await stage.getByRole('button', { name: 'New overlay' }).click();
+    await stage.getByRole('button', { name: 'New 3D card' }).click();
     await expect(stage.getByRole('button', { name: competing, exact: true })).toHaveAttribute('aria-pressed', 'false');
     await expect(selected).not.toHaveText(name);
     await stage.getByRole('button', { name, exact: true }).click();

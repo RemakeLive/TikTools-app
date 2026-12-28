@@ -27,8 +27,7 @@ test('web plugins install in an opaque sandbox and desktop plugins stay locked',
   }
 
   const declarative = page.locator('[data-plugin-id="overlay.declarative"]');
-  await expect(declarative).toContainText('Show text alerts for gifts, follows and chat in OBS.');
-  await expect(declarative.getByRole('button', { name: /^(Install|Open)$/ })).toBeEnabled();
+  await expect(declarative).toHaveCount(0);
   await expect(page.locator('[data-stage-alerts]')).toHaveCount(0);
 
   await page.locator('[data-plugin-id="tiktools.stage-alerts"]').getByRole('button', { name: /^(Install|Open)$/ }).click();
@@ -99,9 +98,7 @@ test('declarative captions use their own saved project and inert OBS output on m
   await installStage(page);
   const source = page.locator('[data-overlay-url] input');
   const stageUrl = await source.inputValue();
-  await openTab(page, 'Plugins');
-  const entry = page.locator('[data-plugin-id="overlay.declarative"]');
-  await entry.getByRole('button', { name: /^(Install|Open)$/ }).click();
+  await page.getByRole('button', { name: 'New caption' }).click();
   const editor = page.locator('[data-caption-overlay]');
   await expect(editor).toBeVisible();
   await expect(editor.locator('[data-overlay-url] input')).toBeVisible();
@@ -126,10 +123,10 @@ test('declarative captions use their own saved project and inert OBS output on m
     await editor.getByRole('button', { name: 'Save overlay' }).click();
     await expect(editor.getByText('Overlay saved.')).toBeVisible();
   });
-  await test.step('switch plugins and restore the same secret URL without publishing', async () => {
-    await openTab(page, 'Stage Alerts');
+  await test.step('switch Stage layouts and restore the same secret URL without publishing', async () => {
+    await page.getByRole('button', { name: /^stage-alerts ·/ }).click();
     await expect(source).toHaveValue(stageUrl);
-    await openTab(page, 'Declarative overlay');
+    await page.getByRole('button', { name: /^overlay-caption ·/ }).click();
     await expect(source).toHaveValue(url);
     await page.reload();
     await expect(message).toHaveValue('Hello <b>{name}</b>');
@@ -158,5 +155,35 @@ test('declarative captions use their own saved project and inert OBS output on m
     await action.getByRole('combobox', { name: 'Alert text' }).fill('Welcome');
     await action.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(action.getByRole('button', { name: 'Delete…' })).toBeEnabled();
+  });
+});
+
+test('both Stage layouts open the isolated Studio without publishing a test to OBS', async ({ page }) => {
+  await openController(page);
+  await installStage(page);
+  const published: string[] = [];
+  page.on('request', request => {
+    if (request.method() === 'POST' && request.url().endsWith('/events')) published.push(request.method());
+  });
+  const studio = page.getByRole('dialog', { name: 'Stage Studio' });
+  const preview = studio.getByRole('button', { name: 'Preview', exact: true });
+  const edit = page.getByRole('button', { name: 'Stage Studio', exact: true });
+  const frame = studio.locator('iframe[title="Stage Engine"]');
+
+  await test.step('open the reviewed 3D card in Studio', async () => {
+    await edit.click();
+    await expect(frame).toHaveAttribute('sandbox', 'allow-scripts allow-downloads');
+    await expect(preview).toBeEnabled();
+    await preview.click();
+    await page.keyboard.press('Escape');
+    await expect(studio).toHaveCount(0);
+  });
+  await test.step('open a text layout under the same installed plugin', async () => {
+    await page.getByRole('button', { name: 'New caption' }).click();
+    await expect(page.locator('[data-caption-overlay]')).toBeVisible();
+    await edit.click();
+    await expect(preview).toBeEnabled();
+    await preview.click();
+    expect(published).toEqual([]);
   });
 });

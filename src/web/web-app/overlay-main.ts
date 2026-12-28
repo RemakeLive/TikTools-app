@@ -1,5 +1,5 @@
-import { defaults, restoreStageDocument, type AlertSettings } from '@tiktools/stage-alerts';
-import { readCaption } from './caption-document.ts';
+import { defaults, type AlertSettings } from '@tiktools/stage-alerts';
+import { readStageSettings } from './stage-document.ts';
 import { captionProject } from './stage-target.ts';
 import { defaultTrigger, triggers, type Trigger } from './stage-live.ts';
 import { appearance } from './stage-appearance.ts';
@@ -47,15 +47,10 @@ async function boot(): Promise<void> {
     settings = defaults();
     fallback = defaultTrigger(document.stage);
     if (typeof document.local_id !== 'string') return;
-    if (captionProject.test(document.local_id)) {
-      settings = readCaption(document, document.local_id);
-      return;
-    }
-    try {
-      settings = restoreStageDocument(document, document.local_id);
-    } catch {
-      // Existing browser sources can still show plain alerts from the legacy relay.
-    }
+    const saved = readStageSettings(document, document.local_id);
+    // Unknown legacy sources previously displayed plain alerts. A malformed
+    // caption, however, must never switch to a different layout.
+    if (saved || captionProject.test(document.local_id)) settings = saved;
   });
   if (lifecycle.signal.aborted) handle?.close();
   else window.addEventListener('pagehide', () => handle?.close(), { once: true });

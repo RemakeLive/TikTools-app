@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import vize from '@vizejs/vite-plugin';
+import { studioAssets } from '../../../scripts/lib/stage-package.ts';
 import { resolve } from 'node:path';
 import { siteConfig } from '../../../scripts/lib/site-config.ts';
 import { buildProvenance } from '../../../scripts/lib/build-provenance.ts';
@@ -28,6 +29,23 @@ export default defineConfig({
   root,
   base: `${siteConfig().base}app/`,
   plugins: [vize(), webAppCspPlugin(), {
+    name: 'stage-studio-dev',
+    apply: 'serve',
+    config(_, { isPreview }) {
+      if (isPreview) return;
+      return { publicDir: studioAssets(root) };
+    },
+    configureServer(server) {
+      const assets = siteConfig().base + 'app/studio/assets/';
+      server.middlewares.use((request, response, next) => {
+        // Only the opaque editor needs anonymous access to its packaged files.
+        if (request.url?.startsWith(assets) && !request.url.includes('..')) {
+          response.setHeader('Access-Control-Allow-Origin', '*');
+        }
+        next();
+      });
+    },
+  }, {
     // Bookmarkable sign-in shares the app entry point and its CSP.
     name: 'web-login-entry',
     enforce: 'post',

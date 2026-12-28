@@ -13,7 +13,6 @@ defineProps<{
   playing: boolean;
   invalid: boolean;
   canTest: boolean;
-  caption?: boolean;
 }>();
 defineEmits<{ load: []; test: [] }>();
 </script>
@@ -24,7 +23,7 @@ defineEmits<{ load: []; test: [] }>();
       <figcaption><IconEye />{{ text.preview }}</figcaption>
       <div class="web-stage__screen">
         <iframe
-          data-plugin-frame class="web-frame" :title="caption ? text.declarativeTitle : text.pluginFrame"
+          data-plugin-frame class="web-frame" :title="text.pluginFrame"
           sandbox="allow-scripts" referrerpolicy="no-referrer" :src="previewSrc" @load="$emit('load')"
         />
         <p v-if="invalid" class="web-stage__idle">{{ text.missing }}</p>

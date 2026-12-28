@@ -3,7 +3,7 @@ import { RPC } from '@tests/shared/rpc.ts';
 import { defined } from '@tests/shared/index.ts';
 import { ERROR_CODE } from '@tests/shared/errors.ts';
 import { expect, test, vi } from 'vitest';
-import { CAPTION_PLUGIN_ID } from '@/web-app/plugins.ts';
+import { STAGE_ALERTS_PLUGIN_ID } from '@/web-app/plugins.ts';
 import { firstCaption, firstProject } from '@/web-app/stage-target.ts';
 import { overlayAction } from '@tiktools/overlay-sdk';
 import type { LiveAction, LiveEvent } from '@automation/behavior/types.ts';
@@ -85,7 +85,7 @@ test('a caption-only account can route a rule without granting Stage or arbitrar
   workspace.actions.push(caption);
   workspace.events.push(rule);
   const publish = vi.fn(async () => {});
-  const targets = [{ id: firstCaption, pluginId: CAPTION_PLUGIN_ID, name: 'Captions' }];
+  const targets = [{ id: firstCaption }];
   const host = createHostedAutomation({
     record: { id: rulesId, revision: 1, document: { schema: rulesSchema, workspace } },
     publish, saved: vi.fn(), notify: vi.fn(), message: key => key,
@@ -95,7 +95,7 @@ test('a caption-only account can route a rule without granting Stage or arbitrar
   const snapshot = await host.request(RPC.automationSnapshot, {});
   expect(snapshot.result).toMatchObject({
     actionTypes: expect.arrayContaining([expect.objectContaining({
-      id: overlayAction, source: { kind: 'plugin', pluginId: CAPTION_PLUGIN_ID },
+      id: overlayAction, source: { kind: 'plugin', pluginId: STAGE_ALERTS_PLUGIN_ID },
     })]),
   });
   host.observe('room', 'channel', message);

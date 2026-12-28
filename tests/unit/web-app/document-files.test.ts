@@ -148,3 +148,19 @@ test('rules use the normal cloud queue without installing plugins or accepting s
   expect(files.review(JSON.stringify(record))).toBe('invalid');
   close();
 });
+
+test('desktop Stage settings become a fresh cloud project without importing local paths or unknown fields', async () => {
+  const { files, write, close } = setup([]);
+  const draft = defaults();
+  draft.follow.accent = 'gold';
+  const result = files.review(JSON.stringify({ ...draft, privateNote: 'local only' }));
+  if (typeof result === 'string') throw Error(result);
+  expect(result.target).toEqual({ id: firstProject, revision: 0 });
+  expect(result.preview).not.toContain('local only');
+  expect(await result.apply()).toBe('saved');
+  const [saved] = defined(write.mock.calls[0], 'imported Stage settings');
+  expect(openStageRecord(saved, 'en')?.settings).toEqual({ ...draft, document: firstProject });
+  draft.gift.image = 'file:///not-an-image';
+  expect(files.review(JSON.stringify(draft))).toBe('invalid');
+  close();
+});

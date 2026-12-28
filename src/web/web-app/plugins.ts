@@ -1,9 +1,10 @@
+import { pluginId } from '@tiktools/stage-alerts';
 import { computed, type Ref } from 'vue';
 import type { ManagedPlugin } from '@/widgets/plugin-catalog/model/catalog-types.ts';
 import { providers, engineFor } from './inference-plugins.ts';
 import type { WebAppCopy } from './copy.ts';
 
-export type PluginRuntime = 'browser' | 'iframe' | 'declarative' | 'native';
+export type PluginRuntime = 'browser' | 'iframe' | 'native';
 export type PluginTarget = 'web' | 'desktop';
 
 export interface WebPluginListing {
@@ -26,8 +27,7 @@ interface HostedPluginOptions {
 
 export type HostedPlugins = ReturnType<typeof createHostedPlugins>;
 
-export const STAGE_ALERTS_PLUGIN_ID = 'tiktools.stage-alerts';
-export const CAPTION_PLUGIN_ID = 'overlay.declarative';
+export const STAGE_ALERTS_PLUGIN_ID = pluginId;
 
 /** Honest web catalog: web plugins can install; desktop plugins stay visible and locked. */
 export const WEB_PLUGIN_CATALOG: readonly WebPluginListing[] = [
@@ -42,13 +42,6 @@ export const WEB_PLUGIN_CATALOG: readonly WebPluginListing[] = [
     id: plugin.id, title: () => plugin.name, targets: ['web'], runtime: 'browser',
     summary: copy => copy.inference[engineFor(plugin)],
   })),
-  {
-    id: CAPTION_PLUGIN_ID,
-    title: copy => copy.declarativeTitle,
-    summary: copy => copy.captionSummary,
-    targets: ['web'],
-    runtime: 'declarative',
-  },
   {
     id: 'hotkeys',
     title: copy => copy.hotkeysTitle,
@@ -100,7 +93,6 @@ export function pluginSupportsWeb(listing: WebPluginListing): boolean {
 export function pluginInstallable(listing: WebPluginListing): boolean {
   if (!pluginSupportsWeb(listing)) return false;
   if (listing.runtime === 'iframe') return listing.id === STAGE_ALERTS_PLUGIN_ID;
-  if (listing.runtime === 'declarative') return listing.id === CAPTION_PLUGIN_ID;
   return listing.runtime === 'browser' && providers.some(plugin => plugin.id === listing.id);
 }
 
