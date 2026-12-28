@@ -1,0 +1,44 @@
+/* src/web/shared/ui/template-row/TemplateRow.vue */
+.base-button.template-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  height: auto;
+  padding: var(--space-4);
+  white-space: normal;
+  text-align: left;
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+}
+.template-row > .base-button__label { display: contents; }
+.template-row__body { display: grid; gap: var(--space-1); overflow-wrap: anywhere; }
+.template-row__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--font-weight-semibold);
+}
+.template-row__detail, .template-row__indicator {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+.template-row__icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--color-text-accent);
+  background: var(--color-bg-control);
+  border-radius: var(--radius-lg);
+}
+.template-row[aria-expanded=true] {
+  background: var(--color-bg-hover);
+  box-shadow: inset 3px 0 var(--color-accent);
+}
+.template-row:disabled { background: transparent; color: var(--color-text-muted); border-color: transparent; }
+.template-row:disabled .template-row__icon { color: inherit; }
+.rm-catalog-row.template-row__item { display: block; min-height: 0; padding: 0; }
+.rm-catalog-row.template-row__item:hover { background: transparent; }

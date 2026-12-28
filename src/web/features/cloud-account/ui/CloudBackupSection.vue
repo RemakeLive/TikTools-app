@@ -29,6 +29,8 @@ import { downloadTextFile } from '@/shared/lib/download-file.ts';
 const { t } = useI18n();
 const account = useAccountStore();
 
+defineProps<{ practiceLabel?: string }>();
+
 type Mode = 'cloud' | 'local';
 const mode = ref<Mode>('cloud');
 const modes = computed(() => [
@@ -224,10 +226,10 @@ useGuideTaskState(() => ({ 'backup.saved': account.backups.length > 0 }));
                 :size="14"
               />
             </template>
-            {{ t('account.backup.saveCloud') }}
+            {{ practiceLabel || t('account.backup.saveCloud') }}
           </BaseButton>
         </form>
-        <p class="backup-section__hint">
+        <p v-if="!practiceLabel" class="backup-section__hint">
           <IconCloudCheck :size="16" />
           {{ t('account.backup.cloudHint') }}
         </p>

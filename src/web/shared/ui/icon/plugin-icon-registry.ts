@@ -48,6 +48,8 @@ const exactIcons: Readonly<Record<string, Component>> = {
   lock: IconLock,
   message: IconChat,
   network: IconGlobe,
+  fetch: IconGlobe,
+  webhook: IconGlobe,
   plugin: IconPuzzle,
   points: IconCoins,
   puzzle: IconPuzzle,

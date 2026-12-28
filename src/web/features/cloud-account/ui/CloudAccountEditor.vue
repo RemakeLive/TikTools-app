@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import DiagnosticStatusAction from "@/shared/diagnostics/DiagnosticStatusAction.vue";
-import { computed, onMounted, ref } from 'vue';
+import { computed, inject, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import { SettingsSection } from '@remakelive/ui';
@@ -14,6 +14,9 @@ import CloudAccountSummary from '@/features/cloud-account/ui/CloudAccountSummary
 import CloudPlanUsage from '@/features/cloud-account/ui/CloudPlanUsage.vue';
 import CloudBackupSection from '@/features/cloud-account/ui/CloudBackupSection.vue';
 
+import { practiceAccountKey } from '../model/startup-login.ts';
+
+const practice = inject(practiceAccountKey, null);
 const { t } = useI18n();
 const account = useAccountStore();
 
@@ -39,13 +42,24 @@ onMounted(() => {
 
 <template>
   <div
-    v-if="state === 'signed-in'"
+    v-if="practice || state === 'signed-in'"
     class="cloud-workspace"
     data-guide-scope="account"
   >
-    <div class="cloud-workspace__grid">
+    <section v-if="practice" class="cloud-workspace__practice">
+      <IconUser :size="20" aria-hidden="true" />
+      <div>
+        <strong>{{ practice.title }}</strong>
+        <p>{{ practice.detail }}</p>
+      </div>
+      <BaseButton v-if="practice.open" variant="primary" aria-haspopup="dialog" @click="practice.open">
+        {{ t('account.signIn') }}
+      </BaseButton>
+    </section>
+    <div v-if="state === 'signed-in'" class="cloud-workspace__grid">
       <aside class="cloud-workspace__aside">
         <CloudAccountSummary
+          v-if="!practice"
           :name="account.status?.displayName"
           :email="account.status?.email"
           :account-id="account.status?.accountId"
@@ -56,7 +70,7 @@ onMounted(() => {
         <CloudPlanUsage />
       </aside>
       <div class="cloud-workspace__main">
-        <CloudBackupSection />
+        <CloudBackupSection :practice-label="practice?.save" />
       </div>
     </div>
     <DiagnosticStatusAction

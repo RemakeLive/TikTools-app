@@ -17,7 +17,7 @@ import TemplateEditor from './alerts/TemplateEditor.vue';
 import { pluginPreviewKey, pluginWorkspaceKey, automationPreviewKey } from '@/entities/plugin/lib/plugin-preview.ts';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
 import { menuAccessoryKey } from '@/shared/ui/menu/accessory.ts';
-import { startupLoginKey } from '@/features/cloud-account/model/startup-login.ts';
+import { practiceAccountKey, startupLoginKey } from '@/features/cloud-account/model/startup-login.ts';
 import { providerGuideKey } from '@/entities/connection/lib/provider-guide.ts';
 import DemoProviderGuide from './DemoProviderGuide.vue';
 import { loginCopy } from './login-copy.ts';
@@ -153,6 +153,15 @@ export async function bootDemo(
     overlayPreview.installed = true;
     void workspaceRouter?.push({ name: pluginPageRouteName, params: { pluginId: overlayPreviewId, pageId } });
   }
+  // The opaque showcase can ask its parent to open access, never receive credentials.
+  function openAccount() {
+    playback.pause();
+    audio.stop();
+    tourActions.stop?.();
+    if (landing) {
+      window.parent.postMessage({ type: 'tiktools.demo.access', instance: options.instance }, location.origin);
+    } else access?.open();
+  }
   const controls = () => h(DemoToolbar, {
     onConfigureAlerts: openEditor,
     onReplay: monitor.replay,
@@ -178,12 +187,7 @@ export async function bootDemo(
     onCancelGuide: () => tourActions.stop?.(),
     onConnectionCase: changeConnectionCase,
     welcome: login.value,
-    onOpenApp() {
-      playback.pause();
-      audio.stop();
-      tourActions.stop?.();
-      access?.open();
-    },
+    onOpenApp: openAccount,
     onDismissWelcome(skip: boolean) {
       promptEnabled.value = !skip;
       login.value = false;
@@ -206,6 +210,11 @@ export async function bootDemo(
     }));
     app.provide(pluginPreviewKey, DemoPluginPreview);
     app.provide(providerGuideKey, DemoProviderGuide);
+    const copy = loginCopy[options.locale];
+    app.provide(practiceAccountKey, {
+      title: copy.practice, detail: copy.backups, save: copy.save,
+      ...((landing || access) && !options.record ? { open: openAccount } : {}),
+    });
     if (preferences) {
       app.provide(startupLoginKey, { enabled: promptEnabled, label: loginCopy[options.locale].setting });
       const stop = watch(promptEnabled, enabled => {
@@ -259,6 +268,18 @@ export async function bootDemo(
       toolbarState.showCases = path === demoRoute.connections;
     };
     refreshRecommendation();
+    if (landing) {
+      // Only reveal a known panel name. Never echo free-form route parameters.
+      const router = workspaceRouter;
+      const reportPanel = () => {
+        const route = router.currentRoute.value;
+        const panel = route.name === pluginPageRouteName && route.params.pluginId === overlayPreviewId
+          ? 'alerts' : Object.entries(demoRoute).find(([, path]) => path === route.path)?.[0] ?? 'other';
+        window.parent.postMessage({ type: 'tiktools.demo.panel', instance: options.instance, panel }, location.origin);
+      };
+      app.onUnmount(router.afterEach(reportPanel));
+      reportPanel();
+    }
     const stopRecommendation = workspaceRouter.afterEach(refreshRecommendation);
     app.onUnmount(stopRecommendation);
   }

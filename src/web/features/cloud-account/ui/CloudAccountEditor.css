@@ -150,3 +150,19 @@
 
 .portable-account__records li + li { border-top: var(--border-width) solid var(--color-border-subtle); }
 .portable-account__records svg { flex: none; color: var(--color-text-muted); }
+
+.cloud-workspace__practice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--color-bg-panel);
+  border: var(--border-width) solid var(--color-border-subtle);
+}
+.cloud-workspace__practice > svg { color: var(--color-text-accent); }
+.cloud-workspace__practice div { flex: 1 1 220px; }
+.cloud-workspace__practice p { color: var(--color-text-muted); margin: var(--space-2) 0 0; }
+@container (width < 480px) {
+  .cloud-workspace__practice .base-button { width: 100%; min-height: 44px; }
+}

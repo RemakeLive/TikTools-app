@@ -30,6 +30,7 @@ export const APP_RECIPE_MODULES = [
   'node_modules/@remakelive/ui/src/advanced/ui/button/BaseIconButton.css',
   'src/web/shared/ui/form/BaseFormRow.css',
   'src/web/shared/ui/form/BaseFormGrid.css',
+  'src/web/shared/ui/template-row/TemplateRow.css',
   'src/web/shared/ui/collection-toolbar/CollectionToolbar.css',
   'node_modules/@remakelive/ui/src/primitives/ColorField.css',
   'node_modules/@remakelive/ui/src/primitives/CompactSelect.css',

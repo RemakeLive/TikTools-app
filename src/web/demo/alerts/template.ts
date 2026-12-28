@@ -12,3 +12,33 @@ export function project(source: string, alert: StyledAlert, label: string): Stag
     }],
   };
 }
+
+// Editable, network-free SFC. Even this example only runs on explicit request.
+export const starterSource = `<script setup>
+defineProps({ kind: String, text: String })
+</script>
+
+<template>
+  <article>
+    <small>{{ kind }}</small>
+    <strong>{{ text }}</strong>
+  </article>
+</template>
+
+<style scoped>
+article {
+  margin: 160px auto 0;
+  width: fit-content;
+  padding: 26px 44px;
+  border-left: 8px solid #ff5374;
+  border-radius: 16px;
+  background: #201729;
+  color: white;
+  font: 36px/1.3 system-ui;
+}
+small {
+  display: block;
+  color: #ff92a8;
+  font-size: 22px;
+}
+</style>`;

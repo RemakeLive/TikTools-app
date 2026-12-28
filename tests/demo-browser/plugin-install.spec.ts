@@ -212,3 +212,24 @@ test('quick templates run only on request inside Automations', async ({ page }) 
   await run.click();
   await expect(dialog.getByRole('alert')).toBeVisible({ timeout: 15000 });
 });
+
+test('the editable starter stays inert until Run once, including at phone width', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.goto('/TikTools-app/demo/?locale=en&scenario=automation#/automations');
+  await page.getByRole('button', { name: 'Quick template' }).click();
+  const studio = page.locator('.demo-template-studio');
+  const source = studio.getByRole('textbox', { name: 'Alert.vue' });
+  await expect(source).toHaveValue(/defineProps/);
+  await expect(studio.locator('iframe')).toHaveCount(0);
+  await source.fill('');
+  await studio.getByRole('button', { name: 'Load example' }).click();
+  await expect(studio.locator('iframe')).toHaveCount(0);
+  const run = studio.getByRole('button', { name: 'Run once' });
+  await expect(run).toBeInViewport();
+  await run.click();
+  const preview = studio.frameLocator('iframe').frameLocator('iframe');
+  await expect(preview.locator('strong')).toHaveText('Luna sent Rose!', { timeout: 15000 });
+  await source.fill('<template>Test</template>');
+  await expect(studio.getByText('Untested changes')).toBeVisible();
+  await expect(preview.locator('strong')).toHaveText('Luna sent Rose!');
+});

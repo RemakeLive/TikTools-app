@@ -51,8 +51,10 @@ export async function mountStandalone(
     }
   }
 
+  let launcher: HTMLElement | undefined;
   function open() {
     if (source.value) return;
+    launcher = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
     const url = new URL('../app/', document.baseURI);
     url.searchParams.set('locale', options.locale);
     url.searchParams.set('entry', 'login');
@@ -72,7 +74,11 @@ export async function mountStandalone(
       theme.dispose();
       void start(true).catch(unavailable);
     } else {
-      void nextTick(() => document.querySelector<HTMLElement>('.demo-toolbar__open-app')?.focus());
+      void nextTick(() => {
+        const target = launcher?.isConnected ? launcher : document.querySelector<HTMLElement>('.demo-toolbar__open-app');
+        target?.focus();
+        launcher = undefined;
+      });
     }
   }
 
