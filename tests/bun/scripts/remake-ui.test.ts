@@ -137,5 +137,5 @@ test('eligible application controls use shared adapters and keep reviewed native
   expect(exceptions.filter(site => site.key.startsWith('widgets/plugin-page/ui/local-lab/IntegratedWebApiLab.vue#'))
     .map(site => site.key.split('#')[1])).toEqual(['input:1', 'input:2', 'button:1', 'button:2']);
   expect(exceptions.filter(site => !site.key.startsWith('widgets/plugin-page/ui/local-lab/IntegratedWebApiLab.vue#')))
-    .toHaveLength(8);
+    .toHaveLength(7);
 });

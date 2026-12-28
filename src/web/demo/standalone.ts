@@ -119,7 +119,7 @@ export async function mountStandalone(
     if (history.state?.[key] === true && !source.value) {
       resume = true;
       open();
-    } else if (workspace.value && !history.state?.[key]) close();
+    } else if ((workspace.value || resume) && !history.state?.[key]) close();
   }
   window.addEventListener('popstate', navigate);
   window.addEventListener('message', message);

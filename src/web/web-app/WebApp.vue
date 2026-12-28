@@ -682,7 +682,7 @@ onUnmounted(() => configureAppStorage(undefined));
 <template>
   <div ref="workspace" :class="signedIn ? 'web-workspace' : ['web-app web-app--login', { 'web-app--embedded': loginOnly }]" data-web-app="true">
     <header v-if="!loginOnly && !signedIn" class="web-row web-heading">
-      <h1><a :href="home" :title="t.home">{{ t.title }}</a></h1>
+      <h1><WebResourceLink resource="home" :url="home" :title="t.home">{{ t.title }}</WebResourceLink></h1>
       <a :href="demoHref()">{{ t.demoLink }}</a>
     </header>
 

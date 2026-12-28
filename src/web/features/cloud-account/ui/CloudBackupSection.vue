@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n';
 import type { BackupManifest, BackupSummary, StoredBackup } from '@/entities/cloud-account/api/account-types.ts';
 import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
+import BaseFilePicker from '@/shared/ui/file-upload/BaseFilePicker.vue';
 import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
@@ -42,7 +43,6 @@ const modes = computed(() => [
 const suggestion = () => suggestBackupName(t('account.backup.namePrefix'));
 const name = ref(suggestion());
 const notice = ref('');
-const fileInput = ref<HTMLInputElement | null>(null);
 
 // A backup stored in the account that is about to be restored or deleted.
 const pendingDelete = ref<StoredBackup | null>(null);
@@ -96,10 +96,7 @@ async function exportCurrent(): Promise<void> {
   }
 }
 
-async function onFile(event: Event): Promise<void> {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-  input.value = '';
+async function onFile([file]: File[]): Promise<void> {
   if (!file) return;
   notice.value = '';
   try {
@@ -264,24 +261,15 @@ useGuideTaskState(() => ({ 'backup.saved': account.backups.length > 0 }));
           :title="t('account.backup.importTitle')"
           :description="t('account.backup.importDesc')"
         >
-          <BaseButton
+          <BaseFilePicker
             :disabled="account.backupWorking"
-            @click="fileInput?.click()"
+            accept="application/json,.json"
+            :label="t('account.backup.uploadFile')"
+            @select="onFile"
           >
-            <template #icon>
-              <IconUpload :size="14" />
-            </template>
-            {{ t('account.backup.uploadFile') }}
-          </BaseButton>
+            <template #icon><IconUpload :size="14" /></template>
+          </BaseFilePicker>
         </CloudBackupAction>
-        <input
-          ref="fileInput"
-          class="backup-section__file"
-          type="file"
-          accept="application/json,.json"
-          tabindex="-1"
-          @change="onFile"
-        >
       </div>
     </BaseTabs>
     <BaseAlert

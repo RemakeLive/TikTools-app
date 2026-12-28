@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, useTemplateRef } from 'vue';
+import { computed, onBeforeUnmount, ref, shallowRef } from 'vue';
 import type { Manifest } from '@tiktools/browser-inference/models';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import IconDownload from '@/shared/ui/icon/icons/IconDownload.vue';
 import IconPlay from '@/shared/ui/icon/icons/IconPlay.vue';
+import BaseFilePicker from '@/shared/ui/file-upload/BaseFilePicker.vue';
+import WebResourceLink from './WebResourceLink.vue';
 import IconFolder from '@/shared/ui/icon/icons/IconFolder.vue';
 import { engineFor } from './inference-plugins.ts';
 import type { InferenceEngine } from './inference-engine.ts';
@@ -23,7 +25,6 @@ const props = defineProps<{
   error: string;
 }>();
 const emit = defineEmits<{ close: []; remove: []; stop: [] }>();
-const fileInput = useTemplateRef('files');
 const speech = engineFor(props.plugin) === 'speech';
 const supported = computed(() => props.plugin.languages.includes(props.locale));
 const state = props.engine.state;
@@ -35,14 +36,11 @@ const playback = new AbortController();
 const selected = shallowRef(new Map<string, File>());
 const missing = computed(() => props.plugin.files.filter(file => !selected.value.has(file.name)));
 
-function choose() {
-  const input = fileInput.value;
-  if (!input?.files) return;
+function choose(picked: File[]) {
   const files = new Map(selected.value);
-  for (const file of input.files) {
+  for (const file of picked) {
     if (props.plugin.files.some(item => item.name === file.name && item.size === file.size)) files.set(file.name, file);
   }
-  input.value = '';
   selected.value = files;
   result.value = files.size ? '' : props.text.error;
   if (!missing.value.length) load([...files.values()]);
@@ -91,9 +89,9 @@ onBeforeUnmount(() => playback.abort());
       <section>
         <strong>{{ text.optional }}</strong>
         <div class="web-engine__row">
-          <a :href="plugin.modelUrl" target="_blank" rel="noopener noreferrer">{{ plugin.model }}</a>
+          <WebResourceLink resource="reference" :url="plugin.modelUrl">{{ plugin.model }}</WebResourceLink>
           <span>{{ Math.ceil(plugin.size / 1000000) }} MB</span>
-          <a :href="plugin.licenseUrl" target="_blank" rel="noopener noreferrer">{{ plugin.license }}</a>
+          <WebResourceLink resource="reference" :url="plugin.licenseUrl">{{ plugin.license }}</WebResourceLink>
         </div>
         <p v-if="!speech">{{ text.match }}</p>
         <div v-if="state.ready || state.loading" class="web-engine__row">
@@ -106,8 +104,9 @@ onBeforeUnmount(() => playback.abort());
         <template v-else-if="supported">
           <div class="web-engine__row">
             <BaseButton @click="load()"><template #icon><IconDownload /></template>{{ text.download }}</BaseButton>
-            <BaseButton @click="fileInput?.click()"><template #icon><IconFolder /></template>{{ text.local }}</BaseButton>
-            <input ref="files" type="file" multiple hidden :aria-label="text.local" @change="choose">
+            <BaseFilePicker :label="text.local" multiple @select="choose">
+              <template #icon><IconFolder /></template>
+            </BaseFilePicker>
           </div>
           <details :open="selected.size > 0">
             <summary>{{ text.local }} · {{ selected.size }} / {{ plugin.files.length }}</summary>
