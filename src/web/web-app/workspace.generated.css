@@ -64,7 +64,7 @@ body #app { overflow: auto; }
   grid-template-columns: minmax(0, 1fr) clamp(320px, 32%, 420px);
   gap: var(--space-6);
 }
-.web-stage__editor, .web-stage__composer, .web-stage__appearance, .web-stage__appearance > div {
+.web-stage__editor, .web-stage__composer, .web-stage__appearance > div {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
@@ -75,8 +75,8 @@ body #app { overflow: auto; }
   border-inline-start: 1px solid var(--color-border-subtle);
   padding-inline-start: var(--space-6);
 }
-.web-stage__appearance { grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr)); }
-.web-stage__appearance > div { gap: var(--space-3); }
+.web-stage__appearance { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.web-stage__appearance > div { flex: 1 1 max-content; min-width: min(100%, 8.5rem); gap: var(--space-3); }
 .web-stage__appearance > div > span { color: var(--color-text-muted); }
 .web-stage .base-segmented__option { flex: 1 0 auto; padding-inline: var(--space-2); }
 .web-stage .base-text-field { width: 100%; min-width: 0; }
@@ -147,6 +147,7 @@ body #app { overflow: auto; }
 .web-stage__listen p, .web-stage__access p, .web-stage__test p { font-size: var(--font-size-sm); }
 .web-stage__access [data-overlay-revoke] button:enabled { color: var(--color-text-danger); }
 @container (width < 760px) {
+  .web-stage, .web-stage__workbench, .web-stage__composer, .web-stage__players { gap: var(--space-4); }
   .web-stage__workbench { grid-template-columns: minmax(0, 1fr); }
   .web-stage__editor { border-inline-start: none; padding-inline-start: 0; }
   .web-stage__screen { min-height: clamp(158px, 43cqi, 40dvh); }
@@ -157,7 +158,9 @@ body #app { overflow: auto; }
   .web-stage__access p { flex-basis: 100%; }
   .web-stage__players .base-tabs__tab { flex: 1; justify-content: center; padding-inline: var(--space-2); }
   .web-stage .base-segmented, .web-stage .base-search-select { height: 42px; }
-  .web-stage__projects { gap: var(--space-2); }
+  .web-stage__projects, .web-stage__composer, .web-stage__appearance { gap: var(--space-2); }
+  .web-stage__actions { margin-top: 0; }
+  .web-stage__editor .base-text-field { min-height: var(--control-height-touch); }
 }
 .web-app--login {
   --login-inset: clamp(18px, 6vw, 28px);
@@ -350,7 +353,7 @@ a.web-download {
 .web-engine__meta { color: var(--color-text-muted); font-size: var(--font-size-sm); }
 .web-engine__meta a { color: var(--color-text); text-underline-offset: 3px; }
 .web-engine__meta a:hover { color: var(--color-text-accent); }
-.web-engine__meta svg { vertical-align: middle; }
+.web-engine__meta a > span { display: inline-flex; align-items: center; gap: var(--space-1); }
 .web-engine__import { margin-bottom: calc(-1 * var(--space-3)); padding-top: var(--space-2); }
 .web-engine__import .base-disclosure__label { display: flex; align-items: center; justify-content: space-between; flex: 1; }
 .web-engine__import .web-engine__row p { flex: 1 1 12rem; font-size: var(--font-size-sm); }
