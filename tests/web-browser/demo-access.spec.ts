@@ -204,8 +204,34 @@ test('a revoked saved session reveals the login only after verification', async 
   const frame = page.frameLocator('.demo-app-access');
   await expect(frame.locator('input[type=email]')).toHaveCount(0);
   await expect(page.locator('.base-dialog:has(.demo-app-access) .base-dialog__header')).toBeHidden();
+  await expect(page.locator('.demo-app-pending progress')).toBeVisible();
+  await expect(page.locator('.demo-app-pending button')).toBeInViewport();
   blocked.resolve();
   await expect(frame.locator('input[type=email]')).toBeVisible();
   await frame.locator('input[type=email]').press('Escape');
   await expect(entry).toBeFocused();
+});
+
+test('closing access before workspace hydration leaves no saved session', async ({ page }) => {
+  await page.route('**/v1/session', route => route.fulfill({
+    json: { owner: 'fixture', token: 'fixture', expires_at: Math.floor(Date.now() / 1000) + 300 },
+  }));
+  await page.route('**/v1/catalog', route => route.fulfill({ json: [] }));
+  const blocked = Promise.withResolvers<void>();
+  await page.route('**/v1/documents', async route => {
+    await blocked.promise;
+    await route.abort();
+  });
+  await page.goto(demo);
+  await page.getByRole('button', { name: 'Ir a la app' }).click();
+  const frame = page.frameLocator('.demo-app-access');
+  await frame.locator('input[type=email]').fill('creator@example.test');
+  await frame.locator('input[type=password]').fill('web-test-password');
+  const loading = page.waitForRequest('**/v1/documents');
+  await frame.locator('button[type=submit]').click();
+  await loading;
+  await page.locator('.base-dialog:has(.demo-app-access) .base-dialog__header button').click();
+  await expect(page.locator('.demo-app-access')).toHaveCount(0);
+  blocked.resolve();
+  expect(await page.evaluate(() => sessionStorage.getItem('tiktools-web-session') === null)).toBe(true);
 });

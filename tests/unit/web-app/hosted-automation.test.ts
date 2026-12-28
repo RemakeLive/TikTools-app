@@ -4,13 +4,13 @@ import { defined } from '@tests/shared/index.ts';
 import { ERROR_CODE } from '@tests/shared/errors.ts';
 import { expect, test, vi } from 'vitest';
 import { CAPTION_PLUGIN_ID } from '@/web-app/plugins.ts';
-import { firstCaption } from '@/web-app/stage-target.ts';
+import { firstCaption, firstProject } from '@/web-app/stage-target.ts';
 import { overlayAction } from '@tiktools/overlay-sdk';
 import type { LiveAction, LiveEvent } from '@automation/behavior/types.ts';
 import { createHostedAutomation } from '@/web-app/hosted-automation.ts';
 import { allPacks, exportableProfile } from '@/web-app/profile-changes.ts';
 import { instantiateProfile, parseRuleProfileImport } from '@/entities/rule-template/lib/rule-profiles.ts';
-import { readRules, rulesId, rulesSchema, supportedEvent } from '@/web-app/hosted-rules.ts';
+import { hostedSnapshot, readRules, rulesId, rulesSchema, supportedEvent } from '@/web-app/hosted-rules.ts';
 import { WebBackendError, type CloudRecord } from '@/web-app/api/backend-client.ts';
 
 const chat = EVENT_KIND.liveChat;
@@ -25,6 +25,15 @@ const rule: LiveEvent = {
 const message = {
   msgId: '123', type: 'chat', isHistory: false, user: { uniqueId: 'viewer', nickname: 'Ada' }, comment: 'hi',
 } as const;
+
+test('the editor selects the main alias for an explicit first project without modifying the saved action', () => {
+  const workspace = readRules();
+  workspace.stage = true;
+  workspace.actions.push({ ...action, config: { ...action.config, document: firstProject } });
+  const snapshot = hostedSnapshot(workspace);
+  expect(defined(snapshot.actions[0], 'editor action').config.document).toBe('main');
+  expect(defined(workspace.actions[0], 'saved action').config.document).toBe(firstProject);
+});
 
 function setup(schema = rulesSchema) {
   const publish = vi.fn(async () => {});

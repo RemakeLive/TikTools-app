@@ -38,7 +38,7 @@ import AccountAccessForm from '@/features/cloud-account/ui/AccountAccessForm.vue
 import type { AccessIssue } from '@/features/cloud-account/model/access-copy.ts';
 import WebResourceLink from './WebResourceLink.vue';
 import { overlayRelayOrigin } from './origins.ts';
-import { overlayPlayerUrl, WebBackendClient, WebBackendError, type CloudRecord, type OverlayToken } from './api/backend-client.ts';
+import { overlayPlayerUrl, WebBackendClient, WebBackendError, type CloudRecord, type OverlayToken, type WebSession } from './api/backend-client.ts';
 import { connectWebLive } from './api/live-client.ts';
 import { stageManifest } from '@tiktools/stage-alerts';
 import { stageSources } from './stage-sources.ts';
@@ -239,7 +239,14 @@ function applyPreferences(preferences?: CloudRecord) {
   }
 }
 
-async function loadWorkspace(owner: number): Promise<void> {
+// A valid saved caption, including one imported from JSON, makes the editor
+// available. Opening the player and forwarding LIVE events remain explicit.
+function restoreCaptionPlugin() {
+  if (allProjects.value.some(item => item.available && captionProject.test(item.id))
+    && catalog.value.some(row => row.id === CAPTION_PLUGIN_ID && pluginInstallable(row))) installed.add(CAPTION_PLUGIN_ID);
+}
+
+async function loadWorkspace(owner: number, session?: WebSession): Promise<void> {
   const [, listings] = await Promise.all([refreshDocuments(owner), client.listWebPlugins()]);
   if (owner !== account) return;
   catalog.value = mergeCatalogTargets(WEB_PLUGIN_CATALOG, listings);
@@ -263,7 +270,7 @@ async function loadWorkspace(owner: number): Promise<void> {
         throw Error('Unknown project');
       }
       await client.publishOverlaySignal(id, payload, signal);
-      if (owner === account && !signal.aborted && id === projectId.value) show(payload);
+      if (owner === account && !signal.aborted && id === projectId.value) show(payload, true);
     },
   });
   control.current = rules;
@@ -273,13 +280,16 @@ async function loadWorkspace(owner: number): Promise<void> {
   if (rules.rules.stage && catalog.value.some(row => row.id === STAGE_ALERTS_PLUGIN_ID && pluginInstallable(row))) {
     installed.add(STAGE_ALERTS_PLUGIN_ID);
   }
-  // A caption document is the entire declarative plugin. Opening its editor is
-  // explicit and does not install Stage or grant permission to forward LIVE data.
-  if (allProjects.value.some(item => item.available && captionProject.test(item.id))
-    && catalog.value.some(row => row.id === CAPTION_PLUGIN_ID && pluginInstallable(row))) installed.add(CAPTION_PLUGIN_ID);
+  restoreCaptionPlugin();
   // The authenticated rules are ready. Opening IndexedDB must not delay the LIVE page.
   void automation.refresh();
   if (owner !== account) return;
+  // Closing the frame while documents are pending must cancel this sign-in.
+  if (session) {
+    storage.setItem(sessionKey, session.token);
+    storage.setItem(expiryKey, String(session.expiresAt));
+    storage.setItem(displayEmailKey, accountEmail.value);
+  }
   signedIn.value = true;
   if (!loginOnly && location.pathname.endsWith('/login.html')) {
     const app = new URL('./', location.href);
@@ -304,11 +314,8 @@ async function signIn(email: string, password: string, registering: boolean): Pr
     const session = await client.login(email, password, registering ? 'register' : 'login');
     if (owner !== account) return;
     sources.clear();
-    storage.setItem(sessionKey, session.token);
-    storage.setItem(expiryKey, String(session.expiresAt));
     accountEmail.value = email.trim();
-    storage.setItem(displayEmailKey, accountEmail.value);
-    await loadWorkspace(owner);
+    await loadWorkspace(owner, session);
     return undefined;
   } catch (error) {
     if (owner !== account) return;
@@ -416,6 +423,7 @@ async function savePortableDocument({ id, revision, document }: CloudRecord): Pr
     if (revision && record.revision !== revision + 1) throw new WebBackendError(409, 'Revision changed');
     documents.value = [...documents.value.filter(item => item.id !== record.id), record];
     if (id === 'preferences') applyPreferences(record);
+    if (captionProject.test(id)) restoreCaptionPlugin();
   } finally {
     if (owner === account) saving.value = false;
   }

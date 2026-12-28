@@ -140,7 +140,11 @@ export function hostedSnapshot({ actions, events, stage }: HostedRules, extensio
   const owner = targets?.find(item => item.id === firstProject) ?? targets?.[0];
   const available = targets ? !!owner : stage;
   const snapshot: BehaviorSnapshot = {
-    actions, events, plugins: [], actionTypes: [logType, ...browserActions.filter(type => canRun(type.id, extensions))],
+    // Older text fields also accepted the explicit ID of the first project.
+    // Present its one selectable alias without rewriting the stored document.
+    actions: actions.map(action => action.typeId === overlayAction && action.config.document === firstProject
+      ? { ...action, config: { ...action.config, document: 'main' } } : action),
+    events, plugins: [], actionTypes: [logType, ...browserActions.filter(type => canRun(type.id, extensions))],
     translations: actionTranslations(available ? translations : undefined),
   };
   for (const plugin of providers) {

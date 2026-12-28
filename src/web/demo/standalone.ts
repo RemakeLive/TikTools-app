@@ -1,6 +1,7 @@
 import { createApp, h, nextTick, ref, shallowRef } from 'vue';
 import { installRemakeLocale } from '@/shared/i18n/remake-ui.ts';
 import { currentAppTheme } from '@/shared/lib/app-theme.ts';
+import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
 import { DEMO_STORAGE_PREFIX } from './contract.ts';
 import { bootDemo } from './mount-demo.ts';
@@ -119,12 +120,18 @@ export async function mountStandalone(
     render: () => source.value ? h(BaseDialog, {
       open: true, title, width: 432, closable: !workspace.value,
       'onUpdate:open': (value: boolean) => { if (!value && !workspace.value) close(); },
-    }, () => h('iframe', {
-      ref: frame, class: 'demo-app-access', title, height: height.value,
-      'aria-busy': pending.value || undefined,
-      'data-workspace': workspace.value || undefined,
-      src: source.value, referrerpolicy: 'no-referrer',
-    })) : null,
+    }, () => [
+      h('iframe', {
+        ref: frame, class: 'demo-app-access', title, height: height.value,
+        'aria-busy': pending.value || undefined,
+        'data-workspace': workspace.value || undefined,
+        src: source.value, referrerpolicy: 'no-referrer',
+      }),
+      pending.value && h('div', { class: 'demo-app-pending' }, [
+        h('progress', { 'aria-label': title }),
+        h(BaseButton, { onClick: close }, () => toolbarCopy[options.locale].demo),
+      ]),
+    ]) : null,
   });
   access.use(installRemakeLocale);
   function navigate() {
