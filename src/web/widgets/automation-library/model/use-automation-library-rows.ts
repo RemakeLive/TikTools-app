@@ -66,6 +66,8 @@ export function useAutomationLibraryRows(props: Readonly<AutomationLibraryProps>
           name: action.name,
           enabled: action.enabled,
           typeId: action.typeId,
+          icon: type?.icon,
+          tag: type?.tag,
           type: type ? localizedText(type.title) : action.typeId,
           detail: describeAction(action),
           missing: !props.availableTypes.has(action.typeId),

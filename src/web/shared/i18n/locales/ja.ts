@@ -751,7 +751,7 @@ export default {
       emptyEvents: "イベントはまだありません",
       emptyEventsHint: "イベントは、アクションをいつ実行するかを決めます。",
       emptyActions: "アクションはまだありません",
-      emptyActionsHint: "URLの呼び出し、イベントの送出、ポイント付与など、組み込みアクションから始められます。",
+      emptyActionsHint: "アクションを作成してイベントに関連付けます。",
       noMatches: "「{query}」に一致するものはありません。",
       columns: {
         enabled: "有効",
@@ -847,13 +847,9 @@ export default {
     },
     picker: {
       title: "新規アクション",
-      lead: "組み込みの種類は追加の準備なしで使えます。その他の種類は、インストール済みプラグインが提供します。",
       search: "アクションの種類を検索…",
       builtin: "組み込み",
-      builtinNote: "常に利用可能",
       empty: "一致するアクションの種類はありません。",
-      missingTitle: "必要なアクションがありませんか？",
-      missingLead: "音声、読み上げ、配信ソフトなど、依存関係が必要な機能はプラグインで提供されます。",
       browsePlugins: "プラグインを探す",
     },
     conflict: {
@@ -981,7 +977,7 @@ export default {
       missing: "この条件には値が必要です。",
       templates: "テンプレート…",
       templatesTitle: "条件テンプレート",
-      templatesLead: "テンプレートは下の条件を置き換えます。適用後も変更できます。",
+      templatesLead: "このテンプレートを適用すると、現在の条件が置き換わります。",
       templatesEmpty: "一致するテンプレートはありません。",
       apply: "適用",
       configure: "{title}を設定",

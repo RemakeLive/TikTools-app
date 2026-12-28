@@ -27,6 +27,7 @@ interface HostedPluginOptions {
 export type HostedPlugins = ReturnType<typeof createHostedPlugins>;
 
 export const STAGE_ALERTS_PLUGIN_ID = 'tiktools.stage-alerts';
+export const CAPTION_PLUGIN_ID = 'overlay.declarative';
 
 /** Honest web catalog: web plugins can install; desktop plugins stay visible and locked. */
 export const WEB_PLUGIN_CATALOG: readonly WebPluginListing[] = [
@@ -42,9 +43,9 @@ export const WEB_PLUGIN_CATALOG: readonly WebPluginListing[] = [
     summary: copy => copy.inference[engineFor(plugin)],
   })),
   {
-    id: 'overlay.declarative',
+    id: CAPTION_PLUGIN_ID,
     title: copy => copy.declarativeTitle,
-    summary: copy => copy.declarativeUnavailable,
+    summary: copy => copy.captionSummary,
     targets: ['web'],
     runtime: 'declarative',
   },
@@ -99,6 +100,7 @@ export function pluginSupportsWeb(listing: WebPluginListing): boolean {
 export function pluginInstallable(listing: WebPluginListing): boolean {
   if (!pluginSupportsWeb(listing)) return false;
   if (listing.runtime === 'iframe') return listing.id === STAGE_ALERTS_PLUGIN_ID;
+  if (listing.runtime === 'declarative') return listing.id === CAPTION_PLUGIN_ID;
   return listing.runtime === 'browser' && providers.some(plugin => plugin.id === listing.id);
 }
 
@@ -115,7 +117,7 @@ export function createHostedPlugins(host: HostedPluginOptions) {
         summary: entry.summary(copy),
         group: desktopOnly ? { id: 'desktop', label: copy.desktopPlugins } : { id: 'web', label: copy.webPlugins },
         installed: host.installed(entry.id),
-        unavailable: desktopOnly ? copy.desktopOnly : unsupported ? copy.declarativeUnavailable : undefined,
+        unavailable: desktopOnly ? copy.desktopOnly : unsupported ? copy.overlayFailed : undefined,
       };
     });
   });

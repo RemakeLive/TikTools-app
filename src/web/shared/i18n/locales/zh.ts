@@ -751,7 +751,7 @@ export default {
       emptyEvents: "暂无事件",
       emptyEventsHint: "事件决定何时运行操作。",
       emptyActions: "暂无操作",
-      emptyActionsHint: "从内置操作开始：调用 URL、发出事件或发放积分。",
+      emptyActionsHint: "创建操作后，将其关联到事件。",
       noMatches: "没有匹配“{query}”的内容。",
       columns: {
         enabled: "开启",
@@ -847,13 +847,9 @@ export default {
     },
     picker: {
       title: "新建操作",
-      lead: "内置类型无需额外组件。其余类型由已安装的插件提供。",
       search: "搜索操作类型…",
       builtin: "内置",
-      builtinNote: "始终可用",
       empty: "没有匹配的操作类型。",
-      missingTitle: "缺少某种操作？",
-      missingLead: "需要音频、语音或直播软件等依赖项的功能由插件提供。",
       browsePlugins: "浏览插件",
     },
     conflict: {
@@ -981,7 +977,7 @@ export default {
       missing: "此条件需要一个值。",
       templates: "模板…",
       templatesTitle: "条件模板",
-      templatesLead: "模板会替换下方条件。之后仍可修改。",
+      templatesLead: "应用此模板将替换当前条件。",
       templatesEmpty: "没有匹配的模板。",
       apply: "应用",
       configure: "配置 {title}",

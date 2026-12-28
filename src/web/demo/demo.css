@@ -49,6 +49,14 @@ html[data-demo-showcase] #demo-controls { display:none; }
 .base-dialog:has(.demo-app-access) .base-dialog__title::before { content:''; width:24px; height:24px; background:url('../../icon.svg') center/contain no-repeat; }
 .base-dialog__body:has(.demo-app-access) { padding:0; }
 .demo-app-access { display:block; width:100%; border:0; }
+/* Keep the frame mounted during restoration without flashing the login shell. */
+.base-dialog[open]:has(.demo-app-access[aria-busy="true"]) {
+  inset: 0 0 auto; margin: 0; width: 100% !important; max-width: none;
+  height: 3px; min-height: 0; border: 0; border-radius: 0; box-shadow: none;
+  background: var(--color-accent); overflow: hidden;
+}
+.base-dialog:has(.demo-app-access[aria-busy="true"])::backdrop { background: transparent; cursor: progress; }
+.base-dialog:has(.demo-app-access[aria-busy="true"]) > * { visibility: hidden; }
 /* Expand the existing frame in place. Moving it would reload the web app. */
 .base-dialog[open]:has(.demo-app-access[data-workspace]) {
   position:fixed; inset:0; margin:0; width:100vw !important; height:100dvh;

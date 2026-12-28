@@ -4,7 +4,7 @@ import { messageLimit } from '@tiktools/stage-alerts';
 import type { BehaviorRun, LiveAction, LiveEvent } from '@automation/behavior/types.ts';
 import { actionMessages } from './browser-actions.ts';
 import { bonusId, moderationId, speechId, validModerationRule } from './browser-action-ids.ts';
-import { canRun, type Extensions } from './inference-plugins.ts';
+import { canRun } from './inference-plugins.ts';
 import { speechQueue } from './speech-queue.ts';
 import { planEvent } from './rule-plan.ts';
 import { renderTemplate } from '@automation/behavior/templates.ts';
@@ -16,13 +16,13 @@ import { ControlCallError } from '@/shared/api/control-client.ts';
 import { variableText } from '@/entities/runtime-global/lib/runtime-variable.ts';
 import type { WebLiveEvent } from './api/live-client.ts';
 import type { StageSignal } from './stage-live.ts';
-import { supportedAction, supportedEvent, type HostedRules } from './hosted-rules.ts';
+import { hasDestination, supportedAction, supportedEvent, type HostedExtensions, type HostedRules } from './hosted-rules.ts';
 import { isHostedTrigger } from './triggers.ts';
 
 export type PublishAlert = (id: string, payload: StageSignal, abort: AbortSignal) => Promise<void>;
 
 export function createRuleRunner(read: () => HostedRules, publish: PublishAlert, report: (run: BehaviorRun) => void,
-  extensions?: Extensions) {
+  extensions?: HostedExtensions) {
   const runs: BehaviorRun[] = [];
   const cooldown = new Map<string, number>();
   // Reconnect clears the feed, but replayed IDs must not trigger effects a second time.
@@ -59,8 +59,8 @@ export function createRuleRunner(read: () => HostedRules, publish: PublishAlert,
       summary = '+' + action.config.amount;
     } else if (overlay) {
       const target = String(action.config.document);
-      if (!stage || !summary.trim() || summary.length > messageLimit || (effects && pending >= 3)) {
-        error = 'Check that Stage Alerts is installed and the message fits the selected overlay.';
+      if (!hasDestination(action, stage, extensions) || !summary.trim() || summary.length > messageLimit || (effects && pending >= 3)) {
+        error = 'Check that the selected overlay is installed and the message fits.';
       } else if (effects) {
         pending++;
         try {

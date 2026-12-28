@@ -753,7 +753,7 @@ export default {
       emptyEvents: 'Nenhum evento ainda',
       emptyEventsHint: 'Um evento define quando suas ações são executadas.',
       emptyActions: 'Nenhuma ação ainda',
-      emptyActionsHint: 'Comece com uma integrada: chamar uma URL, emitir um evento ou dar pontos.',
+      emptyActionsHint: 'Crie uma ação e vincule-a a um evento.',
       noMatches: 'Nada corresponde a “{query}”.',
       columns: {
         enabled: 'Ativo',
@@ -849,13 +849,9 @@ export default {
     },
     picker: {
       title: 'Nova ação',
-      lead: 'Os tipos integrados não precisam de nada mais. Os demais vêm de plugins instalados.',
       search: 'Pesquisar tipos de ação…',
       builtin: 'Integrado',
-      builtinNote: 'Sempre disponível',
       empty: 'Nenhum tipo de ação corresponde.',
-      missingTitle: 'Falta uma ação?',
-      missingLead: 'Tudo o que depende de uma dependência, como áudio, voz ou software de transmissão, chega com um plugin.',
       browsePlugins: 'Explorar plugins',
     },
     conflict: {
@@ -983,7 +979,7 @@ export default {
       missing: 'Esta condição precisa de um valor.',
       templates: 'Modelos…',
       templatesTitle: 'Modelos de condição',
-      templatesLead: 'Um modelo substitui as condições abaixo. Você ainda pode alterá-las depois.',
+      templatesLead: 'Aplicar este modelo substitui as condições atuais.',
       templatesEmpty: 'Nenhum modelo corresponde.',
       apply: 'Aplicar',
       configure: 'Configurar {title}',

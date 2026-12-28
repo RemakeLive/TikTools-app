@@ -4,32 +4,12 @@
   color: var(--color-text-muted);
 }
 
-.rule-templates__toolbar {
+.rule-templates__trigger {
   display: flex;
+  align-items: center;
   gap: var(--space-2);
-  margin-bottom: var(--space-4);
-}
-
-.rule-templates__search {
-  flex: 1;
-}
-
-.rule-templates__grid {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  max-height: min(55vh, 460px);
-  overflow-y: auto;
-  background: var(--color-bg-panel);
-}
-
-
-.rule-templates__badge {
-  background: var(--color-bg-control);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-regular);
-  color: var(--color-text-muted);
-  white-space: normal;
+  margin-top: var(--space-2);
+  color: var(--color-text);
 }
 
 .rule-templates__problem {

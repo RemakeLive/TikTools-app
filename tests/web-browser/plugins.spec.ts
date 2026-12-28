@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { entry, openTab, openController } from './workspace.ts';
+import { entry, installStage, openTab, openController } from './workspace.ts';
 
 test('web plugins install in an opaque sandbox and desktop plugins stay locked', async ({ page }) => {
   await openController(page);
@@ -27,8 +27,8 @@ test('web plugins install in an opaque sandbox and desktop plugins stay locked',
   }
 
   const declarative = page.locator('[data-plugin-id="overlay.declarative"]');
-  await expect(declarative.getByText('Declarative overlays are not available in the web app yet.')).toBeVisible();
-  await expect(declarative.getByRole('button', { name: 'Install' })).toBeDisabled();
+  await expect(declarative).toContainText('Show text alerts for gifts, follows and chat in OBS.');
+  await expect(declarative.getByRole('button', { name: /^(Install|Open)$/ })).toBeEnabled();
   await expect(page.locator('[data-stage-alerts]')).toHaveCount(0);
 
   await page.locator('[data-plugin-id="tiktools.stage-alerts"]').getByRole('button', { name: /^(Install|Open)$/ }).click();
@@ -91,4 +91,72 @@ test('the account remembers browser plugins without downloading weights or auto-
   await openTab(page, 'Plugins');
   await expect(install).toBeEnabled();
   expect(models).toEqual([]);
+});
+
+test('declarative captions use their own saved project and inert OBS output on mobile', async ({ page, browser }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await openController(page);
+  await installStage(page);
+  const source = page.locator('[data-overlay-url] input');
+  const stageUrl = await source.inputValue();
+  await openTab(page, 'Plugins');
+  const entry = page.locator('[data-plugin-id="overlay.declarative"]');
+  await entry.getByRole('button', { name: /^(Install|Open)$/ }).click();
+  const editor = page.locator('[data-caption-overlay]');
+  await expect(editor).toBeVisible();
+  await expect(editor.locator('[data-overlay-url] input')).toBeVisible();
+  const url = await source.inputValue();
+  expect(url !== stageUrl).toBe(true);
+  const message = editor.getByLabel('Alert message');
+  const send = editor.locator('[data-overlay-test] button');
+  const draft = page.frameLocator('[data-plugin-frame]').locator('[data-caption="follow"]');
+  const isolated = await browser.newContext();
+  const player = await isolated.newPage();
+  await player.goto(url);
+  await expect(player.locator('body')).toHaveAttribute('data-ready', 'true');
+  await test.step('edit a plain text message and persist the selected colors', async () => {
+    await editor.getByRole('radio', { name: 'Follow' }).click();
+    await message.fill('Hello <b>{name}</b>');
+    await editor.getByRole('radio', { name: 'Pink' }).click();
+    await editor.getByRole('radio', { name: '10 s' }).click();
+    await expect(draft).toHaveAttribute('data-accent', 'pink');
+    await expect(draft.locator('strong')).toHaveText('Hello <b>Luna</b>');
+    await expect(draft.locator('b')).toHaveCount(0);
+    await expect(send).toBeDisabled();
+    await editor.getByRole('button', { name: 'Save overlay' }).click();
+    await expect(editor.getByText('Overlay saved.')).toBeVisible();
+  });
+  await test.step('switch plugins and restore the same secret URL without publishing', async () => {
+    await openTab(page, 'Stage Alerts');
+    await expect(source).toHaveValue(stageUrl);
+    await openTab(page, 'Declarative overlay');
+    await expect(source).toHaveValue(url);
+    await page.reload();
+    await expect(message).toHaveValue('Hello <b>{name}</b>');
+    await expect(editor.getByRole('radio', { name: '10 s' })).toBeChecked();
+    await expect(editor.getByRole('checkbox')).not.toBeChecked();
+    await expect(source).toHaveValue(url);
+    await expect(player.locator('[data-overlay-alert]')).toHaveCount(0);
+    expect(await editor.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+  });
+  await send.click();
+  const output = player.locator('[data-overlay-alert]');
+  await expect(output).toHaveAttribute('data-accent', 'pink');
+  await expect(output.locator('strong')).toHaveText('Hello <b>Luna</b>');
+  await expect(output.locator('b,canvas')).toHaveCount(0);
+  await isolated.close();
+
+  await test.step('choose the saved caption project for a cloud action', async () => {
+    await openTab(page, 'Automations');
+    await page.getByRole('tab', { name: /^Actions/ }).click();
+    await page.locator('[data-guide="automation-new-record"]').click();
+    await page.locator('.type-picker__card').filter({ hasText: /show alert/i }).click();
+    const action = page.locator('.action-editor');
+    const target = action.getByRole('combobox', { name: 'Target document' });
+    await target.click();
+    await page.getByRole('option', { name: 'overlay-caption', exact: true }).click();
+    await action.getByRole('combobox', { name: 'Alert text' }).fill('Welcome');
+    await action.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(action.getByRole('button', { name: 'Delete…' })).toBeEnabled();
+  });
 });

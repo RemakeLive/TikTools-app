@@ -32,6 +32,12 @@ export async function mountStandalone(
   const source = ref('');
   const height = ref(440);
   const workspace = ref(false);
+  const pending = ref(false);
+  let deadline: number | undefined;
+  function ready() {
+    window.clearTimeout(deadline);
+    pending.value = false;
+  }
   const title = toolbarCopy[options.locale].webTitle;
   const root = document.documentElement;
   const mount = document.createElement('div');
@@ -60,12 +66,15 @@ export async function mountStandalone(
     url.searchParams.set('entry', 'login');
     url.searchParams.set('theme', currentAppTheme());
     if (resume) url.searchParams.set('resume', '1');
+    pending.value = true;
+    deadline = window.setTimeout(close, 35_000);
     height.value = 440;
     source.value = url.href;
   }
 
   function close() {
     if (!source.value) return;
+    ready();
     source.value = '';
     remember(false);
     resume = false;
@@ -87,11 +96,13 @@ export async function mountStandalone(
         || event.origin !== location.origin) return;
     if (event.data === 'tiktools:workspace-logout') return close();
     if (workspace.value) return;
+    if (event.data === 'tiktools:login-ready') return ready();
     if (event.data === 'tiktools:login-close') return close();
     if (event.data?.type === 'tiktools:login-size' && Number.isFinite(event.data.height)) {
       height.value = Math.max(240, Math.min(1200, event.data.height));
     }
     if (event.data !== 'tiktools:workspace-ready') return;
+    ready();
     workspace.value = true;
     remember(true);
     demo?.dispose();
@@ -110,6 +121,7 @@ export async function mountStandalone(
       'onUpdate:open': (value: boolean) => { if (!value && !workspace.value) close(); },
     }, () => h('iframe', {
       ref: frame, class: 'demo-app-access', title, height: height.value,
+      'aria-busy': pending.value || undefined,
       'data-workspace': workspace.value || undefined,
       src: source.value, referrerpolicy: 'no-referrer',
     })) : null,
@@ -124,6 +136,7 @@ export async function mountStandalone(
   window.addEventListener('popstate', navigate);
   window.addEventListener('message', message);
   access.onUnmount(() => {
+    window.clearTimeout(deadline);
     window.removeEventListener('popstate', navigate);
     window.removeEventListener('message', message);
   });

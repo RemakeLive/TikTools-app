@@ -1,5 +1,5 @@
-import { alertTarget, webProject } from './stage-target.ts';
-import { browserActions, actionTranslations, supportedBrowserAction } from './browser-actions.ts';
+import { alertTarget, captionProject, firstProject, webProject } from './stage-target.ts';
+import { browserActions, actionTranslations, actionLabel, supportedBrowserAction } from './browser-actions.ts';
 import { canRun, providers, type Extensions } from './inference-plugins.ts';
 import { validModerationRule } from './browser-action-ids.ts';
 import { isHostedVariableKey, isHostedVariableValue, HOSTED_VARIABLE_LIMIT } from './variable-limits.ts';
@@ -86,11 +86,22 @@ export function supportedAction(row: unknown): row is LiveAction {
   const { message, text, document } = row.config;
   if (row.typeId === logType.id) return typeof message === 'string' && Object.keys(row.config).length === 1;
   return row.typeId === overlayAction && typeof text === 'string' && typeof document === 'string' && document.length <= 64 &&
-    webProject.test(alertTarget(document)) && Object.keys(row.config).length === 2;
+    (webProject.test(alertTarget(document)) || captionProject.test(document)) && Object.keys(row.config).length === 2;
 }
 
 export function needsStage(action: LiveAction): boolean {
-  return action.typeId === overlayAction;
+  return action.typeId === overlayAction && !captionProject.test(String(action.config.document));
+}
+
+export interface HostedExtensions extends Extensions {
+  overlays?(): { id: string; pluginId: string; name: string }[];
+}
+
+export function hasDestination(action: LiveAction, stage: boolean, extensions?: HostedExtensions) {
+  if (action.typeId !== overlayAction) return true;
+  const id = alertTarget(String(action.config.document));
+  if (needsStage(action) && !stage) return false;
+  return extensions?.overlays?.().some(target => target.id === id) ?? needsStage(action);
 }
 
 export function supportedEvent(row: unknown): row is LiveEvent {
@@ -124,10 +135,13 @@ export function readRules(record?: CloudRecord): HostedRules {
   return rules;
 }
 
-export function hostedSnapshot({ actions, events, stage }: HostedRules, extensions?: Extensions): BehaviorSnapshot {
+export function hostedSnapshot({ actions, events, stage }: HostedRules, extensions?: HostedExtensions): BehaviorSnapshot {
+  const targets = extensions?.overlays?.();
+  const owner = targets?.find(item => item.id === firstProject) ?? targets?.[0];
+  const available = targets ? !!owner : stage;
   const snapshot: BehaviorSnapshot = {
     actions, events, plugins: [], actionTypes: [logType, ...browserActions.filter(type => canRun(type.id, extensions))],
-    translations: actionTranslations(stage ? translations : undefined),
+    translations: actionTranslations(available ? translations : undefined),
   };
   for (const plugin of providers) {
     const type = snapshot.actionTypes.find(action => action.id === plugin.webAction);
@@ -141,17 +155,27 @@ export function hostedSnapshot({ actions, events, stage }: HostedRules, extensio
       },
     });
   }
-  if (!stage) return snapshot;
+  if (!available) return snapshot;
+  const id = owner?.pluginId ?? pluginId;
+  const options = targets?.map(item => ({
+    value: item.id === firstProject ? 'main' : item.id,
+    label: { default: item.id, i18key: '' },
+  }));
   const types = actionTypes.filter(item => item.id === overlayAction).map((item): ActionTypeDefinition => ({
-    ...item, source: { kind: 'plugin', pluginId },
+    ...item, source: { kind: 'plugin', pluginId: id },
+    title: actionLabel('showAlert'), description: actionLabel('overlayHelp'),
     // The saved cloud scene owns its duration.
-    fields: item.fields.filter(field => ['text', 'document'].includes(field.key)).map(field => ({ ...field, kind: 'text' })),
+    fields: item.fields.filter(field => ['text', 'document'].includes(field.key)).map(field =>
+      field.key === 'document' && options?.length
+        ? { ...field, kind: 'select', options, value: owner?.id === firstProject ? 'main' : owner?.id ?? field.value }
+        : { ...field, kind: 'text' }),
   }));
   snapshot.actionTypes.push(...types);
   snapshot.plugins.push({
     available: true, installed: true, enabled: true, running: true,
     descriptor: {
-      id: pluginId, name: { default: stageManifest.name, i18key: '' }, version: stageManifest.version,
+      id, name: { default: [...new Set(targets?.map(target => target.name))].join(' / ') || stageManifest.name, i18key: '' },
+      version: id === pluginId ? stageManifest.version : '1',
       description: { default: stageManifest.description, i18key: '' }, dependency: { default: '', i18key: '' },
       permissions: [], actionTypeIds: types.map(item => item.id), eventTypeIds: [],
     },

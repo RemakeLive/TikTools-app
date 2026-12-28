@@ -20,10 +20,12 @@ describe('web plugin capability gating', () => {
     expect(pluginInstallable(stage)).toBe(true);
   });
 
-  test('declarative overlays stay unavailable until a runtime exists', () => {
+  test('only the reviewed caption renderer is available for declarative overlays', () => {
     const declarative = defined(WEB_PLUGIN_CATALOG.find(entry => entry.id === 'overlay.declarative'), 'declarative');
     expect(pluginSupportsWeb(declarative)).toBe(true);
-    expect(pluginInstallable(declarative)).toBe(false);
+    expect(pluginInstallable(declarative)).toBe(true);
+    expect(pluginInstallable({ ...declarative, id: 'unknown' })).toBe(false);
+    expect(pluginInstallable({ ...declarative, targets: ['desktop'] })).toBe(false);
   });
 
   test('native desktop plugins stay locked', () => {

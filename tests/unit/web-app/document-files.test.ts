@@ -6,6 +6,7 @@ import { createDocumentFiles, type DocumentFiles } from '@/web-app/document-file
 import { createHostedAutomation } from '@/web-app/hosted-automation.ts';
 import { readRules, rulesId, rulesSchema } from '@/web-app/hosted-rules.ts';
 import { firstProject, openStageRecord, projectDocument } from '@/web-app/stage-projects.ts';
+import { firstCaption } from '@/web-app/stage-target.ts';
 import { defined } from '@tests/shared/index.ts';
 
 const preferences = {
@@ -105,6 +106,26 @@ test('a restored overlay keeps its scene but receives a fresh ID without a brows
   const [saved] = defined(write.mock.calls[0], 'cloud write');
   expect(openStageRecord(saved, 'en')).toEqual({ settings: { ...settings, document: id }, trigger: 'follow' });
   expect(saved.document).not.toHaveProperty('token');
+  close();
+});
+
+test('caption imports stay in their own project family and reject unreviewed components', async () => {
+  const settings = { ...defaults(), document: firstCaption };
+  const document = projectDocument({ settings, trigger: 'chat' });
+  const original = { id: firstCaption, revision: 2, document };
+  const { files, write, close } = setup([original]);
+  const result = files.review(files.download(original));
+  if (typeof result === 'string') throw Error(result);
+  expect(result.target).toEqual({ id: firstCaption + '-2', revision: 0 });
+  expect(await result.apply()).toBe('saved');
+  const [saved] = defined(write.mock.calls[0], 'caption write');
+  const overlay = openStageRecord(saved, 'en');
+  expect(overlay?.trigger).toBe('chat');
+  expect(overlay?.settings.chat.message).toBe(settings.chat.message);
+  const first = defined(document.stage.scenes[0], 'first scene');
+  const layer = defined(first.layers[0], 'message');
+  layer.component = 'unreviewed';
+  expect(files.review(JSON.stringify(original))).toBe('invalid');
   close();
 });
 

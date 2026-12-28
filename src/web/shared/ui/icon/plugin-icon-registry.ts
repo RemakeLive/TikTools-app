@@ -73,6 +73,8 @@ const heuristics: ReadonlyArray<readonly [string, Component]> = [
   ['tts', IconVolume],
   ['audio', IconVolume],
   ['sound', IconVolume],
+  ['speak', IconVolume],
+  ['fetch', IconGlobe],
   ['video', IconVideo],
   ['stream', IconVideo],
   ['live', IconVideo],

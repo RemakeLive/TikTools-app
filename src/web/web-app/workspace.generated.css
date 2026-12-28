@@ -47,6 +47,17 @@ body #app { overflow: auto; }
   border-bottom: 1px solid var(--color-border-subtle);
 }
 .web-stage__projects > button { flex: none; }
+.web-stage__appearance {
+  display: flex;
+  gap: var(--space-4) var(--space-6);
+  flex-wrap: wrap;
+}
+.web-stage__appearance > div {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.web-stage__appearance > div > span { color: var(--color-text-muted); }
 .web-stage__composer {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -218,12 +229,16 @@ a.web-download {
 .web-handbook {
   display: inline-flex;
   align-items: center;
+  flex: none;
   gap: var(--space-2);
-  min-height: var(--control-height-lg);
-  color: var(--color-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  min-height: var(--control-height-md);
+  padding-inline: var(--space-4);
+  color: var(--color-text-muted);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  text-decoration: none;
 }
+.web-handbook:hover { background: var(--color-bg-hover); color: var(--color-text); }
 .web-handbook:focus-visible { outline: 2px solid var(--color-border-focus); }
 .web-handbook svg { flex: none; }
 .web-plugin-heading {

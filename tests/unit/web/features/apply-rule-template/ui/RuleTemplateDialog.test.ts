@@ -133,6 +133,21 @@ test('the templates modal has Templates, Cloud and Import tabs and starts on the
   expect(wrapper.find('.cloud-library').exists()).toBe(false);
 });
 
+test('the catalog searches translated trigger names and returns to the selected template', async () => {
+  await activateLocale('en');
+  const wrapper = mountTemplates();
+  const search = '.template-picker input';
+  const cards = '.rule-templates__card';
+  const local = defined(wrapper.findAll(cards).find(row => row.text().includes('Local one')));
+  const trigger = local.get('.rule-templates__trigger').text();
+  await wrapper.get(search).setValue(trigger);
+  const row = defined(wrapper.findAll(cards).find(entry => entry.text().includes('Local one')));
+  await row.trigger('click');
+  await defined(wrapper.findAll('.base-dialog__footer button').at(-1)).trigger('click');
+  expect(wrapper.get<HTMLInputElement>(search).element.value).toBe(trigger);
+  expect(document.activeElement?.getAttribute('aria-label')).toBe('Local one');
+});
+
 test('the Cloud tab shows the Cloud library without its own title box and imports through it', async () => {
   await activateLocale('en');
   const wrapper = mountTemplates({ tab: 'cloud' });

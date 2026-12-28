@@ -8,7 +8,7 @@ import { bonusId, moderationId, speechId, validSpeechText } from './browser-acti
 const amounts = ['1', '5', '10', '25', '50', '100'];
 const decisions = ['hide', 'mute'] as const;
 
-function label(key: keyof typeof actionCopy.en): Localized {
+export function actionLabel(key: keyof typeof actionCopy.en): Localized {
   return { default: actionCopy.en[key], i18key: 'automation.browser.' + key };
 }
 
@@ -35,23 +35,23 @@ const plugin = (id: string) => ({ ...base, source: { kind: 'plugin' as const, pl
 
 export const browserActions: ActionTypeDefinition[] = [
   {
-    ...plugin(manifests.speech.id), id: speechId, tag: 'tts', title: label('speak'), description: label('speechHelp'),
+    ...plugin(manifests.speech.id), id: speechId, tag: 'tts', title: actionLabel('speak'), description: actionLabel('speechHelp'),
     fields: [{
-      key: 'text', kind: 'textarea', label: label('text'), template: true,
+      key: 'text', kind: 'textarea', label: actionLabel('text'), template: true,
       value: '{{ event.user.nickname }}: {{ event.data.comment }}',
     }],
   },
   {
-    ...plugin(manifests.moderation.id), id: moderationId, tag: 'moderation', title: label('moderate'), description: label('moderationHelp'),
+    ...plugin(manifests.moderation.id), id: moderationId, tag: 'moderation', title: actionLabel('moderate'), description: actionLabel('moderationHelp'),
     fields: [{
-      key: 'mode', kind: 'select', label: label('mode'), value: 'hide', hint: label('requiresFilter'),
-      options: decisions.map(value => ({ value, label: label(value) })),
+      key: 'mode', kind: 'select', label: actionLabel('mode'), value: 'hide', hint: actionLabel('requiresFilter'),
+      options: decisions.map(value => ({ value, label: actionLabel(value) })),
     }],
   },
   {
-    ...base, source: { kind: 'builtin' }, id: bonusId, tag: 'points', title: label('bonus'), description: label('bonusHelp'),
+    ...base, source: { kind: 'builtin' }, id: bonusId, tag: 'points', title: actionLabel('bonus'), description: actionLabel('bonusHelp'),
     fields: [{
-      key: 'amount', kind: 'select', label: label('amount'), value: '10',
+      key: 'amount', kind: 'select', label: actionLabel('amount'), value: '10',
       options: amounts.map(value => ({ value, label: { default: value, i18key: '' } })),
     }],
   },

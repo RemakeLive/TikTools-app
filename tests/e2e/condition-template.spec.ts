@@ -40,6 +40,7 @@ for (const [mobile, trigger, locale] of [
     await catalog.getByRole('button', { name: t('automations.conditionPresets.likesGoalglobal') }).click();
     const title = t('automations.conditions.configure', { title: t('automations.conditionPresets.likesGoalglobal') });
     const dialog = page.getByRole('dialog', { name: title, exact: true });
+    await expect(dialog.getByText(t('automations.conditions.templatesLead'))).toBeVisible();
     await dialog.locator('input').fill('9007199254740993');
     await expect(dialog.getByRole('button', { name: t('automations.conditions.apply'), exact: true })).toBeDisabled();
     await dialog.getByRole('button', { name: t('common.cancel'), exact: true }).click();

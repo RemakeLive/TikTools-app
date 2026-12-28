@@ -1,4 +1,7 @@
-import { defaults, restoreStageDocument } from '@tiktools/stage-alerts';
+import { defaults, restoreStageDocument, type AlertSettings } from '@tiktools/stage-alerts';
+import { readCaption } from './caption-document.ts';
+import { captionProject } from './stage-target.ts';
+import { defaultTrigger, triggers, type Trigger } from './stage-live.ts';
 import { appearance } from './stage-appearance.ts';
 import { connectOverlayPlayer } from './api/overlay-player.ts';
 import { createStagePreview } from './stage-preview.ts';
@@ -17,7 +20,8 @@ function outputState(ready: boolean, playing = false) {
 
 async function boot(): Promise<void> {
   if (!token || !relay) return;
-  let settings = defaults();
+  let settings: AlertSettings | undefined;
+  let fallback: Trigger = 'gift';
   const handle = await connectOverlayPlayer(token, relay, (alert) => {
     if (lifecycle.signal.aborted) return;
     if (alert.type === 'ready' || alert.type === 'stop') {
@@ -26,9 +30,14 @@ async function boot(): Promise<void> {
       document.body.dataset.ready = String(ready);
       if (ready) return;
     }
-    if (alert.type === 'stop' || !alert.text) return preview.clear();
+    if (alert.type === 'stop') return preview.clear();
+    const name = alert.name ?? fallback;
+    if (!alert.text || !settings || (captionProject.test(settings.document) && !triggers.some(kind => kind === name))) {
+      preview.clear();
+      return outputState(true);
+    }
     if (!node.isConnected) document.body.append(node);
-    preview.show(alert.text, alert.name, appearance(settings, alert.name), () => {
+    preview.show(alert.text, name, appearance(settings, name), () => {
       preview.clear();
       outputState(true);
     });
@@ -36,7 +45,12 @@ async function boot(): Promise<void> {
     outputState(true, Boolean(node.firstElementChild));
   }, lifecycle.signal, document => {
     settings = defaults();
+    fallback = defaultTrigger(document.stage);
     if (typeof document.local_id !== 'string') return;
+    if (captionProject.test(document.local_id)) {
+      settings = readCaption(document, document.local_id);
+      return;
+    }
     try {
       settings = restoreStageDocument(document, document.local_id);
     } catch {
