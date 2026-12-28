@@ -27,11 +27,11 @@ fallback. See [#428](https://github.com/RemakeLive/TikTools-app/issues/428).
 
 ## Run the Web app, Stage and RemakeBackend locally
 
-Run `bun scripts/task.ts web-app local` after `bun ci`. The launcher uses the trusted checkout at `~/Documentos/GitHub/RemakeBackend`. On other machines set `REMAKE_BACKEND_DIR` to its root. Use revision `d5e334750c723cd5638db414ab549a1f12592223` or a compatible successor. The first build requires Cargo and the dependencies for the hosted profile.
+Run `bun scripts/task.ts web-app local` after `bun ci`. The launcher uses the trusted checkout at `~/Documentos/GitHub/RemakeBackend`. On other machines set `REMAKE_BACKEND_DIR` to its root. Use revision `4ef467a6ddcd1eb2504964b14e919ca1ab77788f` or a compatible successor. The first build requires Cargo and the dependencies for the hosted profile.
 
 1. Open the printed demo URL and click **Go to app**, or open the printed app URL directly. The local site and backend use loopback ports 4175 and 4180. Stop the launcher before running browser tests on the same ports.
 2. Use only the disposable Playwright fixture account `creator@example.test` with the synthetic password `web-test-password`. Each start creates a new temporary database.
-3. Connect to `local-test`. This is the only supported channel. A local WebSocket cycles through a gift, a follow and a chat message every two seconds.
+3. Connect to `local-test`. The app sends `POST /v1/live/tiktok` with `{"uniqueId":"local-test"}` to the account backend. The account session is sent only as a bearer token in the `Authorization` header. The local backend runs in `web_dev` mode with a private store and streams synthetic chat, gift and follow events as newline-delimited JSON every two seconds. This setup supports only the fixture channel and requires no TikTok credentials.
 4. Install Stage Alerts, select a trigger and edit the message. **Test** sends one example. Copy the overlay URL to a separate browser profile or OBS and enable **Send new events to the overlay** to watch matching events. Reloading the player skips earlier messages.
 5. Stop with Ctrl+C. This stops the local services and removes the temporary build and database. Overlay URLs expire with the database.
 
@@ -46,7 +46,7 @@ bun scripts/dev/web-app-preflight.ts --backend http://127.0.0.1:4180 --site http
 ```
 
 To check the published Pages origin against the official backend manually, run `bun scripts/dev/web-app-preflight.ts --public`.
-The command sends only `OPTIONS` requests, without credentials or request bodies. It checks CORS for registration, sign-in, document and catalog reads, and sign-out. It also expects the server to reject an unlisted origin with HTTP 403. The check stops at the first failure.
+The command checks CORS with `OPTIONS` for registration, sign-in, document and catalog reads, TikTok LIVE and sign-out. It expects HTTP 403 for an unlisted origin. It then sends a bodyless `POST /v1/live/tiktok` and requires HTTP 401 before channel validation. Neither mode sends credentials or channel names, creates an account or starts a stream. The check stops at the first failure.
 Use the local browser suite above to verify authentication and workspace behavior. Run `bun test ./tests/bun/scripts/web-app-preflight.test.ts` for the offline checks with simulated responses.
 
 ## Cohort scripts

@@ -50,6 +50,13 @@ html[data-demo-showcase] #demo-controls { display:none; }
 .base-dialog:has(.demo-app-access) .base-dialog__title::before { content:''; width:24px; height:24px; background:url('../../icon.svg') center/contain no-repeat; }
 .base-dialog__body:has(.demo-app-access) { padding:0; }
 .demo-app-access { display:block; width:100%; border:0; }
+/* Expand the existing frame in place. Moving it would reload the web app. */
+.base-dialog[open]:has(.demo-app-access[data-workspace]) {
+  position:fixed; inset:0; margin:0; width:100vw !important; height:100dvh;
+  max-width:none; max-height:none; border:0; border-radius:0;
+}
+.base-dialog:has(.demo-app-access[data-workspace]) .base-dialog__header { display:none; }
+.demo-app-access[data-workspace] { height:100%; }
 .demo-toolbar__open-app { white-space:nowrap; flex:none; }
 @media (min-width:601px) and (max-width:850px) {
   .demo-toolbar__brand > span, .demo-toolbar__docs { display:none; }

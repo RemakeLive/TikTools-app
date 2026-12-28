@@ -1,6 +1,7 @@
 import { connectOverlay, type OverlaySignal } from '@tiktools/overlay-sdk';
 import { alertFromSignal, messageLimit, type AlertSettings } from '@tiktools/stage-alerts';
 import type { LiveEvent } from '@remakelive/ttl-live-events/types';
+import type { WebLiveEvent } from './api/live-client.ts';
 
 export const triggers = ['gift', 'follow', 'chat'] as const;
 export type Trigger = typeof triggers[number];
@@ -20,7 +21,7 @@ export function createStageFeed(receive: (signal: OverlaySignal) => void) {
       return () => { emit = undefined; };
     },
   }, receive);
-  function push(room: string, item: LiveEvent) {
+  function push(room: string, item: LiveEvent | WebLiveEvent) {
     if (!emit || !room || !item.msgId || item.msgId === '0' || item.isHistory) return;
     if (item.type === 'gift' && item.streakable && !item.repeatEnd) return;
     if (item.type !== 'chat' && item.type !== 'gift' && !(item.type === 'social' && item.action === 1)) return;

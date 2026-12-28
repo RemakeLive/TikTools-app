@@ -3,18 +3,7 @@ import { DEMO_STORAGE_PREFIX } from './contract.ts';
 
 /** Largest single message or stored value the demo accepts. The simulated wire imports the same limit. */
 export const maxPayloadSize = 2 * 1024 * 1024;
-
-export function memoryStorage(): Storage {
-  const data = new Map<string, string>();
-  return {
-    get length() { return data.size; },
-    clear: () => data.clear(),
-    getItem: (key) => data.get(key) ?? null,
-    key: (index) => [...data.keys()][index] ?? null,
-    removeItem: (key) => { data.delete(key); },
-    setItem: (key, value) => { data.set(key, String(value)); },
-  };
-}
+export { memoryStorage } from '@/shared/lib/app-storage.ts';
 
 /** Same-origin frames share physical storage; each demo instance owns only its prefix. */
 export function namespacedStorage(storage: Storage, instance: string): Storage {

@@ -1,8 +1,9 @@
 import { flushPromises } from '@vue/test-utils';
 import { afterEach, expect, test, vi } from 'vitest';
-import type { LiveRelaySession } from '@demo/runtime/live-relay.ts';
+
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import type { WebLiveEvent } from '@/web-app/api/live-client.ts';
+import type { WebLiveEvent, WebLiveSession } from '@/web-app/api/live-client.ts';
+import { installWorkspace } from '@/web-app/workspace.ts';
 import WebApp from '@/web-app/WebApp.vue';
 
 const live = vi.hoisted(() => ({
@@ -23,11 +24,8 @@ function requestUrl(input: RequestInfo | URL): string {
   return input.url;
 }
 
-function fakeLiveSession(): LiveRelaySession {
+function fakeLiveSession(): WebLiveSession {
   return {
-    roomId: '1',
-    snapshot: null,
-    stats: () => ({ messages: 0, bytes: 0, acks: 0, decodeErrors: 0 }),
     close() { /* The controller closes replaced sessions. */ },
     setCloseHandler() { /* Close handling is covered by live-session tests. */ },
   };
@@ -49,7 +47,7 @@ test('a late document list from a reset session never restores stale account dat
     if (url.endsWith('/v1/catalog')) return json({ error: 'unavailable' }, 500);
     return json({}, 404);
   });
-  const wrapper = mountWithPlugins(WebApp);
+  const wrapper = mountWithPlugins(WebApp, { global: { plugins: [installWorkspace] } });
   await flushPromises();
   expect(wrapper.text()).toContain('Sign in');
   documents.resolve(json([{
@@ -78,9 +76,11 @@ test('reduced motion paints the document when toggled and when restored from pre
     if (url.endsWith('/v1/catalog')) return json([]);
     return json({}, 404);
   });
-  const wrapper = mountWithPlugins(WebApp);
+  const wrapper = mountWithPlugins(WebApp, { global: { plugins: [installWorkspace] } });
   await flushPromises();
   expect(document.documentElement.hasAttribute('data-reduced-motion')).toBe(true);
+  await wrapper.get('a[href="/settings"]').trigger('click');
+  await flushPromises();
   await wrapper.get('input[type="checkbox"]').setValue(false);
   expect(document.documentElement.hasAttribute('data-reduced-motion')).toBe(false);
   await wrapper.get('input[type="checkbox"]').setValue(true);
@@ -97,24 +97,42 @@ test('replacing a LIVE channel clears the previous creator feed before the new s
     return json({}, 404);
   });
   live.connectWebLive.mockImplementation(async (
+    _client: unknown,
     handle: string,
-    onEvents: (events: WebLiveEvent[]) => void,
+    _signal: AbortSignal,
+    onRoom: (room: string) => void,
+    onEvents: (room: string, event: WebLiveEvent) => void,
   ) => {
-    onEvents([{ kind: 'chat', text: handle + '-hello' }]);
+    onRoom(handle);
+    onEvents(handle, {
+      type: 'chat', msgId: '10', user: { uniqueId: 'user', nickname: 'User' },
+      isHistory: false, comment: handle + '-hello',
+    });
     return fakeLiveSession();
   });
-  const wrapper = mountWithPlugins(WebApp);
+  const wrapper = mountWithPlugins(WebApp, { global: { plugins: [installWorkspace] } });
   await flushPromises();
-  await wrapper.get('input[aria-label="Creator handle"]').setValue('creator-a');
-  const connect = wrapper.findAll('button').find(button => button.text() === 'Connect LIVE');
-  if (!connect) throw new Error('Missing Connect LIVE button');
-  await connect.trigger('click');
+  await wrapper.get('input[aria-label="Creator handle"]').setValue('creator_a');
+  await wrapper.get('.web-live form').trigger('submit');
   await flushPromises();
-  expect(wrapper.text()).toContain('creator-a-hello');
-  await wrapper.get('input[aria-label="Creator handle"]').setValue('creator-b');
-  await connect.trigger('click');
+  expect(wrapper.text()).toContain('creator_a-hello');
+  await wrapper.get('a[href="/connections"]').trigger('click');
   await flushPromises();
-  expect(wrapper.text()).toContain('creator-b-hello');
-  expect(wrapper.text()).not.toContain('creator-a-hello');
+  const field = wrapper.get('input[aria-label="Creator handle"]');
+  await field.setValue('@');
+  await wrapper.get('.web-live form').trigger('submit');
+  expect(wrapper.text()).toContain('Check the creator handle');
+  await field.setValue('@Creator_A');
+  await wrapper.get('.web-live form').trigger('submit');
+  await flushPromises();
+  expect(live.connectWebLive).toHaveBeenCalledTimes(1);
+  expect(wrapper.text()).toContain('creator_a-hello');
+  await wrapper.get('a[href="/connections"]').trigger('click');
+  await flushPromises();
+  await wrapper.get('input[aria-label="Creator handle"]').setValue('creator_b');
+  await wrapper.get('.web-live form').trigger('submit');
+  await flushPromises();
+  expect(wrapper.text()).toContain('creator_b-hello');
+  expect(wrapper.text()).not.toContain('creator_a-hello');
   wrapper.unmount();
 });

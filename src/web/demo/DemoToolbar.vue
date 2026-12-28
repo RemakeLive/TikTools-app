@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, ref, shallowRef, watch } from 'vue';
 import StageOutput from './alerts/StageOutput.vue';
 import { guideCopy } from './alerts/guide.ts';
 import { alertCopy } from './alerts/copy.ts';
@@ -7,7 +7,6 @@ import type { MonitorState } from './alerts/monitor.ts';
 import StageMonitor from './alerts/StageMonitor.vue';
 import { useMediaQuery } from '@/shared/composables/media-query.ts';
 import { useI18n } from 'vue-i18n';
-import { currentAppTheme } from '@/shared/lib/app-theme.ts';
 import { isLocale } from '@/shared/i18n/supported-locales.ts';
 import { tutorialCard } from '@/features/guided-help/model/tutorial-catalog.ts';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
@@ -68,6 +67,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   dismissWelcome: [skip: boolean];
+  openApp: [];
   locale: [value: DemoLocale];
   play: [];
   step: [];
@@ -102,46 +102,10 @@ const standalone = document.documentElement.dataset.demoStandalone === 'true';
 const canOpenApp = standalone && window === window.top;
 const welcomeCopy = computed(() => loginCopy[props.locale]);
 const skipWelcome = ref(false);
-const accessOpen = ref(false);
 function dismissWelcome(signIn = false) {
   emit('dismissWelcome', skipWelcome.value);
-  if (signIn) {
-    loginTheme.value = currentAppTheme();
-    accessButton.value = document.querySelector('.demo-toolbar__open-app');
-    accessOpen.value = true;
-  }
+  if (signIn) emit('openApp');
 }
-const accessFrame = ref<HTMLIFrameElement>();
-const loginHeight = ref(440);
-const accessButton = shallowRef<HTMLElement | null>(null);
-const loginTheme = ref(currentAppTheme());
-
-function openLogin(event: MouseEvent) {
-  accessButton.value = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
-  loginTheme.value = currentAppTheme();
-  accessOpen.value = true;
-}
-const appUrl = computed(() => new URL(`../app/?locale=${props.locale}`, document.baseURI).href);
-
-function onLoginMessage(event: MessageEvent) {
-  if (!accessOpen.value || !accessFrame.value || event.source !== accessFrame.value.contentWindow
-    || event.origin !== location.origin) return;
-  if (event.data === 'tiktools:login-close') accessOpen.value = false;
-  if (event.data?.type === 'tiktools:login-size' && Number.isFinite(event.data.height)) {
-    loginHeight.value = Math.max(240, Math.min(1200, event.data.height));
-  }
-  if (event.data !== 'tiktools:workspace-ready') return;
-  // The authenticated page restores its own session. No credentials cross the bridge.
-  location.assign(appUrl.value);
-}
-watch(accessOpen, open => {
-  if (open) window.addEventListener('message', onLoginMessage);
-  else {
-    window.removeEventListener('message', onLoginMessage);
-    void nextTick(() => accessButton.value?.focus());
-  }
-});
-onBeforeUnmount(() => window.removeEventListener('message', onLoginMessage));
 
 const compactStandalone = computed(() => compact.value && standalone);
 const controlsOpen = ref(!compact.value && (!standalone || new URLSearchParams(location.search).has(demoParam.scenario)));
@@ -264,7 +228,7 @@ function demoPreviewUrl(id: string): string {
         size="sm"
         variant="primary"
         aria-haspopup="dialog"
-        @click="openLogin"
+        @click="emit('openApp')"
       >{{ t.openApp }}</BaseButton>
     </div>
 
@@ -278,16 +242,6 @@ function demoPreviewUrl(id: string): string {
         <BaseButton block @click="dismissWelcome(true)">{{ welcomeCopy.signIn }}</BaseButton>
         <BaseCheckbox v-model="skipWelcome">{{ welcomeCopy.skip }}</BaseCheckbox>
       </div>
-    </BaseDialog>
-    <BaseDialog v-if="accessOpen" v-model:open="accessOpen" :title="t.webTitle" :width="432">
-      <iframe
-        ref="accessFrame"
-        class="demo-app-access"
-        :height="loginHeight"
-        :src="appUrl + '&entry=login&theme=' + loginTheme"
-        :title="t.webTitle"
-        referrerpolicy="no-referrer"
-      />
     </BaseDialog>
 
     <BaseButton

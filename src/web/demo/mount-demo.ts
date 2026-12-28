@@ -56,7 +56,13 @@ import type { ShowcaseFrameState } from './frame-messages.ts';
 /** Guide states in which a tour owns the demo; playback and frame commands wait for them to end. */
 const GUIDE_BUSY_STATES: readonly string[] = ['preparing', 'active'];
 const isGuideBusy = (guideState: string) => GUIDE_BUSY_STATES.includes(guideState);
-export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, storage: { clear(): void }, appearance: ReturnType<typeof installDemoAppearance>, preferences?: Storage) {
+export async function bootDemo(
+  options: ReturnType<typeof parseDemoOptions>,
+  storage: { clear(): void },
+  appearance: ReturnType<typeof installDemoAppearance>,
+  preferences?: Storage,
+  access?: { open(): void; returning: boolean },
+) {
   // Only the startup choice is shared across standalone tabs. Workspace state
   // and fictional account sessions stay isolated in their own demo instance.
   const preferenceKey = DEMO_STORAGE_PREFIX + 'startup-login';
@@ -104,8 +110,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   if (options.embed || !validDemoRoute(location.hash.slice(1))) location.hash = options.route;
   const recordFailure = () => diagnosticLog.record({ source: 'integrations', level: 'error', code: 'demo.simulated_action_failure', message: ({ en: 'Simulated action failed. Inspect the run result, then retry or reset.', es: 'Falló una acción simulada. Revisa el resultado y reintenta o reinicia.', pt: 'Uma ação simulada falhou. Confira o resultado e tente novamente ou reinicie.', fr: 'Une action simulée a échoué. Consultez le résultat, puis réessayez ou réinitialisez.', zh: '模拟操作失败。请检查执行结果，然后重试或重置。', ja: 'サンプルのアクションが失敗しました。実行結果を確認し、再試行するかリセットしてください。' })[options.locale], requestId: 'demo-request' });
   if (options.scenario === 'diagnostics') recordFailure();
-  const toolbar = document.querySelector('#demo-controls');
-  if (!(toolbar instanceof HTMLElement)) throw new Error('Demo controls element is missing.');
+
   const toolbarState = reactive({ paused: host.paused, busy: false, events: 0, status: 'ready' as PlaybackState['status'], guideState: 'idle', failure: false, ready: false, metrics: '', connectionCase: 'normal' as ConnectionCase, recommendedTour: scenarioTour(options.scenario), showStep: options.scenario === 'feed', showCases: options.scenario === 'connection' });
   let showcaseState: ShowcaseFrameState | undefined;
   let showcase: ShowcaseHandle | undefined;
@@ -173,19 +178,27 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     onCancelGuide: () => tourActions.stop?.(),
     onConnectionCase: changeConnectionCase,
     welcome: login.value,
+    onOpenApp() {
+      playback.pause();
+      audio.stop();
+      tourActions.stop?.();
+      access?.open();
+    },
     onDismissWelcome(skip: boolean) {
       promptEnabled.value = !skip;
       login.value = false;
     },
   });
   const integrated = document.documentElement.dataset.demoStandalone === 'true';
+  const toolbar = document.querySelector('#demo-controls');
   const toolbarApp = integrated ? undefined : createApp({ render: controls });
   if (toolbarApp) {
+    if (!(toolbar instanceof HTMLElement)) throw new Error('Demo controls element is missing.');
     toolbarApp.use(i18n);
     toolbarApp.use(installRemakeLocale);
     toolbarApp.config.idPrefix = 'demo-tools';
     toolbarApp.mount(toolbar);
-  } else toolbar.remove();
+  } else toolbar?.remove();
   let workspaceRouter: Router | undefined;
   const app = await mountWorkspace({ client, locale: options.locale, configure(app) {
     if (integrated) app.provide(menuAccessoryKey, defineComponent({
@@ -438,7 +451,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   };
   tourActions.stop = () => { tour?.stop('dismissed'); tour = undefined; toolbarState.guideState = 'idle'; };
 
-  if (entry && promptEnabled.value) login.value = true;
+  if (entry && !access?.returning && promptEnabled.value) login.value = true;
   toolbarState.ready = true;
   if (options.embed === 'feed') for (let index = 0; index < options.initialEvents; index += 1) await playback.step();
   // A direct inspector lesson needs a selectable event before the tour pauses playback.

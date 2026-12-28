@@ -4,6 +4,7 @@ import { siteConfig } from '../lib/site-config.ts';
 const usage = 'Usage: bun scripts/dev/web-app-preflight.ts --public | --backend http://127.0.0.1:PORT --site http://127.0.0.1:PORT';
 const timeoutMs = 10_000;
 const deniedOrigin = 'https://unlisted.invalid';
+const livePath = '/v1/live/tiktok';
 type Transport = (url: string, init: RequestInit) => Promise<Response>;
 
 function origins(args: string[]) {
@@ -33,6 +34,24 @@ function allows(headers: Headers, name: string, token: string): boolean {
     methods ? value.trim() === token : value.trim().toLowerCase() === token) ?? false;
 }
 
+async function probe(request: Transport, url: string, label: string, method: 'OPTIONS' | 'POST', headers: HeadersInit) {
+  let response: Response;
+  try {
+    response = await request(url, {
+      method,
+      credentials: 'omit',
+      redirect: 'error',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(timeoutMs),
+      headers,
+    });
+  } catch {
+    throw new Error(`${label} failed (network, timeout or redirect)`);
+  }
+  if (response.redirected) throw new Error(`${label} followed a redirect`);
+  return response;
+}
+
 export async function checkWebAppPreflight(args: string[], request: Transport): Promise<void> {
   const { backend, site } = origins(args);
   const checks = [
@@ -40,32 +59,23 @@ export async function checkWebAppPreflight(args: string[], request: Transport): 
     ['POST', '/v1/session', site],
     ['GET', '/v1/documents', site],
     ['GET', '/v1/catalog', site],
+    ['POST', livePath, site],
     ['DELETE', '/v1/session', site],
     ['POST', '/v1/session', deniedOrigin],
     ['POST', '/v1/register', deniedOrigin],
+    ['POST', livePath, deniedOrigin],
   ] as const;
   for (const [method, path, origin] of checks) {
     const denied = origin === deniedOrigin;
     const label = `${method} ${path}${denied ? ' (unlisted origin)' : ''}`;
-    const requested = method === 'POST' ? ['content-type'] : ['authorization', 'content-type'];
-    let response: Response;
-    try {
-      response = await request(backend + path, {
-        method: 'OPTIONS',
-        credentials: 'omit',
-        redirect: 'error',
-        signal: AbortSignal.timeout(timeoutMs),
-        headers: {
-          Origin: origin,
-          'Access-Control-Request-Method': method,
-          'Access-Control-Request-Headers': requested.join(', '),
-        },
-      });
-    } catch {
-      throw new Error(`${label} preflight failed (network, timeout or redirect)`);
-    }
+    const publicPost = method === 'POST' && path !== livePath;
+    const requested = publicPost ? ['content-type'] : ['authorization', 'content-type'];
+    const response = await probe(request, backend + path, `${label} preflight`, 'OPTIONS', {
+      Origin: origin,
+      'Access-Control-Request-Method': method,
+      'Access-Control-Request-Headers': requested.join(', '),
+    });
     const expected = denied ? 403 : 204;
-    if (response.redirected) throw new Error(`${label} preflight followed a redirect`);
     if (response.status !== expected) {
       throw new Error(`${label} preflight expected HTTP ${expected}, received ${response.status}`);
     }
@@ -83,12 +93,22 @@ export async function checkWebAppPreflight(args: string[], request: Transport): 
       }
     }
   }
+  // Authenticate before parsing the channel. A bodyless request cannot identify a creator.
+  const label = `Unauthenticated POST ${livePath}`;
+  const live = await probe(request, backend + livePath, label, 'POST', {
+    Origin: site,
+    'Content-Type': 'application/json',
+  });
+  if (live.status !== 401) throw new Error(`${label} expected HTTP 401, received ${live.status}`);
+  if (live.headers.get('access-control-allow-origin') !== site) {
+    throw new Error(`${label} returned an unexpected Access-Control-Allow-Origin`);
+  }
 }
 
 if (import.meta.main) {
   try {
     await checkWebAppPreflight(process.argv.slice(2), fetch);
-    console.log('Web app preflights passed for registration, sign-in, workspace loading, sign-out and unlisted origin rejection.');
+    console.log('Web app CORS checks passed. TikTok LIVE rejected the unauthenticated request.');
   } catch (error) {
     console.error(error instanceof Error ? error.message : 'Web app preflight failed');
     process.exitCode = 1;
