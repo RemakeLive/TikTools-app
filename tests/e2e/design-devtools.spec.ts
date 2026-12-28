@@ -105,12 +105,12 @@ test('finds a panel by its visible title and keeps visual edits across component
   const live = page.locator('.connections-page__live');
   const title = live.locator('h2');
   const original = t('connections.live.title');
-
   await test.step('filter repeated panel instances and preview the matching instance', async () => {
     await search.fill('BasePanel.vue');
     const panels = inspector.getByRole('button', { name: /BasePanel/ });
-    await expect(panels).toHaveCount(4);
-    const row = panels.filter({ hasText: original }).first();
+    await expect(panels).toHaveCount(3);
+    await expect(panels).toContainText([original, t('connections.explore.title'), t('connections.servers.title')]);
+    const row = panels.filter({ hasText: original });
     await row.hover();
     await expect(page.locator('.design-outline')).toContainText('BasePanel ·');
     await row.click();
@@ -152,11 +152,11 @@ test('picking a switch leaves it untouched and cancelling another pick keeps the
   const inspector = page.locator('.design-pane');
   const pick = inspector.getByRole('button', { name: t('designDevtools.pick') });
   await pick.click();
-  const toggle = page.locator('.connections-page__live .base-switch').first();
+  const toggle = page.getByRole('switch', { name: t('connections.monitor.start') });
   await toggle.hover();
   await expect(page.locator('.design-outline')).toContainText(/BaseSwitch · \d+ × \d+/);
   await toggle.click();
-  await expect(toggle.getByRole('switch')).not.toBeChecked();
+  await expect(toggle).not.toBeChecked();
   await expect(inspector.locator('.design-path')).toContainText('BaseSwitch.vue');
   await pick.click();
   await page.keyboard.press('Escape');

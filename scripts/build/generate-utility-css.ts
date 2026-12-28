@@ -8,6 +8,7 @@ import {
   GUIDED_HELP_RECIPE_MODULES,
   PLUGIN_RECIPE_MODULES,
   DEMO_STYLESHEETS,
+  DEVTOOLS_STYLESHEET,
 } from '../lib/utility-css-bundles.ts';
 
 import { pluginUiSource } from '../lib/plugin-web-sdk.ts';
@@ -183,6 +184,7 @@ async function main(): Promise<void> {
     ...PLUGIN_RECIPE_MODULES,
     ...GUIDED_HELP_RECIPE_MODULES,
     ...DEMO_STYLESHEETS,
+    DEVTOOLS_STYLESHEET,
   ]);
   await assertModulesRegistered('app', registeredModules, [...APP_SCAN_ROOTS, 'src/web/app/layout', 'src/web/app/design-devtools']);
   await assertModulesRegistered('plugin', registeredModules, PLUGIN_SCAN_ROOTS);
@@ -219,6 +221,7 @@ async function main(): Promise<void> {
     const devtoolsCss = await compile(
       join(temporary, 'devtools.css'),
       ['src/web/app/design-devtools', 'node_modules/@remakelive/ui/packages/devtools'],
+      DEVTOOLS_STYLESHEET,
     );
     const appGlobalCss = await compile(
       join(temporary, 'app-global.css'),
