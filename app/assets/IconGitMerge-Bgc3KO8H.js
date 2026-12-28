@@ -1,1 +1,0 @@
-import{tn as e}from"./BaseButton-Cwhyk248.js";import{g as t}from"./icons-DV7IoryW.js";var n=t,r=e;export{n,r as t};

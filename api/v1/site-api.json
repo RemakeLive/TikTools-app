@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedFrom": "tiktools-app",
+  "generatedFrom": "remakelive-studio",
   "demo": {
     "routes": [
       "/connections",
@@ -25235,7 +25235,7 @@
           "removeMessage": "This removes the installed package or local link. Built-in packages remain available.",
           "directorySource": "Choose a channel from {source}, then connect.",
           "discoveryGuide": "Connect manually",
-          "discoveryUnavailable": "Live discovery for {platform} is currently unavailable in TikTools.",
+          "discoveryUnavailable": "Live discovery for {platform} is currently unavailable in RemakeLive Studio.",
           "discoveryChoosePlatform": "Add or select a platform to get started.",
           "discoveryFindChannel": "Open {platform} and find the channel you want to follow.",
           "discoveryCopyChannel": "Copy the channel name from its profile or URL.",
@@ -25389,7 +25389,7 @@
           }
         },
         "schemaRenderer": {
-          "unsupported": "This part of the plugin page is not supported by this version of TikTools.",
+          "unsupported": "This part of the plugin page is not supported by this version of RemakeLive Studio.",
           "empty": "Nothing reported yet."
         },
         "codeEditor": {
@@ -25735,8 +25735,8 @@
               "dark": "Dark",
               "light": "Light",
               "system": "System",
-              "tiktoolsDark": "TikTools dark",
-              "tiktoolsLight": "TikTools light",
+              "tiktoolsDark": "RemakeLive Studio dark",
+              "tiktoolsLight": "RemakeLive Studio light",
               "default": "Remake dark",
               "remakeLight": "Remake light",
               "compact": "Compact",
@@ -26355,7 +26355,7 @@
           "title": "Application updates",
           "installed": "Installed version: {version}",
           "available": "Available version: {version}",
-          "upToDate": "TikTools is up to date.",
+          "upToDate": "RemakeLive Studio is up to date.",
           "lastChecked": "Last checked: {when}",
           "channel": "Update channel",
           "stable": "Stable",
@@ -26371,7 +26371,7 @@
           "downloading": "Downloading update…",
           "progress": "Downloading: {percent}%",
           "verifying": "Verifying update…",
-          "closing": "Closing TikTools to install the update…",
+          "closing": "Closing RemakeLive Studio to install the update…",
           "installing": "Waiting for install confirmation…",
           "manualRecovery": "You can also download a release manually:",
           "manual": "Automatic installation is unavailable. Download a release manually:"
@@ -26412,7 +26412,7 @@
             "of": "of"
           },
           "errors": {
-            "unreachable": "Couldn't reach TikTools Cloud. It may be starting up; try again in a moment.",
+            "unreachable": "Couldn't reach RemakeLive Studio Cloud. It may be starting up; try again in a moment.",
             "expired": "Your session expired. Sign in again.",
             "keychain": "The system keychain is unavailable, so you'll need to sign in again after a restart.",
             "failed": "Sign-in failed. Please try again."
@@ -27283,7 +27283,7 @@
             "scopeUser": "Per viewer",
             "scopeGlobal": "Global",
             "scopeHint": "Per viewer counts the cooldown for each person. Global uses one cooldown for everyone.",
-            "rawHotkey": "This trigger needs raw keyboard access on Wayland. TikTools will request it through the system authorization dialog.",
+            "rawHotkey": "This trigger needs raw keyboard access on Wayland. RemakeLive Studio will request it through the system authorization dialog.",
             "sentence": "When {trigger}{condition}, run {actions}.",
             "sentenceCondition": " and {filters}",
             "sentenceOneOf": "one of {names}",
@@ -27495,15 +27495,15 @@
             "already-installed": "This plugin is already installed.",
             "not-installed": "This plugin is not installed as a package.",
             "not-found": "The plugin was not found in any configured registry.",
-            "no-compatible-release": "No release of this plugin works with this version of TikTools on this computer.",
+            "no-compatible-release": "No release of this plugin works with this version of RemakeLive Studio on this computer.",
             "download-failed": "The package could not be downloaded.",
             "digest-mismatch": "The download does not match what the registry published, so it was discarded.",
             "signature-required": "This source only accepts signed packages, and this one is not signed.",
             "signature-invalid": "The package signature is broken; the package may have been tampered with.",
             "untrusted-publisher": "The package is signed by a publisher this source does not trust.",
             "revoked": "This package or its signing key has been revoked.",
-            "invalid-package": "The file is not a valid TikTools plugin package.",
-            "incompatible": "This plugin does not work with this version of TikTools.",
+            "invalid-package": "The file is not a valid RemakeLive Studio plugin package.",
+            "incompatible": "This plugin does not work with this version of RemakeLive Studio.",
             "consent-required": "The package changed since you reviewed it. Review it again.",
             "downgrade-blocked": "Installing an older version needs an explicit review.",
             "busy": "Another operation is already running for this plugin.",
@@ -27552,9 +27552,9 @@
             "trusted": "runs as trusted code",
             "isolated": "runs as a separate process",
             "sandboxed": "runs in a sandbox",
-            "trustedHint": "Native code runs inside TikTools with your user permissions. Only install it from publishers you trust.",
-            "isolatedHint": "It runs as its own program with your user permissions; a crash does not take TikTools down.",
-            "sandboxedHint": "It runs in a sandbox and can only use what TikTools grants it."
+            "trustedHint": "Native code runs inside RemakeLive Studio with your user permissions. Only install it from publishers you trust.",
+            "isolatedHint": "It runs as its own program with your user permissions; a crash does not take RemakeLive Studio down.",
+            "sandboxedHint": "It runs in a sandbox and can only use what RemakeLive Studio grants it."
           },
           "origin": {
             "registry": "Registry",
@@ -27565,10 +27565,10 @@
             "adopted": "Installed earlier"
           },
           "incompatible": {
-            "schema": "It uses a newer package format ({version}). Update TikTools.",
-            "protocol": "It speaks plugin protocol {version}, which this TikTools does not support.",
-            "abi": "It was built for native ABI {version}, which this TikTools does not support.",
-            "host-version": "It requires TikTools {required}; this is {host}.",
+            "schema": "It uses a newer package format ({version}). Update RemakeLive Studio.",
+            "protocol": "It speaks plugin protocol {version}, which this RemakeLive Studio does not support.",
+            "abi": "It was built for native ABI {version}, which this RemakeLive Studio does not support.",
+            "host-version": "It requires RemakeLive Studio {required}; this is {host}.",
             "target": "There is no build of it for this computer ({host}).",
             "runtime": "The {runtime} plugin runtime is not available on this computer."
           },
@@ -27581,7 +27581,7 @@
             "points_read": "Read viewer points",
             "points_write": "Change viewer points",
             "events_publish": "Publish its own events",
-            "events_subscribe": "Observe TikTools events",
+            "events_subscribe": "Observe RemakeLive Studio events",
             "events_enrich": "Annotate live events",
             "ui_progress": "Show progress notifications",
             "media_pick": "Ask you to pick files",
@@ -27648,7 +27648,7 @@
           "versions": {
             "installed": "Installed version",
             "updated": "Last changed",
-            "unmanaged": "This package was installed before TikTools tracked plugin versions.",
+            "unmanaged": "This package was installed before RemakeLive Studio tracked plugin versions.",
             "retained": "Previous versions",
             "rollback": "Restore",
             "restoreLocal": "Restore local copy",
@@ -27705,7 +27705,7 @@
         },
         "plugins": {
           "messages": {
-            "pickerTitle": "Select a TikTools plugin",
+            "pickerTitle": "Select a RemakeLive Studio plugin",
             "tokenImported": "API token imported and saved.",
             "tokenSaved": "API token saved.",
             "provisionFailed": "Provisioning failed."
@@ -27733,12 +27733,12 @@
               "retryAfter": "Retry after",
               "updated": "Updated"
             },
-            "unsupported": "This part of the plugin page is not supported by this version of TikTools.",
+            "unsupported": "This part of the plugin page is not supported by this version of RemakeLive Studio.",
             "openWindow": "Open in separate window",
             "closeWindow": "Close plugin window",
             "reloadWindow": "Reload plugin view",
             "windowHint": "This plugin opens its own view in a separate window.",
-            "desktopOnly": "This plugin view is only available in the TikTools desktop app.",
+            "desktopOnly": "This plugin view is only available in the RemakeLive Studio desktop app.",
             "disabled": "This plugin is disabled. Enable it from the Plugins page to use its view.",
             "missing": "This plugin page is no longer available."
           },
@@ -27871,7 +27871,7 @@
           "connection": {
             "openGuided": "Open {name} on this computer and check the server address, then connect again.",
             "saved": "Connection saved.",
-            "signInHint": "Use your {name} administrator account once. TikTools saves the connection; your password is not stored.",
+            "signInHint": "Use your {name} administrator account once. RemakeLive Studio saves the connection; your password is not stored.",
             "noPlayback": "This server build has no audio playback. Use its desktop build to hear speech.",
             "connectGuided": "Connect {name}",
             "connected": "Connected",
@@ -27911,8 +27911,8 @@
             "gameplayReady": "API connected · Gameplay ready",
             "edit": "Edit settings",
             "invalidUrl": "Enter a valid http:// or https:// address.",
-            "hint": "TikTools allows an empty token on local servers, but the server may still require one. Remote servers always need one.",
-            "localNote": "This server runs on this machine, so TikTools allows an empty token, but the server itself may still require one.",
+            "hint": "RemakeLive Studio allows an empty token on local servers, but the server may still require one. Remote servers always need one.",
+            "localNote": "This server runs on this machine, so RemakeLive Studio allows an empty token, but the server itself may still require one.",
             "save": {
               "saving": "Saving…",
               "saved": "Saved",
@@ -27921,7 +27921,7 @@
           },
           "provision": {
             "title": "Get API token",
-            "lead": "Sign in once with the {name} admin account. TikTools mints an API token and saves it; the password is never stored.",
+            "lead": "Sign in once with the {name} admin account. RemakeLive Studio mints an API token and saves it; the password is never stored.",
             "adminId": "Admin ID",
             "adminPassword": "Admin password",
             "submit": "Get API token",
@@ -28543,10 +28543,10 @@
           "connection": "Conexión",
           "enableNamed": "Activar {platform}",
           "removeNamed": "Quitar {platform}",
-          "removeMessage": "Se eliminará el paquete instalado o su enlace local. Los paquetes incluidos en TikTools seguirán disponibles.",
+          "removeMessage": "Se eliminará el paquete instalado o su enlace local. Los paquetes incluidos en RemakeLive Studio seguirán disponibles.",
           "directorySource": "Elige un canal de {source} y pulsa Conectar.",
           "discoveryGuide": "Conectar manualmente",
-          "discoveryUnavailable": "TikTools todavía no puede explorar los directos de {platform}.",
+          "discoveryUnavailable": "RemakeLive Studio todavía no puede explorar los directos de {platform}.",
           "discoveryChoosePlatform": "Añade o selecciona una plataforma para empezar.",
           "discoveryFindChannel": "Abre {platform} y busca el canal que quieres seguir.",
           "discoveryCopyChannel": "Copia el nombre del canal desde su perfil o enlace.",
@@ -28700,7 +28700,7 @@
           }
         },
         "schemaRenderer": {
-          "unsupported": "Esta parte de la página del plugin no es compatible con esta versión de TikTools.",
+          "unsupported": "Esta parte de la página del plugin no es compatible con esta versión de RemakeLive Studio.",
           "empty": "Todavía no hay nada que mostrar."
         },
         "codeEditor": {
@@ -29046,8 +29046,8 @@
               "dark": "Oscuro",
               "light": "Claro",
               "system": "Sistema",
-              "tiktoolsDark": "TikTools oscuro",
-              "tiktoolsLight": "TikTools claro",
+              "tiktoolsDark": "RemakeLive Studio oscuro",
+              "tiktoolsLight": "RemakeLive Studio claro",
               "default": "Remake oscuro",
               "remakeLight": "Remake claro",
               "compact": "Compacto",
@@ -29666,7 +29666,7 @@
           "title": "Actualizaciones de la aplicación",
           "installed": "Versión instalada: {version}",
           "available": "Versión disponible: {version}",
-          "upToDate": "TikTools está actualizado.",
+          "upToDate": "RemakeLive Studio está actualizado.",
           "lastChecked": "Última comprobación: {when}",
           "channel": "Canal de actualización",
           "stable": "Estable",
@@ -29682,7 +29682,7 @@
           "downloading": "Descargando actualización…",
           "progress": "Descargando: {percent}%",
           "verifying": "Verificando actualización…",
-          "closing": "Cerrando TikTools para instalar la actualización…",
+          "closing": "Cerrando RemakeLive Studio para instalar la actualización…",
           "installing": "Esperando la confirmación de instalación…",
           "manualRecovery": "También puedes descargar una versión manualmente:",
           "manual": "La instalación automática no está disponible. Descarga una versión manualmente:"
@@ -29723,7 +29723,7 @@
             "of": "de"
           },
           "errors": {
-            "unreachable": "No se pudo contactar con TikTools Cloud. Puede estar iniciándose; inténtalo de nuevo en un momento.",
+            "unreachable": "No se pudo contactar con RemakeLive Studio Cloud. Puede estar iniciándose; inténtalo de nuevo en un momento.",
             "expired": "Tu sesión caducó. Vuelve a iniciar sesión.",
             "keychain": "El llavero del sistema no está disponible; tendrás que volver a iniciar sesión tras reiniciar.",
             "failed": "No se pudo iniciar sesión. Inténtalo de nuevo."
@@ -30594,7 +30594,7 @@
             "scopeUser": "Por espectador",
             "scopeGlobal": "Global",
             "scopeHint": "Por espectador cuenta el enfriamiento para cada persona. Global usa un único enfriamiento para todos.",
-            "rawHotkey": "Este disparador necesita acceso al teclado sin procesar en Wayland. TikTools lo solicitará mediante el diálogo de autorización del sistema.",
+            "rawHotkey": "Este disparador necesita acceso al teclado sin procesar en Wayland. RemakeLive Studio lo solicitará mediante el diálogo de autorización del sistema.",
             "sentence": "Cuando {trigger}{condition}, ejecutar {actions}.",
             "sentenceCondition": " y {filters}",
             "sentenceOneOf": "una de {names}",
@@ -30806,15 +30806,15 @@
             "already-installed": "Este plugin ya está instalado.",
             "not-installed": "Este plugin no está instalado como paquete.",
             "not-found": "No se encontró el plugin en ningún registro configurado.",
-            "no-compatible-release": "Ninguna versión de este plugin funciona con esta versión de TikTools en este equipo.",
+            "no-compatible-release": "Ninguna versión de este plugin funciona con esta versión de RemakeLive Studio en este equipo.",
             "download-failed": "No se pudo descargar el paquete.",
             "digest-mismatch": "La descarga no coincide con lo publicado por el registro y se descartó.",
             "signature-required": "Este origen solo acepta paquetes firmados y este no lo está.",
             "signature-invalid": "La firma del paquete está rota; el paquete pudo ser manipulado.",
             "untrusted-publisher": "El paquete está firmado por un editor en el que este origen no confía.",
             "revoked": "Este paquete o su clave de firma fueron revocados.",
-            "invalid-package": "El archivo no es un paquete de plugin de TikTools válido.",
-            "incompatible": "Este plugin no funciona con esta versión de TikTools.",
+            "invalid-package": "El archivo no es un paquete de plugin de RemakeLive Studio válido.",
+            "incompatible": "Este plugin no funciona con esta versión de RemakeLive Studio.",
             "consent-required": "El paquete cambió desde que lo revisaste. Revísalo de nuevo.",
             "downgrade-blocked": "Instalar una versión anterior necesita una revisión explícita.",
             "busy": "Ya hay otra operación en curso para este plugin.",
@@ -30863,9 +30863,9 @@
             "trusted": "se ejecuta como código de confianza",
             "isolated": "se ejecuta como un proceso aparte",
             "sandboxed": "se ejecuta en un entorno aislado",
-            "trustedHint": "El código nativo se ejecuta dentro de TikTools con tus permisos de usuario. Instálalo solo de editores en los que confíes.",
-            "isolatedHint": "Se ejecuta como un programa propio con tus permisos de usuario; si falla, TikTools sigue funcionando.",
-            "sandboxedHint": "Se ejecuta aislado y solo puede usar lo que TikTools le concede."
+            "trustedHint": "El código nativo se ejecuta dentro de RemakeLive Studio con tus permisos de usuario. Instálalo solo de editores en los que confíes.",
+            "isolatedHint": "Se ejecuta como un programa propio con tus permisos de usuario; si falla, RemakeLive Studio sigue funcionando.",
+            "sandboxedHint": "Se ejecuta aislado y solo puede usar lo que RemakeLive Studio le concede."
           },
           "origin": {
             "registry": "Registro",
@@ -30876,10 +30876,10 @@
             "adopted": "Instalado anteriormente"
           },
           "incompatible": {
-            "schema": "Usa un formato de paquete más nuevo ({version}). Actualiza TikTools.",
-            "protocol": "Usa el protocolo de plugins {version}, que esta versión de TikTools no admite.",
-            "abi": "Se compiló para la ABI nativa {version}, que esta versión de TikTools no admite.",
-            "host-version": "Requiere TikTools {required}; esta es la {host}.",
+            "schema": "Usa un formato de paquete más nuevo ({version}). Actualiza RemakeLive Studio.",
+            "protocol": "Usa el protocolo de plugins {version}, que esta versión de RemakeLive Studio no admite.",
+            "abi": "Se compiló para la ABI nativa {version}, que esta versión de RemakeLive Studio no admite.",
+            "host-version": "Requiere RemakeLive Studio {required}; esta es la {host}.",
             "target": "No hay una compilación para este equipo ({host}).",
             "runtime": "El entorno de plugins {runtime} no está disponible en este equipo."
           },
@@ -30892,7 +30892,7 @@
             "points_read": "Leer los puntos de los espectadores",
             "points_write": "Cambiar los puntos de los espectadores",
             "events_publish": "Publicar sus propios eventos",
-            "events_subscribe": "Observar los eventos de TikTools",
+            "events_subscribe": "Observar los eventos de RemakeLive Studio",
             "events_enrich": "Anotar eventos en directo",
             "ui_progress": "Mostrar avisos de progreso",
             "media_pick": "Pedirte que elijas archivos",
@@ -30959,7 +30959,7 @@
           "versions": {
             "installed": "Versión instalada",
             "updated": "Último cambio",
-            "unmanaged": "Este paquete se instaló antes de que TikTools registrara las versiones de los plugins.",
+            "unmanaged": "Este paquete se instaló antes de que RemakeLive Studio registrara las versiones de los plugins.",
             "retained": "Versiones anteriores",
             "rollback": "Restaurar",
             "restoreLocal": "Restaurar copia local",
@@ -31016,7 +31016,7 @@
         },
         "plugins": {
           "messages": {
-            "pickerTitle": "Selecciona un plugin de TikTools",
+            "pickerTitle": "Selecciona un plugin de RemakeLive Studio",
             "tokenImported": "Token de API importado y guardado.",
             "tokenSaved": "Token de API guardado.",
             "provisionFailed": "No se pudo obtener el token de API."
@@ -31044,12 +31044,12 @@
               "retryAfter": "Reintenta en",
               "updated": "Actualizado"
             },
-            "unsupported": "Esta parte de la página del plugin no es compatible con esta versión de TikTools.",
+            "unsupported": "Esta parte de la página del plugin no es compatible con esta versión de RemakeLive Studio.",
             "openWindow": "Abrir en ventana aparte",
             "closeWindow": "Cerrar la ventana del plugin",
             "reloadWindow": "Recargar la vista del plugin",
             "windowHint": "Este plugin abre su propia vista en una ventana aparte.",
-            "desktopOnly": "Esta vista del plugin solo está disponible en la aplicación de escritorio de TikTools.",
+            "desktopOnly": "Esta vista del plugin solo está disponible en la aplicación de escritorio de RemakeLive Studio.",
             "disabled": "Este plugin está deshabilitado. Actívalo desde la página de Plugins para usar su vista.",
             "missing": "Esta página del plugin ya no está disponible."
           },
@@ -31182,7 +31182,7 @@
           "connection": {
             "openGuided": "Abre {name} en este equipo y comprueba la dirección del servidor. Después vuelve a conectar.",
             "saved": "Conexión guardada.",
-            "signInHint": "Inicia sesión una vez con la cuenta de administrador de {name}. TikTools guarda la conexión; no guarda tu contraseña.",
+            "signInHint": "Inicia sesión una vez con la cuenta de administrador de {name}. RemakeLive Studio guarda la conexión; no guarda tu contraseña.",
             "noPlayback": "Esta compilación del servidor no reproduce audio. Usa la versión de escritorio para escuchar las voces.",
             "connectGuided": "Conectar {name}",
             "connected": "Conectado",
@@ -31222,8 +31222,8 @@
             "gameplayReady": "API conectada · Juego listo",
             "edit": "Editar ajustes",
             "invalidUrl": "Introduce una dirección http:// o https:// válida.",
-            "hint": "TikTools permite un token vacío en servidores locales, pero el servidor puede seguir exigiéndolo. Los servidores remotos siempre lo necesitan.",
-            "localNote": "Este servidor se ejecuta en este equipo, así que TikTools permite un token vacío, aunque el propio servidor puede exigirlo.",
+            "hint": "RemakeLive Studio permite un token vacío en servidores locales, pero el servidor puede seguir exigiéndolo. Los servidores remotos siempre lo necesitan.",
+            "localNote": "Este servidor se ejecuta en este equipo, así que RemakeLive Studio permite un token vacío, aunque el propio servidor puede exigirlo.",
             "save": {
               "saving": "Guardando…",
               "saved": "Guardado",
@@ -31232,7 +31232,7 @@
           },
           "provision": {
             "title": "Obtener token de API",
-            "lead": "Inicia sesión una vez con la cuenta de administrador de {name}. TikTools genera un token de API y lo guarda; la contraseña nunca se almacena.",
+            "lead": "Inicia sesión una vez con la cuenta de administrador de {name}. RemakeLive Studio genera un token de API y lo guarda; la contraseña nunca se almacena.",
             "adminId": "ID de administrador",
             "adminPassword": "Contraseña de administrador",
             "submit": "Obtener token de API",
@@ -31854,10 +31854,10 @@
           "connection": "Conexão",
           "enableNamed": "Ativar {platform}",
           "removeNamed": "Remover {platform}",
-          "removeMessage": "O pacote instalado ou o vínculo local será removido. Os pacotes incluídos no TikTools permanecerão disponíveis.",
+          "removeMessage": "O pacote instalado ou o vínculo local será removido. Os pacotes incluídos no RemakeLive Studio permanecerão disponíveis.",
           "directorySource": "Escolha um canal de {source} e clique em Conectar.",
           "discoveryGuide": "Conectar manualmente",
-          "discoveryUnavailable": "A exploração de transmissões do {platform} ainda não está disponível no TikTools.",
+          "discoveryUnavailable": "A exploração de transmissões do {platform} ainda não está disponível no RemakeLive Studio.",
           "discoveryChoosePlatform": "Adicione ou selecione uma plataforma para começar.",
           "discoveryFindChannel": "Abra {platform} e localize o canal que deseja acompanhar.",
           "discoveryCopyChannel": "Copie o nome do canal do perfil ou do link.",
@@ -32011,7 +32011,7 @@
           }
         },
         "schemaRenderer": {
-          "unsupported": "Esta parte da página do plugin não é suportada por esta versão do TikTools.",
+          "unsupported": "Esta parte da página do plugin não é suportada por esta versão do RemakeLive Studio.",
           "empty": "Nada informado ainda."
         },
         "codeEditor": {
@@ -32357,8 +32357,8 @@
               "dark": "Escuro",
               "light": "Claro",
               "system": "Sistema",
-              "tiktoolsDark": "TikTools escuro",
-              "tiktoolsLight": "TikTools claro",
+              "tiktoolsDark": "RemakeLive Studio escuro",
+              "tiktoolsLight": "RemakeLive Studio claro",
               "default": "Remake escuro",
               "remakeLight": "Remake claro",
               "compact": "Compacto",
@@ -32977,7 +32977,7 @@
           "title": "Atualizações do aplicativo",
           "installed": "Versão instalada: {version}",
           "available": "Versão disponível: {version}",
-          "upToDate": "O TikTools está atualizado.",
+          "upToDate": "O RemakeLive Studio está atualizado.",
           "lastChecked": "Última verificação: {when}",
           "channel": "Canal de atualização",
           "stable": "Estável",
@@ -32993,7 +32993,7 @@
           "downloading": "Baixando atualização…",
           "progress": "Baixando: {percent}%",
           "verifying": "Verificando atualização…",
-          "closing": "Fechando o TikTools para instalar a atualização…",
+          "closing": "Fechando o RemakeLive Studio para instalar a atualização…",
           "installing": "Aguardando confirmação da instalação…",
           "manualRecovery": "Você também pode baixar uma versão manualmente:",
           "manual": "A instalação automática não está disponível. Baixe uma versão manualmente:"
@@ -33034,7 +33034,7 @@
             "of": "de"
           },
           "errors": {
-            "unreachable": "Não foi possível acessar o TikTools Cloud. Ele pode estar iniciando; tente novamente em instantes.",
+            "unreachable": "Não foi possível acessar o RemakeLive Studio Cloud. Ele pode estar iniciando; tente novamente em instantes.",
             "expired": "Sua sessão expirou. Entre novamente.",
             "keychain": "O chaveiro do sistema não está disponível, então você precisará entrar novamente após reiniciar.",
             "failed": "Falha ao entrar. Tente novamente."
@@ -33905,7 +33905,7 @@
             "scopeUser": "Por espectador",
             "scopeGlobal": "Global",
             "scopeHint": "Por espectador conta o intervalo para cada pessoa. Global usa um único intervalo para todos.",
-            "rawHotkey": "Este gatilho precisa de acesso bruto ao teclado no Wayland. O TikTools o solicitará pela caixa de autorização do sistema.",
+            "rawHotkey": "Este gatilho precisa de acesso bruto ao teclado no Wayland. O RemakeLive Studio o solicitará pela caixa de autorização do sistema.",
             "sentence": "Quando {trigger}{condition}, execute {actions}.",
             "sentenceCondition": " e {filters}",
             "sentenceOneOf": "um de {names}",
@@ -34117,15 +34117,15 @@
             "already-installed": "Este plugin já está instalado.",
             "not-installed": "Este plugin não está instalado como pacote.",
             "not-found": "O plugin não foi encontrado em nenhum registro configurado.",
-            "no-compatible-release": "Nenhuma versão deste plugin funciona com esta versão do TikTools neste computador.",
+            "no-compatible-release": "Nenhuma versão deste plugin funciona com esta versão do RemakeLive Studio neste computador.",
             "download-failed": "Não foi possível baixar o pacote.",
             "digest-mismatch": "O download não corresponde ao que o registro publicou, por isso foi descartado.",
             "signature-required": "Esta fonte aceita apenas pacotes assinados, e este não está assinado.",
             "signature-invalid": "A assinatura do pacote está corrompida; o pacote pode ter sido adulterado.",
             "untrusted-publisher": "O pacote é assinado por um publicador que esta fonte não confia.",
             "revoked": "Este pacote ou sua chave de assinatura foi revogado.",
-            "invalid-package": "O arquivo não é um pacote válido de plugin do TikTools.",
-            "incompatible": "Este plugin não funciona com esta versão do TikTools.",
+            "invalid-package": "O arquivo não é um pacote válido de plugin do RemakeLive Studio.",
+            "incompatible": "Este plugin não funciona com esta versão do RemakeLive Studio.",
             "consent-required": "O pacote mudou desde que você o revisou. Revise-o novamente.",
             "downgrade-blocked": "Instalar uma versão anterior exige uma revisão explícita.",
             "busy": "Outra operação já está em andamento para este plugin.",
@@ -34174,9 +34174,9 @@
             "trusted": "executa como código confiável",
             "isolated": "executa como um processo separado",
             "sandboxed": "executa em um sandbox",
-            "trustedHint": "O código nativo roda dentro do TikTools com as permissões do seu usuário. Instale-o apenas de publicadores em que você confia.",
-            "isolatedHint": "Ele roda como um programa próprio com as permissões do seu usuário; uma falha não derruba o TikTools.",
-            "sandboxedHint": "Ele roda em um sandbox e só pode usar o que o TikTools lhe concede."
+            "trustedHint": "O código nativo roda dentro do RemakeLive Studio com as permissões do seu usuário. Instale-o apenas de publicadores em que você confia.",
+            "isolatedHint": "Ele roda como um programa próprio com as permissões do seu usuário; uma falha não derruba o RemakeLive Studio.",
+            "sandboxedHint": "Ele roda em um sandbox e só pode usar o que o RemakeLive Studio lhe concede."
           },
           "origin": {
             "registry": "Registro",
@@ -34187,10 +34187,10 @@
             "adopted": "Instalado antes"
           },
           "incompatible": {
-            "schema": "Ele usa um formato de pacote mais novo ({version}). Atualize o TikTools.",
-            "protocol": "Ele usa o protocolo de plugin {version}, que este TikTools não suporta.",
-            "abi": "Ele foi compilado para a ABI nativa {version}, que este TikTools não suporta.",
-            "host-version": "Ele exige o TikTools {required}; esta é a versão {host}.",
+            "schema": "Ele usa um formato de pacote mais novo ({version}). Atualize o RemakeLive Studio.",
+            "protocol": "Ele usa o protocolo de plugin {version}, que este RemakeLive Studio não suporta.",
+            "abi": "Ele foi compilado para a ABI nativa {version}, que este RemakeLive Studio não suporta.",
+            "host-version": "Ele exige o RemakeLive Studio {required}; esta é a versão {host}.",
             "target": "Não há build dele para este computador ({host}).",
             "runtime": "O ambiente de execução de plugins {runtime} não está disponível neste computador."
           },
@@ -34203,7 +34203,7 @@
             "points_read": "Ler pontos dos espectadores",
             "points_write": "Alterar pontos dos espectadores",
             "events_publish": "Publicar os próprios eventos",
-            "events_subscribe": "Observar eventos do TikTools",
+            "events_subscribe": "Observar eventos do RemakeLive Studio",
             "events_enrich": "Anotar eventos ao vivo",
             "ui_progress": "Mostrar notificações de progresso",
             "media_pick": "Pedir que você escolha arquivos",
@@ -34270,7 +34270,7 @@
           "versions": {
             "installed": "Versão instalada",
             "updated": "Última alteração",
-            "unmanaged": "Este pacote foi instalado antes de o TikTools acompanhar as versões dos plugins.",
+            "unmanaged": "Este pacote foi instalado antes de o RemakeLive Studio acompanhar as versões dos plugins.",
             "retained": "Versões anteriores",
             "rollback": "Restaurar",
             "restoreLocal": "Restaurar cópia local",
@@ -34327,7 +34327,7 @@
         },
         "plugins": {
           "messages": {
-            "pickerTitle": "Selecione um plugin do TikTools",
+            "pickerTitle": "Selecione um plugin do RemakeLive Studio",
             "tokenImported": "Token da API importado e salvo.",
             "tokenSaved": "Token da API salvo.",
             "provisionFailed": "Não foi possível obter o token da API."
@@ -34355,12 +34355,12 @@
               "retryAfter": "Tentar novamente em",
               "updated": "Atualizado"
             },
-            "unsupported": "Esta parte da página do plugin não é suportada por esta versão do TikTools.",
+            "unsupported": "Esta parte da página do plugin não é suportada por esta versão do RemakeLive Studio.",
             "openWindow": "Abrir em janela separada",
             "closeWindow": "Fechar janela do plugin",
             "reloadWindow": "Recarregar a visualização do plugin",
             "windowHint": "Este plugin abre a própria visualização em uma janela separada.",
-            "desktopOnly": "Esta visualização do plugin só está disponível no aplicativo de desktop do TikTools.",
+            "desktopOnly": "Esta visualização do plugin só está disponível no aplicativo de desktop do RemakeLive Studio.",
             "disabled": "Este plugin está desativado. Ative-o na página de Plugins para usar a vista.",
             "missing": "Esta página do plugin não está mais disponível."
           },
@@ -34493,7 +34493,7 @@
           "connection": {
             "openGuided": "Abra {name} neste computador, verifique o endereço do servidor e conecte novamente.",
             "saved": "Conexão salva.",
-            "signInHint": "Use uma vez a sua conta de administrador do {name}. O TikTools salva a conexão; sua senha não é armazenada.",
+            "signInHint": "Use uma vez a sua conta de administrador do {name}. O RemakeLive Studio salva a conexão; sua senha não é armazenada.",
             "noPlayback": "Esta versão do servidor não tem reprodução de áudio. Use a versão para desktop para ouvir a fala.",
             "connectGuided": "Conectar {name}",
             "connected": "Conectado",
@@ -34533,8 +34533,8 @@
             "gameplayReady": "API conectada · jogabilidade pronta",
             "edit": "Editar configurações",
             "invalidUrl": "Digite um endereço http:// ou https:// válido.",
-            "hint": "O TikTools permite um token vazio em servidores locais, mas o servidor ainda pode exigir um. Servidores remotos sempre precisam de um.",
-            "localNote": "Este servidor roda nesta máquina, então o TikTools permite um token vazio, mas o próprio servidor ainda pode exigir um.",
+            "hint": "O RemakeLive Studio permite um token vazio em servidores locais, mas o servidor ainda pode exigir um. Servidores remotos sempre precisam de um.",
+            "localNote": "Este servidor roda nesta máquina, então o RemakeLive Studio permite um token vazio, mas o próprio servidor ainda pode exigir um.",
             "save": {
               "saving": "Salvando…",
               "saved": "Salvo",
@@ -34543,7 +34543,7 @@
           },
           "provision": {
             "title": "Obter token da API",
-            "lead": "Entre uma vez com a conta de administrador do {name}. O TikTools gera um token da API e o salva; a senha nunca é armazenada.",
+            "lead": "Entre uma vez com a conta de administrador do {name}. O RemakeLive Studio gera um token da API e o salva; a senha nunca é armazenada.",
             "adminId": "ID do administrador",
             "adminPassword": "Senha do administrador",
             "submit": "Obter token da API",
@@ -35165,10 +35165,10 @@
           "connection": "Connexion",
           "enableNamed": "Activer {platform}",
           "removeNamed": "Retirer {platform}",
-          "removeMessage": "Le paquet installé ou son lien local sera supprimé. Les paquets intégrés à TikTools resteront disponibles.",
+          "removeMessage": "Le paquet installé ou son lien local sera supprimé. Les paquets intégrés à RemakeLive Studio resteront disponibles.",
           "directorySource": "Choisissez une chaîne sur {source}, puis connectez-vous.",
           "discoveryGuide": "Connexion manuelle",
-          "discoveryUnavailable": "La découverte des directs de {platform} est indisponible dans TikTools pour le moment.",
+          "discoveryUnavailable": "La découverte des directs de {platform} est indisponible dans RemakeLive Studio pour le moment.",
           "discoveryChoosePlatform": "Ajoutez ou sélectionnez une plateforme pour commencer.",
           "discoveryFindChannel": "Ouvrez {platform} et recherchez la chaîne à suivre.",
           "discoveryCopyChannel": "Copiez le nom de la chaîne depuis son profil ou son lien.",
@@ -35322,7 +35322,7 @@
           }
         },
         "schemaRenderer": {
-          "unsupported": "Cette partie de la page du plugin n’est pas prise en charge par cette version de TikTools.",
+          "unsupported": "Cette partie de la page du plugin n’est pas prise en charge par cette version de RemakeLive Studio.",
           "empty": "Rien n’a encore été signalé."
         },
         "codeEditor": {
@@ -35668,8 +35668,8 @@
               "dark": "Sombre",
               "light": "Clair",
               "system": "Système",
-              "tiktoolsDark": "TikTools sombre",
-              "tiktoolsLight": "TikTools clair",
+              "tiktoolsDark": "RemakeLive Studio sombre",
+              "tiktoolsLight": "RemakeLive Studio clair",
               "default": "Remake sombre",
               "remakeLight": "Remake clair",
               "compact": "Compact",
@@ -36288,7 +36288,7 @@
           "title": "Mises à jour de l’application",
           "installed": "Version installée : {version}",
           "available": "Version disponible : {version}",
-          "upToDate": "TikTools est à jour.",
+          "upToDate": "RemakeLive Studio est à jour.",
           "lastChecked": "Dernière vérification : {when}",
           "channel": "Canal de mise à jour",
           "stable": "Stable",
@@ -36304,7 +36304,7 @@
           "downloading": "Téléchargement de la mise à jour…",
           "progress": "Téléchargement : {percent} %",
           "verifying": "Vérification de la mise à jour…",
-          "closing": "Fermeture de TikTools pour installer la mise à jour…",
+          "closing": "Fermeture de RemakeLive Studio pour installer la mise à jour…",
           "installing": "En attente de la confirmation d’installation…",
           "manualRecovery": "Vous pouvez aussi télécharger une version manuellement :",
           "manual": "L’installation automatique n’est pas disponible. Téléchargez une version manuellement :"
@@ -36345,7 +36345,7 @@
             "of": "sur"
           },
           "errors": {
-            "unreachable": "Impossible de joindre TikTools Cloud. Il démarre peut-être ; réessayez dans un instant.",
+            "unreachable": "Impossible de joindre RemakeLive Studio Cloud. Il démarre peut-être ; réessayez dans un instant.",
             "expired": "Votre session a expiré. Reconnectez-vous.",
             "keychain": "Le trousseau du système est indisponible ; vous devrez vous reconnecter après un redémarrage.",
             "failed": "La connexion a échoué. Réessayez."
@@ -37216,7 +37216,7 @@
             "scopeUser": "Par spectateur",
             "scopeGlobal": "Global",
             "scopeHint": "Par spectateur compte le délai pour chaque personne. Global utilise un seul délai pour tout le monde.",
-            "rawHotkey": "Ce déclencheur nécessite un accès clavier brut sous Wayland. TikTools le demandera via la boîte d’autorisation du système.",
+            "rawHotkey": "Ce déclencheur nécessite un accès clavier brut sous Wayland. RemakeLive Studio le demandera via la boîte d’autorisation du système.",
             "sentence": "Quand {trigger}{condition}, exécuter {actions}.",
             "sentenceCondition": " et {filters}",
             "sentenceOneOf": "l’un de {names}",
@@ -37428,15 +37428,15 @@
             "already-installed": "Ce plugin est déjà installé.",
             "not-installed": "Ce plugin n’est pas installé en tant que paquet.",
             "not-found": "Le plugin n’a été trouvé dans aucun registre configuré.",
-            "no-compatible-release": "Aucune version de ce plugin ne fonctionne avec cette version de TikTools sur cet ordinateur.",
+            "no-compatible-release": "Aucune version de ce plugin ne fonctionne avec cette version de RemakeLive Studio sur cet ordinateur.",
             "download-failed": "Le paquet n’a pas pu être téléchargé.",
             "digest-mismatch": "Le téléchargement ne correspond pas à ce que le registre a publié ; il a donc été supprimé.",
             "signature-required": "Cette source n’accepte que des paquets signés, et celui-ci ne l’est pas.",
             "signature-invalid": "La signature du paquet est corrompue ; le paquet a peut-être été modifié.",
             "untrusted-publisher": "Le paquet est signé par un éditeur que cette source ne reconnaît pas.",
             "revoked": "Ce paquet ou sa clé de signature a été révoqué.",
-            "invalid-package": "Le fichier n’est pas un paquet de plugin TikTools valide.",
-            "incompatible": "Ce plugin ne fonctionne pas avec cette version de TikTools.",
+            "invalid-package": "Le fichier n’est pas un paquet de plugin RemakeLive Studio valide.",
+            "incompatible": "Ce plugin ne fonctionne pas avec cette version de RemakeLive Studio.",
             "consent-required": "Le paquet a changé depuis votre examen. Examinez-le à nouveau.",
             "downgrade-blocked": "L’installation d’une version antérieure nécessite un examen explicite.",
             "busy": "Une autre opération est déjà en cours pour ce plugin.",
@@ -37485,9 +37485,9 @@
             "trusted": "s’exécute comme code de confiance",
             "isolated": "s’exécute comme processus séparé",
             "sandboxed": "s’exécute dans un bac à sable",
-            "trustedHint": "Le code natif s’exécute dans TikTools avec les autorisations de votre utilisateur. Installez-le uniquement auprès d’éditeurs de confiance.",
-            "isolatedHint": "Il s’exécute comme son propre programme avec les autorisations de votre utilisateur ; un plantage n’entraîne pas la fermeture de TikTools.",
-            "sandboxedHint": "Il s’exécute dans un bac à sable et ne peut utiliser que ce que TikTools lui accorde."
+            "trustedHint": "Le code natif s’exécute dans RemakeLive Studio avec les autorisations de votre utilisateur. Installez-le uniquement auprès d’éditeurs de confiance.",
+            "isolatedHint": "Il s’exécute comme son propre programme avec les autorisations de votre utilisateur ; un plantage n’entraîne pas la fermeture de RemakeLive Studio.",
+            "sandboxedHint": "Il s’exécute dans un bac à sable et ne peut utiliser que ce que RemakeLive Studio lui accorde."
           },
           "origin": {
             "registry": "Registre",
@@ -37498,10 +37498,10 @@
             "adopted": "Installé précédemment"
           },
           "incompatible": {
-            "schema": "Il utilise un format de paquet plus récent ({version}). Mettez TikTools à jour.",
-            "protocol": "Il utilise le protocole de plugin {version}, que cette version de TikTools ne prend pas en charge.",
-            "abi": "Il a été compilé pour l’ABI native {version}, que cette version de TikTools ne prend pas en charge.",
-            "host-version": "Il exige TikTools {required} ; la version actuelle est {host}.",
+            "schema": "Il utilise un format de paquet plus récent ({version}). Mettez RemakeLive Studio à jour.",
+            "protocol": "Il utilise le protocole de plugin {version}, que cette version de RemakeLive Studio ne prend pas en charge.",
+            "abi": "Il a été compilé pour l’ABI native {version}, que cette version de RemakeLive Studio ne prend pas en charge.",
+            "host-version": "Il exige RemakeLive Studio {required} ; la version actuelle est {host}.",
             "target": "Aucune version de ce plugin n’existe pour cet ordinateur ({host}).",
             "runtime": "L’environnement d’exécution de plugins {runtime} n’est pas disponible sur cet ordinateur."
           },
@@ -37514,7 +37514,7 @@
             "points_read": "Lire les points des spectateurs",
             "points_write": "Modifier les points des spectateurs",
             "events_publish": "Publier ses propres événements",
-            "events_subscribe": "Observer les événements de TikTools",
+            "events_subscribe": "Observer les événements de RemakeLive Studio",
             "events_enrich": "Annoter les événements en direct",
             "ui_progress": "Afficher des notifications de progression",
             "media_pick": "Vous demander de choisir des fichiers",
@@ -37581,7 +37581,7 @@
           "versions": {
             "installed": "Version installée",
             "updated": "Dernière modification",
-            "unmanaged": "Ce paquet a été installé avant que TikTools ne suive les versions des plugins.",
+            "unmanaged": "Ce paquet a été installé avant que RemakeLive Studio ne suive les versions des plugins.",
             "retained": "Versions précédentes",
             "rollback": "Restaurer",
             "restoreLocal": "Restaurer la copie locale",
@@ -37638,7 +37638,7 @@
         },
         "plugins": {
           "messages": {
-            "pickerTitle": "Sélectionnez un plugin TikTools",
+            "pickerTitle": "Sélectionnez un plugin RemakeLive Studio",
             "tokenImported": "Jeton d’API importé et enregistré.",
             "tokenSaved": "Jeton d’API enregistré.",
             "provisionFailed": "Impossible d’obtenir le jeton d’API."
@@ -37666,12 +37666,12 @@
               "retryAfter": "Nouvelle tentative dans",
               "updated": "Mis à jour"
             },
-            "unsupported": "Cette partie de la page du plugin n’est pas prise en charge par cette version de TikTools.",
+            "unsupported": "Cette partie de la page du plugin n’est pas prise en charge par cette version de RemakeLive Studio.",
             "openWindow": "Ouvrir dans une fenêtre séparée",
             "closeWindow": "Fermer la fenêtre du plugin",
             "reloadWindow": "Recharger la vue du plugin",
             "windowHint": "Ce plugin ouvre sa propre vue dans une fenêtre séparée.",
-            "desktopOnly": "Cette vue de plugin n’est disponible que dans l’application de bureau TikTools.",
+            "desktopOnly": "Cette vue de plugin n’est disponible que dans l’application de bureau RemakeLive Studio.",
             "disabled": "Ce plugin est désactivé. Activez-le depuis la page Plugins pour utiliser sa vue.",
             "missing": "Cette page de plugin n’est plus disponible."
           },
@@ -37804,7 +37804,7 @@
           "connection": {
             "openGuided": "Ouvrez {name} sur cet ordinateur, vérifiez l’adresse du serveur, puis reconnectez-vous.",
             "saved": "Connexion enregistrée.",
-            "signInHint": "Utilisez une fois votre compte administrateur {name}. TikTools enregistre la connexion ; votre mot de passe n’est pas conservé.",
+            "signInHint": "Utilisez une fois votre compte administrateur {name}. RemakeLive Studio enregistre la connexion ; votre mot de passe n’est pas conservé.",
             "noPlayback": "Cette version du serveur ne dispose pas de lecture audio. Utilisez sa version de bureau pour entendre la voix.",
             "connectGuided": "Connecter {name}",
             "connected": "Connecté",
@@ -37844,8 +37844,8 @@
             "gameplayReady": "API connectée · jeu prêt",
             "edit": "Modifier les paramètres",
             "invalidUrl": "Saisissez une adresse http:// ou https:// valide.",
-            "hint": "TikTools accepte un jeton vide sur les serveurs locaux, mais le serveur peut tout de même en exiger un. Les serveurs distants en exigent toujours un.",
-            "localNote": "Ce serveur tourne sur cette machine : TikTools accepte donc un jeton vide, mais le serveur lui-même peut en exiger un.",
+            "hint": "RemakeLive Studio accepte un jeton vide sur les serveurs locaux, mais le serveur peut tout de même en exiger un. Les serveurs distants en exigent toujours un.",
+            "localNote": "Ce serveur tourne sur cette machine : RemakeLive Studio accepte donc un jeton vide, mais le serveur lui-même peut en exiger un.",
             "save": {
               "saving": "Enregistrement…",
               "saved": "Enregistré",
@@ -37854,7 +37854,7 @@
           },
           "provision": {
             "title": "Obtenir un jeton d’API",
-            "lead": "Connectez-vous une fois avec le compte administrateur {name}. TikTools génère un jeton d’API et l’enregistre ; le mot de passe n’est jamais conservé.",
+            "lead": "Connectez-vous une fois avec le compte administrateur {name}. RemakeLive Studio génère un jeton d’API et l’enregistre ; le mot de passe n’est jamais conservé.",
             "adminId": "Identifiant administrateur",
             "adminPassword": "Mot de passe administrateur",
             "submit": "Obtenir un jeton d’API",
@@ -38476,10 +38476,10 @@
           "connection": "连接",
           "enableNamed": "启用 {platform}",
           "removeNamed": "移除 {platform}",
-          "removeMessage": "将移除已安装的软件包或本地链接。TikTools 自带的软件包仍可使用。",
+          "removeMessage": "将移除已安装的软件包或本地链接。RemakeLive Studio 自带的软件包仍可使用。",
           "directorySource": "从 {source} 选择频道，然后连接。",
           "discoveryGuide": "手动连接",
-          "discoveryUnavailable": "TikTools 暂不支持探索 {platform} 的直播。",
+          "discoveryUnavailable": "RemakeLive Studio 暂不支持探索 {platform} 的直播。",
           "discoveryChoosePlatform": "请添加或选择一个平台。",
           "discoveryFindChannel": "打开 {platform}，找到要关注的频道。",
           "discoveryCopyChannel": "从个人主页或链接中复制频道名称。",
@@ -38633,7 +38633,7 @@
           }
         },
         "schemaRenderer": {
-          "unsupported": "当前 TikTools 版本不支持插件页面的此部分。",
+          "unsupported": "当前 RemakeLive Studio 版本不支持插件页面的此部分。",
           "empty": "暂无报告。"
         },
         "codeEditor": {
@@ -38979,8 +38979,8 @@
               "dark": "深色",
               "light": "浅色",
               "system": "系统",
-              "tiktoolsDark": "TikTools 深色",
-              "tiktoolsLight": "TikTools 浅色",
+              "tiktoolsDark": "RemakeLive Studio 深色",
+              "tiktoolsLight": "RemakeLive Studio 浅色",
               "default": "Remake 深色",
               "remakeLight": "Remake 浅色",
               "compact": "紧凑",
@@ -39599,7 +39599,7 @@
           "title": "应用更新",
           "installed": "已安装版本：{version}",
           "available": "可用版本：{version}",
-          "upToDate": "TikTools 已是最新版本。",
+          "upToDate": "RemakeLive Studio 已是最新版本。",
           "lastChecked": "上次检查：{when}",
           "channel": "更新渠道",
           "stable": "稳定版",
@@ -39615,7 +39615,7 @@
           "downloading": "正在下载更新…",
           "progress": "下载进度：{percent}%",
           "verifying": "正在验证更新…",
-          "closing": "正在关闭 TikTools 以安装更新…",
+          "closing": "正在关闭 RemakeLive Studio 以安装更新…",
           "installing": "等待安装确认…",
           "manualRecovery": "你也可以手动下载发布版本：",
           "manual": "无法自动安装。请手动下载发布版本："
@@ -39656,7 +39656,7 @@
             "of": "/"
           },
           "errors": {
-            "unreachable": "无法连接 TikTools Cloud。服务可能正在启动，请稍后重试。",
+            "unreachable": "无法连接 RemakeLive Studio Cloud。服务可能正在启动，请稍后重试。",
             "expired": "会话已过期。请重新登录。",
             "keychain": "系统钥匙串不可用，重启后需重新登录。",
             "failed": "登录失败。请重试。"
@@ -40527,7 +40527,7 @@
             "scopeUser": "每位观众",
             "scopeGlobal": "全局",
             "scopeHint": "每位观众分别计算冷却时间；全局则所有人共用一个冷却时间。",
-            "rawHotkey": "此触发器需要 Wayland 下的原始键盘访问权限。TikTools 将通过系统授权对话框请求权限。",
+            "rawHotkey": "此触发器需要 Wayland 下的原始键盘访问权限。RemakeLive Studio 将通过系统授权对话框请求权限。",
             "sentence": "当 {trigger}{condition} 时，运行 {actions}。",
             "sentenceCondition": "，且 {filters}",
             "sentenceOneOf": "{names} 中的一个",
@@ -40739,15 +40739,15 @@
             "already-installed": "此插件已安装。",
             "not-installed": "此插件不是以包的形式安装的。",
             "not-found": "在任何已配置的注册表中均未找到此插件。",
-            "no-compatible-release": "此插件没有适用于当前计算机和 TikTools 版本的发布版本。",
+            "no-compatible-release": "此插件没有适用于当前计算机和 RemakeLive Studio 版本的发布版本。",
             "download-failed": "无法下载此包。",
             "digest-mismatch": "下载内容与注册表发布的内容不一致，已丢弃。",
             "signature-required": "此来源仅接受已签名的包，而此包未签名。",
             "signature-invalid": "包签名无效；此包可能已被篡改。",
             "untrusted-publisher": "此包的签名发布者不受此来源信任。",
             "revoked": "此包或其签名密钥已被吊销。",
-            "invalid-package": "该文件不是有效的 TikTools 插件包。",
-            "incompatible": "此插件不适用于当前 TikTools 版本。",
+            "invalid-package": "该文件不是有效的 RemakeLive Studio 插件包。",
+            "incompatible": "此插件不适用于当前 RemakeLive Studio 版本。",
             "consent-required": "包自审查后已发生变化。请重新审查。",
             "downgrade-blocked": "安装旧版本需要明确审查。",
             "busy": "此插件已有另一项操作正在运行。",
@@ -40796,9 +40796,9 @@
             "trusted": "作为受信任代码运行",
             "isolated": "作为独立进程运行",
             "sandboxed": "在沙箱中运行",
-            "trustedHint": "原生代码在 TikTools 内以你的用户权限运行。请仅安装来自可信发布者的插件。",
-            "isolatedHint": "它以你的用户权限作为独立程序运行；崩溃不会导致 TikTools 退出。",
-            "sandboxedHint": "它在沙箱中运行，只能使用 TikTools 授予的权限。"
+            "trustedHint": "原生代码在 RemakeLive Studio 内以你的用户权限运行。请仅安装来自可信发布者的插件。",
+            "isolatedHint": "它以你的用户权限作为独立程序运行；崩溃不会导致 RemakeLive Studio 退出。",
+            "sandboxedHint": "它在沙箱中运行，只能使用 RemakeLive Studio 授予的权限。"
           },
           "origin": {
             "registry": "注册表",
@@ -40809,10 +40809,10 @@
             "adopted": "先前安装"
           },
           "incompatible": {
-            "schema": "此包使用较新的包格式（{version}）。请更新 TikTools。",
-            "protocol": "此插件使用协议 {version}，当前 TikTools 不支持。",
-            "abi": "此插件基于原生 ABI {version} 构建，当前 TikTools 不支持。",
-            "host-version": "此插件需要 TikTools {required}；当前为 {host}。",
+            "schema": "此包使用较新的包格式（{version}）。请更新 RemakeLive Studio。",
+            "protocol": "此插件使用协议 {version}，当前 RemakeLive Studio 不支持。",
+            "abi": "此插件基于原生 ABI {version} 构建，当前 RemakeLive Studio 不支持。",
+            "host-version": "此插件需要 RemakeLive Studio {required}；当前为 {host}。",
             "target": "此插件没有适用于此计算机（{host}）的构建版本。",
             "runtime": "此计算机不支持 {runtime} 插件运行时。"
           },
@@ -40825,7 +40825,7 @@
             "points_read": "读取观众积分",
             "points_write": "修改观众积分",
             "events_publish": "发布自身事件",
-            "events_subscribe": "观察 TikTools 事件",
+            "events_subscribe": "观察 RemakeLive Studio 事件",
             "events_enrich": "为直播事件添加注释",
             "ui_progress": "显示进度通知",
             "media_pick": "请求选择文件",
@@ -40892,7 +40892,7 @@
           "versions": {
             "installed": "已安装版本",
             "updated": "最后更改",
-            "unmanaged": "此包在 TikTools 开始跟踪插件版本之前已安装。",
+            "unmanaged": "此包在 RemakeLive Studio 开始跟踪插件版本之前已安装。",
             "retained": "历史版本",
             "rollback": "恢复",
             "restoreLocal": "恢复本地副本",
@@ -40949,7 +40949,7 @@
         },
         "plugins": {
           "messages": {
-            "pickerTitle": "选择 TikTools 插件",
+            "pickerTitle": "选择 RemakeLive Studio 插件",
             "tokenImported": "API 令牌已导入并保存。",
             "tokenSaved": "API 令牌已保存。",
             "provisionFailed": "无法获取 API 令牌。"
@@ -40977,12 +40977,12 @@
               "retryAfter": "重试时间",
               "updated": "更新时间"
             },
-            "unsupported": "当前 TikTools 版本不支持插件页面的此部分。",
+            "unsupported": "当前 RemakeLive Studio 版本不支持插件页面的此部分。",
             "openWindow": "在独立窗口中打开",
             "closeWindow": "关闭插件窗口",
             "reloadWindow": "重新加载插件视图",
             "windowHint": "此插件会在独立窗口中打开自己的视图。",
-            "desktopOnly": "此插件视图仅在 TikTools 桌面应用中可用。",
+            "desktopOnly": "此插件视图仅在 RemakeLive Studio 桌面应用中可用。",
             "disabled": "此插件已禁用。请在插件页面中启用后才能使用其视图。",
             "missing": "此插件页面已不可用。"
           },
@@ -41115,7 +41115,7 @@
           "connection": {
             "openGuided": "在此计算机上打开 {name} 并检查服务器地址，然后重新连接。",
             "saved": "连接已保存。",
-            "signInHint": "使用你的 {name} 管理员账户登录一次。TikTools 会保存连接，不会存储密码。",
+            "signInHint": "使用你的 {name} 管理员账户登录一次。RemakeLive Studio 会保存连接，不会存储密码。",
             "noPlayback": "此服务器构建版本不支持播放音频。请使用桌面版本收听语音。",
             "connectGuided": "连接 {name}",
             "connected": "已连接",
@@ -41155,8 +41155,8 @@
             "gameplayReady": "API 已连接 · 游戏已就绪",
             "edit": "编辑设置",
             "invalidUrl": "请输入有效的 http:// 或 https:// 地址。",
-            "hint": "TikTools 允许本地服务器使用空令牌，但服务器仍可能要求令牌。远程服务器始终需要令牌。",
-            "localNote": "此服务器在本机运行，因此 TikTools 允许空令牌，但服务器本身仍可能要求令牌。",
+            "hint": "RemakeLive Studio 允许本地服务器使用空令牌，但服务器仍可能要求令牌。远程服务器始终需要令牌。",
+            "localNote": "此服务器在本机运行，因此 RemakeLive Studio 允许空令牌，但服务器本身仍可能要求令牌。",
             "save": {
               "saving": "正在保存…",
               "saved": "已保存",
@@ -41165,7 +41165,7 @@
           },
           "provision": {
             "title": "获取 API 令牌",
-            "lead": "使用 {name} 管理员账户登录一次。TikTools 会生成并保存 API 令牌，绝不会存储密码。",
+            "lead": "使用 {name} 管理员账户登录一次。RemakeLive Studio 会生成并保存 API 令牌，绝不会存储密码。",
             "adminId": "管理员 ID",
             "adminPassword": "管理员密码",
             "submit": "获取 API 令牌",
@@ -41790,7 +41790,7 @@
           "removeMessage": "インストール済みパッケージまたはローカルリンクを削除します。同梱のパッケージは引き続き利用できます。",
           "directorySource": "{source} からチャンネルを選択して接続します。",
           "discoveryGuide": "手動で接続",
-          "discoveryUnavailable": "現在、TikTools では {platform} のライブ配信を検索できません。",
+          "discoveryUnavailable": "現在、RemakeLive Studio では {platform} のライブ配信を検索できません。",
           "discoveryChoosePlatform": "プラットフォームを追加または選択してください。",
           "discoveryFindChannel": "{platform} を開き、視聴するチャンネルを探します。",
           "discoveryCopyChannel": "プロフィールまたはリンクからチャンネル名をコピーします。",
@@ -41944,7 +41944,7 @@
           }
         },
         "schemaRenderer": {
-          "unsupported": "プラグインページのこの部分は、現在のTikToolsのバージョンでは対応していません。",
+          "unsupported": "プラグインページのこの部分は、現在のRemakeLive Studioのバージョンでは対応していません。",
           "empty": "報告はまだありません。"
         },
         "codeEditor": {
@@ -42290,8 +42290,8 @@
               "dark": "ダーク",
               "light": "ライト",
               "system": "システム",
-              "tiktoolsDark": "TikTools ダーク",
-              "tiktoolsLight": "TikTools ライト",
+              "tiktoolsDark": "RemakeLive Studio ダーク",
+              "tiktoolsLight": "RemakeLive Studio ライト",
               "default": "Remake ダーク",
               "remakeLight": "Remake ライト",
               "compact": "コンパクト",
@@ -42910,7 +42910,7 @@
           "title": "アプリのアップデート",
           "installed": "インストール済みバージョン：{version}",
           "available": "利用可能なバージョン：{version}",
-          "upToDate": "TikToolsは最新です。",
+          "upToDate": "RemakeLive Studioは最新です。",
           "lastChecked": "最終確認：{when}",
           "channel": "更新チャンネル",
           "stable": "安定版",
@@ -42926,7 +42926,7 @@
           "downloading": "アップデートをダウンロード中…",
           "progress": "ダウンロード中：{percent}%",
           "verifying": "アップデートを検証中…",
-          "closing": "アップデートをインストールするためTikToolsを終了中…",
+          "closing": "アップデートをインストールするためRemakeLive Studioを終了中…",
           "installing": "インストールの確認待ち…",
           "manualRecovery": "リリースを手動でダウンロードすることもできます：",
           "manual": "自動インストールを利用できません。リリースを手動でダウンロードしてください："
@@ -42967,7 +42967,7 @@
             "of": "/"
           },
           "errors": {
-            "unreachable": "TikTools Cloudに接続できませんでした。起動中の可能性があります。少し待ってからお試しください。",
+            "unreachable": "RemakeLive Studio Cloudに接続できませんでした。起動中の可能性があります。少し待ってからお試しください。",
             "expired": "セッションの有効期限が切れました。再度ログインしてください。",
             "keychain": "システムのキーチェーンを利用できないため、再起動後に再度ログインする必要があります。",
             "failed": "ログインに失敗しました。もう一度お試しください。"
@@ -43838,7 +43838,7 @@
             "scopeUser": "視聴者ごと",
             "scopeGlobal": "全体",
             "scopeHint": "視聴者ごとでは各人のクールダウンを個別に計測します。全体では全員で1つのクールダウンを共有します。",
-            "rawHotkey": "このトリガーはWaylandでキーボードの直接アクセスを必要とします。TikToolsがシステムの認証ダイアログで許可を求めます。",
+            "rawHotkey": "このトリガーはWaylandでキーボードの直接アクセスを必要とします。RemakeLive Studioがシステムの認証ダイアログで許可を求めます。",
             "sentence": "{trigger}{condition}とき、{actions}を実行します。",
             "sentenceCondition": "かつ{filters}の",
             "sentenceOneOf": "{names}のいずれか",
@@ -44050,15 +44050,15 @@
             "already-installed": "このプラグインはすでにインストールされています。",
             "not-installed": "このプラグインはパッケージとしてインストールされていません。",
             "not-found": "設定済みのレジストリにこのプラグインが見つかりません。",
-            "no-compatible-release": "このコンピューター上のTikToolsのバージョンに対応する、このプラグインのリリースはありません。",
+            "no-compatible-release": "このコンピューター上のRemakeLive Studioのバージョンに対応する、このプラグインのリリースはありません。",
             "download-failed": "パッケージをダウンロードできませんでした。",
             "digest-mismatch": "ダウンロード内容がレジストリの公開内容と一致しないため、破棄しました。",
             "signature-required": "このソースは署名付きパッケージのみを受け付けます。このパッケージには署名がありません。",
             "signature-invalid": "パッケージの署名が無効です。改ざんされた可能性があります。",
             "untrusted-publisher": "パッケージの署名者は、このソースが信頼していない発行者です。",
             "revoked": "このパッケージ、またはその署名鍵は失効しています。",
-            "invalid-package": "有効なTikToolsプラグインパッケージではありません。",
-            "incompatible": "このプラグインは、現在のTikToolsのバージョンに対応していません。",
+            "invalid-package": "有効なRemakeLive Studioプラグインパッケージではありません。",
+            "incompatible": "このプラグインは、現在のRemakeLive Studioのバージョンに対応していません。",
             "consent-required": "確認後にパッケージが変更されました。再度確認してください。",
             "downgrade-blocked": "古いバージョンをインストールするには、明示的な確認が必要です。",
             "busy": "このプラグインで別の操作を実行中です。",
@@ -44107,9 +44107,9 @@
             "trusted": "信頼されたコードとして実行",
             "isolated": "別プロセスとして実行",
             "sandboxed": "サンドボックス内で実行",
-            "trustedHint": "ネイティブコードは、ユーザーの権限でTikTools内で実行されます。信頼できる発行者からのみインストールしてください。",
-            "isolatedHint": "ユーザーの権限で独立したプログラムとして実行されます。クラッシュしてもTikToolsは終了しません。",
-            "sandboxedHint": "サンドボックス内で実行され、TikToolsが許可したものだけを使用できます。"
+            "trustedHint": "ネイティブコードは、ユーザーの権限でRemakeLive Studio内で実行されます。信頼できる発行者からのみインストールしてください。",
+            "isolatedHint": "ユーザーの権限で独立したプログラムとして実行されます。クラッシュしてもRemakeLive Studioは終了しません。",
+            "sandboxedHint": "サンドボックス内で実行され、RemakeLive Studioが許可したものだけを使用できます。"
           },
           "origin": {
             "registry": "レジストリ",
@@ -44120,10 +44120,10 @@
             "adopted": "以前のインストール"
           },
           "incompatible": {
-            "schema": "新しいパッケージ形式（{version}）を使用しています。TikToolsを更新してください。",
-            "protocol": "プラグインプロトコル{version}を使用しており、このTikToolsは対応していません。",
-            "abi": "ネイティブABI {version}向けにビルドされており、このTikToolsは対応していません。",
-            "host-version": "TikTools {required}が必要です。現在は{host}です。",
+            "schema": "新しいパッケージ形式（{version}）を使用しています。RemakeLive Studioを更新してください。",
+            "protocol": "プラグインプロトコル{version}を使用しており、このRemakeLive Studioは対応していません。",
+            "abi": "ネイティブABI {version}向けにビルドされており、このRemakeLive Studioは対応していません。",
+            "host-version": "RemakeLive Studio {required}が必要です。現在は{host}です。",
             "target": "このコンピューター（{host}）向けのビルドがありません。",
             "runtime": "このコンピューターでは{runtime}プラグインランタイムを利用できません。"
           },
@@ -44136,7 +44136,7 @@
             "points_read": "視聴者のポイントを読み取り",
             "points_write": "視聴者のポイントを変更",
             "events_publish": "独自のイベントを発行",
-            "events_subscribe": "TikToolsのイベントを監視",
+            "events_subscribe": "RemakeLive Studioのイベントを監視",
             "events_enrich": "ライブイベントに情報を追加",
             "ui_progress": "進行状況の通知を表示",
             "media_pick": "ファイルの選択を要求",
@@ -44203,7 +44203,7 @@
           "versions": {
             "installed": "インストール済みバージョン",
             "updated": "最終変更",
-            "unmanaged": "このパッケージは、TikToolsがプラグインのバージョンを追跡する前にインストールされました。",
+            "unmanaged": "このパッケージは、RemakeLive Studioがプラグインのバージョンを追跡する前にインストールされました。",
             "retained": "以前のバージョン",
             "rollback": "復元",
             "restoreLocal": "ローカルコピーを復元",
@@ -44260,7 +44260,7 @@
         },
         "plugins": {
           "messages": {
-            "pickerTitle": "TikToolsプラグインを選択",
+            "pickerTitle": "RemakeLive Studioプラグインを選択",
             "tokenImported": "APIトークンをインポートして保存しました。",
             "tokenSaved": "APIトークンを保存しました。",
             "provisionFailed": "APIトークンを取得できませんでした。"
@@ -44288,12 +44288,12 @@
               "retryAfter": "再試行まで",
               "updated": "更新"
             },
-            "unsupported": "プラグインページのこの部分は、現在のTikToolsのバージョンでは対応していません。",
+            "unsupported": "プラグインページのこの部分は、現在のRemakeLive Studioのバージョンでは対応していません。",
             "openWindow": "別ウィンドウで開く",
             "closeWindow": "プラグインのウィンドウを閉じる",
             "reloadWindow": "プラグインの画面を再読み込み",
             "windowHint": "このプラグインは、専用の画面を別ウィンドウで開きます。",
-            "desktopOnly": "このプラグインの画面は、TikToolsデスクトップアプリでのみ利用できます。",
+            "desktopOnly": "このプラグインの画面は、RemakeLive Studioデスクトップアプリでのみ利用できます。",
             "disabled": "このプラグインは無効です。ビューを使用するにはプラグインページで有効にしてください。",
             "missing": "このプラグインページは利用できなくなりました。"
           },
@@ -44426,7 +44426,7 @@
           "connection": {
             "openGuided": "このコンピューターで{name}を開き、サーバーのアドレスを確認してから再接続してください。",
             "saved": "接続を保存しました。",
-            "signInHint": "{name}の管理者アカウントで一度ログインしてください。TikToolsは接続を保存しますが、パスワードは保存しません。",
+            "signInHint": "{name}の管理者アカウントで一度ログインしてください。RemakeLive Studioは接続を保存しますが、パスワードは保存しません。",
             "noPlayback": "このサーバービルドには音声再生機能がありません。読み上げを聞くにはデスクトップ版を使用してください。",
             "connectGuided": "{name}に接続",
             "connected": "接続済み",
@@ -44466,8 +44466,8 @@
             "gameplayReady": "API接続済み・ゲーム側の準備完了",
             "edit": "設定を編集",
             "invalidUrl": "有効なhttp://またはhttps://アドレスを入力してください。",
-            "hint": "ローカルサーバーではTikToolsは空のトークンを許可しますが、サーバー側で必要な場合があります。リモートサーバーには必ずトークンが必要です。",
-            "localNote": "このサーバーは同じコンピューター上で動作しているため、TikToolsは空のトークンを許可します。ただし、サーバー自体がトークンを要求する場合があります。",
+            "hint": "ローカルサーバーではRemakeLive Studioは空のトークンを許可しますが、サーバー側で必要な場合があります。リモートサーバーには必ずトークンが必要です。",
+            "localNote": "このサーバーは同じコンピューター上で動作しているため、RemakeLive Studioは空のトークンを許可します。ただし、サーバー自体がトークンを要求する場合があります。",
             "save": {
               "saving": "保存中…",
               "saved": "保存済み",
@@ -44476,7 +44476,7 @@
           },
           "provision": {
             "title": "APIトークンを取得",
-            "lead": "{name}の管理者アカウントで一度ログインしてください。TikToolsはAPIトークンを発行して保存します。パスワードは保存しません。",
+            "lead": "{name}の管理者アカウントで一度ログインしてください。RemakeLive StudioはAPIトークンを発行して保存します。パスワードは保存しません。",
             "adminId": "管理者ID",
             "adminPassword": "管理者パスワード",
             "submit": "APIトークンを取得",
@@ -45244,8 +45244,8 @@
         "automation.action.core.points.subtract.title": "ポイントを減算",
         "automation.action.core.points.subtract.description": "イベントを発生させた視聴者のポイントを減らします。残高が0を下回ることはありません。",
         "automation.action.audio.play.title": "音声を再生",
-        "automation.action.audio.play.description": "ローカルの音声ファイルをTikToolsにコピーせずに再生します。",
-        "automation.action.audio.play.field.file.hint": "既存の音声ファイルを選択してください。TikToolsはファイルのパスへの参照を保存し、再生時に再度検証します。",
+        "automation.action.audio.play.description": "ローカルの音声ファイルをRemakeLive Studioにコピーせずに再生します。",
+        "automation.action.audio.play.field.file.hint": "既存の音声ファイルを選択してください。RemakeLive Studioはファイルのパスへの参照を保存し、再生時に再度検証します。",
         "automation.action.audio.play.field.volume.hint": "0（無音）から1（最大音量）までの値を指定します。",
         "automation.action.audio.play.field.overlap.option.allow": "重ねて再生する",
         "automation.action.audio.play.field.overlap.option.restart": "最初から再生する",
@@ -45560,8 +45560,8 @@
         "automation.action.core.points.subtract.title": "扣除积分",
         "automation.action.core.points.subtract.description": "扣除触发事件的观众的积分。积分余额不会低于零。",
         "automation.action.audio.play.title": "播放声音",
-        "automation.action.audio.play.description": "播放本地音频文件，无需将其复制到 TikTools。",
-        "automation.action.audio.play.field.file.hint": "选择现有音频文件。TikTools 保存该文件的路径引用，并在播放时再次验证。",
+        "automation.action.audio.play.description": "播放本地音频文件，无需将其复制到 RemakeLive Studio。",
+        "automation.action.audio.play.field.file.hint": "选择现有音频文件。RemakeLive Studio 保存该文件的路径引用，并在播放时再次验证。",
         "automation.action.audio.play.field.volume.hint": "取值范围为 0（静音）到 1（最大音量）。",
         "automation.action.audio.play.field.overlap.option.allow": "允许重叠播放",
         "automation.action.audio.play.field.overlap.option.restart": "重新播放声音",
