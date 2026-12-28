@@ -211,7 +211,7 @@ fn session_list_exposes_rows_newest_first_with_overlapping_totals() {
     let newest = &summary.session_list[0];
     assert_eq!(newest.started_at, second);
     assert_eq!(newest.ended_at, Some(second + 3_600));
-    assert_eq!(newest.peak_viewers, 64);
+    assert_eq!(newest.totals.peak_viewers, 64);
     assert_eq!(newest.totals.chats, 5);
     let oldest = &summary.session_list[1];
     assert_eq!(oldest.started_at, start);
@@ -359,4 +359,28 @@ fn offset_without_hourly_rows_falls_back_to_closest_utc_day() {
         .expect("summary");
     assert_eq!(neighbor.totals.chats, 0);
     assert!(neighbor.hours.is_empty());
+}
+
+#[test]
+fn broadcasts_sharing_an_hour_serialize_one_independent_peak_each() {
+    let db = test_manager();
+    db.ensure_analytics_schema().expect("schema");
+    let hour = 20_000 * 86_400 + 10 * 3_600;
+    for (offset, peak) in [(300, 90), (1_800, 12)] {
+        db.open_live_session("creator", None, hour + offset)
+            .expect("open");
+        db.record_analytics_viewers("creator", peak, hour + offset + 10)
+            .expect("viewers");
+        db.close_live_sessions("creator", hour + offset + 300)
+            .expect("close");
+    }
+    let summary = db
+        .analytics_summary("creator", utc_day(hour), utc_day(hour), 10, 0)
+        .expect("summary");
+    assert_eq!(summary.totals.peak_viewers, 90);
+    let json = serde_json::to_string(&summary.session_list).expect("session JSON");
+    assert_eq!(json.matches("\"peakViewers\"").count(), 2);
+    let rows: Vec<AnalyticsSessionRow> = serde_json::from_str(&json).expect("round trip");
+    assert_eq!(rows[0].totals.peak_viewers, 12);
+    assert_eq!(rows[1].totals.peak_viewers, 90);
 }

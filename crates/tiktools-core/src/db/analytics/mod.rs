@@ -177,7 +177,6 @@ pub struct AnalyticsTopViewer {
 pub struct AnalyticsSessionRow {
     pub started_at: i64,
     pub ended_at: Option<i64>,
-    pub peak_viewers: i64,
     #[serde(flatten)]
     pub totals: AnalyticsTotals,
 }

@@ -434,10 +434,11 @@ fn session_rows(
                     add_hour_totals(&mut totals, sample);
                 }
             }
+            // Broadcasts can share an hourly bucket. Only live_sessions records the exact peak.
+            totals.peak_viewers = peak_viewers;
             AnalyticsSessionRow {
                 started_at,
                 ended_at,
-                peak_viewers,
                 totals,
             }
         })
