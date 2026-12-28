@@ -5,13 +5,17 @@ $ErrorActionPreference = 'Stop'
 if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or !$IsWindows) { throw 'Requires a hosted Windows runner' }
 $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
 if (!$BaselineOnly -and $env:GITHUB_REF_NAME -ne "v$version") { throw 'Unexpected release tag' }
+$assetPrefix = 'RemakeLive-Studio'
+$staging = Join-Path 'release\staging' $assetPrefix
 $work = Join-Path $env:RUNNER_TEMP 'installer-smoke'
 New-Item $work -ItemType Directory | Out-Null
 $previous = Join-Path $work 'previous.exe'
-$base = 'https://github.com/RemakeLive/remakelive-studio/releases/download/v4.8.0-alpha.6'
-Invoke-WebRequest "$base/TikTools-4.8.0-alpha.6-windows-x86_64-installer.exe" -OutFile $previous
-if ((Get-FileHash $previous -Algorithm SHA256).Hash -ne '65844e37a581e35cd87deacbeeca10ae99291351bdd93f21fd7ff51b0bc0c5c8') {
-    throw 'Unexpected alpha.6 installer digest'
+# Last installer published under the old product name. Keep the legacy asset name.
+$baseline = '4.8.0-rc.1'
+$base = "https://github.com/RemakeLive/remakelive-studio/releases/download/v$baseline"
+Invoke-WebRequest "$base/TikTools-$baseline-windows-x86_64-installer.exe" -OutFile $previous
+if ((Get-FileHash $previous -Algorithm SHA256).Hash -ne '6d62a307e856c3dd3e36e6a656566b675360b8b45b622fe7fc449a7ee9c6196b') {
+    throw "Unexpected $baseline installer digest"
 }
 
 function Test-WebViewRuntime {
@@ -34,19 +38,28 @@ if (!(Test-WebViewRuntime)) {
     if ($runtime.ExitCode -ne 0 -or !(Test-WebViewRuntime)) { throw 'WebView2 prerequisite failed' }
 }
 
-function Install-Desktop([string]$installer, [string]$path, [string]$expected) {
-    $result = Start-Process $installer -ArgumentList "/S /NS /D=$path" -Wait -PassThru
+function Install-Desktop([string]$installer, [string]$path, [string]$expected, [switch]$UseSavedLocation) {
+    # Passing /D during an upgrade would bypass NSIS's saved-location lookup.
+    $arguments = if ($UseSavedLocation) { '/S /NS' } else { "/S /NS /D=$path" }
+    $result = Start-Process $installer -ArgumentList $arguments -Wait -PassThru
     if ($result.ExitCode -ne 0) { throw "NSIS failed with exit code $($result.ExitCode)" }
     $entry = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TikTools'
     if ($entry.InstallLocation.Trim('"') -ne $path) { throw 'Wrong NSIS install directory' }
-    if ($expected -eq $version -and $entry.DisplayName -ne 'RemakeLive Studio') { throw 'Wrong product name' }
+    $isCandidate = $installer -ne $previous
     $exe = Join-Path $path 'tiktools-desktop.exe'
     $reported = & $exe --version | Out-String
     if ($LASTEXITCODE -ne 0 -or $reported.Trim() -ne $expected) { throw "Incorrect version after installing $expected" }
+    if ($isCandidate) {
+        if ($entry.DisplayName -ne 'RemakeLive Studio' -or $entry.Publisher -ne 'RemakeLive') {
+            throw 'Wrong product or publisher in the uninstall entry'
+        }
+        $kind = & $exe --update-installation-type | Out-String
+        if ($LASTEXITCODE -ne 0 -or $kind.Trim() -ne '"nsis"') { throw "Updater rejected the NSIS installation in $path" }
+    }
     foreach ($name in @('tiktools-desktop.exe', 'tiktools-toolchain.exe', 'web\index.html')) {
         $file = Join-Path $path $name
         if (!(Test-Path $file -PathType Leaf)) { throw "Missing installed $name" }
-        if ($expected -eq $version -and (Get-FileHash $file).Hash -ne (Get-FileHash "release\staging\TikTools\$name").Hash) {
+        if ($isCandidate -and (Get-FileHash $file).Hash -ne (Get-FileHash (Join-Path $staging $name)).Hash) {
             throw "Installed file differs from staging: $name"
         }
     }
@@ -77,14 +90,17 @@ function Test-StageAlerts([string]$install, [switch]$Existing) {
     Write-Host "Verified Stage Alerts 0.7.2 in $install profile"
 }
 
+if (!$BaselineOnly) {
+    $candidate = (Resolve-Path "release\$assetPrefix-$version-windows-x86_64-installer.exe").Path
+    $fresh = Join-Path $work 'fresh'
+    Install-Desktop $candidate $fresh $version
+    Test-StageAlerts $fresh
+}
+
 $upgrade = Join-Path $work 'upgrade'
-Install-Desktop $previous $upgrade '4.8.0-alpha.6'
+Install-Desktop $previous $upgrade $baseline
 Test-StageAlerts $upgrade
 if ($BaselineOnly) { return }
 
-$candidate = (Resolve-Path "release\RemakeLive-Studio-$version-windows-x86_64-installer.exe").Path
-Install-Desktop $candidate $upgrade $version
+Install-Desktop $candidate $upgrade $version -UseSavedLocation
 Test-StageAlerts $upgrade -Existing
-$fresh = Join-Path $work 'fresh'
-Install-Desktop $candidate $fresh $version
-Test-StageAlerts $fresh
