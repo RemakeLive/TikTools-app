@@ -148,7 +148,10 @@ test('registration from the welcome starts a real session without copying demo s
   await expect(auth.getByRole('status')).toHaveText('Usa entre 8 y 128 caracteres.');
   await expect(secret).toBeFocused();
   await secret.fill('demo-8!🌹');
+  const registered = page.waitForResponse(response =>
+    response.request().method() === 'POST' && new URL(response.url()).pathname === '/v1/register');
   await submit.click();
+  expect((await registered).status()).toBe(200);
   await expect(auth.locator('[data-live-empty]')).toBeVisible();
   await expect(page).toHaveURL(/\/TikTools-app\/demo\//);
   await expect(page.locator('#demo-controls')).toHaveCount(0);
