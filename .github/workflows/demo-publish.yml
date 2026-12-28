@@ -166,7 +166,9 @@ jobs:
             echo "No legacy manifest found; publishing without a seed."
             exit 0
           fi
-          jq '{version, owner: "app", sourceCommit, dirty, base,
+          jq '{version, owner: "app", sourceCommit, dirty,
+            base: (if .base == "/TikTools-app/" and env.TIKTOOLS_SITE_BASE == "/remakelive-studio/"
+              then env.TIKTOOLS_SITE_BASE else .base end),
             files: (.files | with_entries(select((.key | test("^(demo/|api/)")) and (.key | test("^site-manifest") | not))))}' \
             "$RUNNER_TEMP/legacy-manifest.json" > "$RUNNER_TEMP/ownership-seed.json"
           echo "seed=$RUNNER_TEMP/ownership-seed.json" >> "$GITHUB_OUTPUT"

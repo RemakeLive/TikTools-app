@@ -6,7 +6,7 @@ Generation prompt:
 
 ```text
 Use case: stylized-concept
-Asset type: original small virtual gift icon for the TikTools fictional browser demo, displayed in a dark live activity feed.
+Asset type: original small virtual gift icon for the RemakeLive Studio fictional browser demo, displayed in a dark live activity feed.
 Primary request: a single red rose with a short green stem and two leaves, on a genuinely transparent background.
 Style/medium: polished soft 3D illustration, rich crimson petals, simplified sculpted shapes, clean crisp silhouette. Recognizable at 24 pixels.
 Composition/framing: centered square composition, flower bloom dominates the upper two thirds, entire rose visible with a small clear margin. Soft frontal studio light; no cast shadow outside the object.

@@ -1,4 +1,4 @@
-# Kache is an optional rustc cache for TikTools, used automatically
+# Kache is an optional rustc cache for RemakeLive Studio, used automatically
 # whenever it is installed and on PATH.
 #
 # Opt out per invocation with TIKTOOLS_KACHE=0, or require it with
@@ -12,7 +12,7 @@
 #   configuration schema.
 # - Executable caching stays off until benchmarks show it is useful.
 # - Kache is build tooling only; it is never a runtime or Cargo
-#   dependency of TikTools.
+#   dependency of RemakeLive Studio.
 #
 # Local build policy. The daemon reads its own config from
 # ~/.config/kache/config.toml, so the same keys are mirrored there:

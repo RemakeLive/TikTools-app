@@ -144,7 +144,7 @@ dual-toolkit path that segfaulted before `XInitThreads` ran ahead of GTK.
 ### Shared X11 desktop
 
 From a running desktop with X11, xdotool, xprop, xdpyinfo and D-Bus, run
-`bash tests/shell/shared-x11.sh /path/to/TikTools/tiktools-desktop`. Three
+`bash tests/shell/shared-x11.sh /path/to/remakelive-studio/tiktools-desktop`. Three
 windows open in sequence. Each launch uses a new profile and a private bus.
 The check verifies a visible window for the launched PID after frontend
 readiness. Record the session type and display driver separately. A nested
