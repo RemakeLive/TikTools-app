@@ -147,6 +147,13 @@ async function launch(id: string): Promise<void> {
     :width="980"
     class="tutorial-catalog"
   >
+    <template v-if="hosted" #header-actions>
+      <WebResourceLink
+        resource="handbook"
+        :locale="tourLocale"
+        :tutorial="screen === 'detail' ? selected?.id : undefined"
+      >{{ hosted.copy.value.webGuide }}</WebResourceLink>
+    </template>
     <div class="tutorial-catalog__masthead">
       <TutorialWizardNav
         :screen="screen"
@@ -203,8 +210,5 @@ async function launch(id: string): Promise<void> {
       @start="launch"
       @prepare-requirement="prepareRequirement"
     />
-    <template v-if="hosted && screen === 'catalog'" #footer-start>
-      <WebResourceLink resource="handbook" :locale="tourLocale">{{ hosted.copy.value.webGuide }}</WebResourceLink>
-    </template>
   </BaseDialog>
 </template>

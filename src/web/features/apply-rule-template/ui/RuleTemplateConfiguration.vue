@@ -110,6 +110,7 @@ onBeforeUnmount(() => {
     >
       <BaseTextField
         :id="`${fieldId}-event`"
+        autofocus
         v-model="eventName"
       />
     </BaseFormRow>

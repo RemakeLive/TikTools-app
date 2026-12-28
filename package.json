@@ -59,6 +59,7 @@
     "@remakelive/ui": "https://github.com/RemakeLive/remake-ui/releases/download/v0.5.0-dev.12/remakelive-ui-0.5.0-dev.12.tgz",
     "@vueuse/motion": "^3.0.3",
     "animejs": "^5.1.0",
+    "fflate": "0.8.4",
     "onnxruntime-web": "1.31.1",
     "pinia": "^4.1.1",
     "qrcode": "1.5.4",

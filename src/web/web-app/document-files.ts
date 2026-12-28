@@ -8,6 +8,7 @@ import type { HostedAutomation } from './hosted-automation.ts';
 import { providers } from './inference-plugins.ts';
 import { readRules, rulesId, rulesSchema, needsStage } from './hosted-rules.ts';
 import { nextStageId, openStageRecord, projectDocument } from './stage-projects.ts';
+import { captionProject } from './stage-target.ts';
 import { isWebThemePreference } from './theme.ts';
 
 const fileLimit = 64 * 1024;
@@ -111,7 +112,7 @@ export function createDocumentFiles(host: Host) {
     if (!owner) return 'failed';
     const record = readFile(text);
     const file = portable(record, host.locale());
-    const id = file.kind === 'overlay' ? nextStageId(host.records()) : record.id;
+    const id = file.kind === 'overlay' ? nextStageId(host.records(), captionProject.test(record.id)) : record.id;
     const current = find(id);
     if (current && portable(toRaw(current), host.locale()).kind !== file.kind) return 'invalid';
     const revision = current?.revision ?? 0;

@@ -2,6 +2,9 @@ import { defaults, stageDocument } from '@tiktools/stage-alerts';
 import { expect, test } from 'vitest';
 import { firstProject, openStageRecord, projectDocument } from '@/web-app/stage-projects.ts';
 import { appearance, previewSettings } from '@/web-app/stage-appearance.ts';
+import { firstCaption } from '@/web-app/stage-target.ts';
+import { captionDocument, readCaption } from '@/web-app/caption-document.ts';
+import { defined } from '@tests/shared/index.ts';
 
 const id = firstProject;
 const revision = 5;
@@ -49,4 +52,24 @@ test('the preview accepts only validated presentation fields from the selected s
   expect(restored?.chat.message).not.toBe(settings.chat.message);
   expect(previewSettings('gift', { ...style, seconds: -1 })).toBeUndefined();
   expect(previewSettings('invalid', style)).toBeUndefined();
+});
+
+test('caption layers are limited to text, a palette entry and a bounded duration per unique scene', () => {
+  const settings = { ...defaults(), document: firstCaption };
+  const document = captionDocument(settings);
+  const read = () => readCaption(document, firstCaption);
+  expect(read()?.gift.message).toBe(settings.gift.message);
+  expect(readCaption(document, firstProject)).toBeUndefined();
+  const scene = defined(document.stage.scenes[0], 'first caption scene');
+  const duration = defined(scene.layers[2], 'duration');
+  const accent = defined(scene.layers[1], 'accent');
+  duration.text = '3600';
+  expect(read()).toBeUndefined();
+  duration.text = '5';
+  accent.text = 'url(external)';
+  expect(read()).toBeUndefined();
+  accent.text = 'gold';
+  expect(read()?.gift.accent).toBe('gold');
+  document.stage.scenes[1] = scene;
+  expect(read()).toBeUndefined();
 });

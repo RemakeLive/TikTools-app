@@ -2,7 +2,7 @@
 import type { LibraryTableEmits } from '../model/table-events.ts';
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
 import type { TableColumn } from '@/shared/ui/table/table-types.ts';
-import { actionTypeIcon } from '../lib/action-type-icon.ts';
+import { actionTypeIcon } from '@/entities/automation/lib/action-type-icon.ts';
 import type { AutomationActionRow } from '../model/use-automation-library-rows.ts';
 import AutomationLibraryTable from './AutomationLibraryTable.vue';
 
@@ -33,7 +33,7 @@ const { t } = useAutomationText();
     <template #cell-type="{ row }">
       <span class="automation-library__type">
         <component
-          :is="actionTypeIcon(row.typeId)"
+          :is="actionTypeIcon(row.typeId, row.icon, row.tag)"
           class="automation-library__type-icon"
         />
         <span class="automation-library__ellipsis">{{ row.type }}</span>

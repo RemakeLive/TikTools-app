@@ -3,12 +3,14 @@ import { RPC } from '@tests/shared/rpc.ts';
 import { defined } from '@tests/shared/index.ts';
 import { ERROR_CODE } from '@tests/shared/errors.ts';
 import { expect, test, vi } from 'vitest';
+import { CAPTION_PLUGIN_ID } from '@/web-app/plugins.ts';
+import { firstCaption, firstProject } from '@/web-app/stage-target.ts';
 import { overlayAction } from '@tiktools/overlay-sdk';
 import type { LiveAction, LiveEvent } from '@automation/behavior/types.ts';
 import { createHostedAutomation } from '@/web-app/hosted-automation.ts';
 import { allPacks, exportableProfile } from '@/web-app/profile-changes.ts';
 import { instantiateProfile, parseRuleProfileImport } from '@/entities/rule-template/lib/rule-profiles.ts';
-import { readRules, rulesId, rulesSchema, supportedEvent } from '@/web-app/hosted-rules.ts';
+import { hostedSnapshot, readRules, rulesId, rulesSchema, supportedEvent } from '@/web-app/hosted-rules.ts';
 import { WebBackendError, type CloudRecord } from '@/web-app/api/backend-client.ts';
 
 const chat = EVENT_KIND.liveChat;
@@ -23,6 +25,15 @@ const rule: LiveEvent = {
 const message = {
   msgId: '123', type: 'chat', isHistory: false, user: { uniqueId: 'viewer', nickname: 'Ada' }, comment: 'hi',
 } as const;
+
+test('the editor selects the main alias for an explicit first project without modifying the saved action', () => {
+  const workspace = readRules();
+  workspace.stage = true;
+  workspace.actions.push({ ...action, config: { ...action.config, document: firstProject } });
+  const snapshot = hostedSnapshot(workspace);
+  expect(defined(snapshot.actions[0], 'editor action').config.document).toBe('main');
+  expect(defined(workspace.actions[0], 'saved action').config.document).toBe(firstProject);
+});
 
 function setup(schema = rulesSchema) {
   const publish = vi.fn(async () => {});
@@ -65,6 +76,35 @@ test('action and event previews do not publish or borrow a sample viewer for cus
   expect(publish).toHaveBeenCalledExactlyOnceWith('stage-alerts', {
     kind: 'test', signal: 'chat', text: 'Hi friend',
   }, expect.any(AbortSignal));
+  host.close();
+});
+
+test('a caption-only account can route a rule without granting Stage or arbitrary project IDs', async () => {
+  const workspace = readRules();
+  const caption = { ...action, config: { ...action.config, document: firstCaption } };
+  workspace.actions.push(caption);
+  workspace.events.push(rule);
+  const publish = vi.fn(async () => {});
+  const targets = [{ id: firstCaption, pluginId: CAPTION_PLUGIN_ID, name: 'Captions' }];
+  const host = createHostedAutomation({
+    record: { id: rulesId, revision: 1, document: { schema: rulesSchema, workspace } },
+    publish, saved: vi.fn(), notify: vi.fn(), message: key => key,
+    backend: { putDocument: vi.fn() },
+    extensions: { enabled: () => false, overlays: () => targets },
+  });
+  const snapshot = await host.request(RPC.automationSnapshot, {});
+  expect(snapshot.result).toMatchObject({
+    actionTypes: expect.arrayContaining([expect.objectContaining({
+      id: overlayAction, source: { kind: 'plugin', pluginId: CAPTION_PLUGIN_ID },
+    })]),
+  });
+  host.observe('room', 'channel', message);
+  expect(publish).toHaveBeenCalledExactlyOnceWith(firstCaption, {
+    kind: 'alert', signal: 'chat', text: 'Hi Ada',
+  }, expect.any(AbortSignal));
+  const record = { ...caption, id: 'missing', config: { ...caption.config, document: firstCaption + '-9' } };
+  await expect(host.request(RPC.automationCreate, { kind: 'action', record }))
+    .rejects.toMatchObject({ code: ERROR_CODE.capabilityUnavailable });
   host.close();
 });
 

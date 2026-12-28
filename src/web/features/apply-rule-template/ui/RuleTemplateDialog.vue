@@ -68,6 +68,7 @@ const tabs = computed<ImportTab[]>(() => [
 watch(open, (value) => {
   if (!value) return;
   screen.value = 'list';
+  selected.value = null;
   query.value = '';
   manualImport.reset();
 });
@@ -126,6 +127,7 @@ function remove(template: RuleTemplate): void {
         v-else
         v-model:query="query"
         :snapshot="snapshot"
+        :restore="selected"
         :custom-templates="customTemplates"
         :custom-error="customError"
         @configure="configure"

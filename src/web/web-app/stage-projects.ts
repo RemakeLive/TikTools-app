@@ -3,16 +3,22 @@ import { parseSettings, restoreStageDocument, stageDocument, type AlertSettings 
 import { defaultAlerts } from '@demo/alerts/settings.ts';
 import type { Locale } from '@/shared/i18n/supported-locales.ts';
 import { isPlainRecord } from '@/shared/api/control-wire.ts';
-import { triggers, type Trigger } from './stage-live.ts';
+import { defaultTrigger, type Trigger } from './stage-live.ts';
 import { WebBackendError, type CloudRecord, type WebBackendClient } from './api/backend-client.ts';
 
-import { firstProject, webProject } from './stage-target.ts';
+import { captionProject, firstCaption, firstProject, webProject } from './stage-target.ts';
+import { captionDocument, readCaption } from './caption-document.ts';
 export { firstProject } from './stage-target.ts';
 type Draft = { settings: AlertSettings; trigger: Trigger };
 
-export function nextStageId(records: readonly CloudRecord[]): string {
-  let name = firstProject;
-  for (let suffix = 2; records.some(record => record.id === name); suffix++) name = firstProject + '-' + suffix;
+function projectId(id: string) {
+  return webProject.test(id) || captionProject.test(id);
+}
+
+export function nextStageId(records: readonly CloudRecord[], caption = false): string {
+  const base = caption ? firstCaption : firstProject;
+  let name = base;
+  for (let suffix = 2; records.some(record => record.id === name); suffix++) name = base + '-' + suffix;
   return name;
 }
 
@@ -32,13 +38,12 @@ function placeholder({ id, document }: CloudRecord): boolean {
 
 export function openStageRecord(record: CloudRecord, locale: Locale): Draft | undefined {
   const { document, id } = record;
-  if (!webProject.test(id) || document.local_id !== id || document.schema !== 'overlay/v1') return;
+  if (!projectId(id) || document.local_id !== id || document.schema !== 'overlay/v1') return;
   if (placeholder(record)) return { settings: { ...defaultAlerts(locale), document: id }, trigger: 'gift' };
   try {
-    const settings = restoreStageDocument(document, id);
-    const stage = document.stage;
-    const first = isPlainRecord(stage) && Array.isArray(stage.scenes) ? stage.scenes[0] : undefined;
-    return { settings, trigger: triggers.find(key => key === first?.id) ?? 'gift' };
+    const settings = captionProject.test(id) ? readCaption(document, id) : restoreStageDocument(document, id);
+    if (!settings) return;
+    return { settings, trigger: defaultTrigger(document.stage) };
   } catch {
     // The native host owns local artwork. Never replace an unreadable scene.
     return;
@@ -46,10 +51,9 @@ export function openStageRecord(record: CloudRecord, locale: Locale): Draft | un
 }
 
 export function projectDocument({ settings, trigger }: Draft) {
-  const document = stageDocument(settings);
+  const document = captionProject.test(settings.document) ? captionDocument(settings) : stageDocument(settings);
   // The first scene is the default scene for an unscoped browser source.
-  const index = document.stage.scenes.findIndex(scene => scene.id === trigger);
-  if (index > 0) document.stage.scenes.unshift(...document.stage.scenes.splice(index, 1));
+  document.stage.scenes.sort((a, b) => Number(b.id === trigger) - Number(a.id === trigger));
   return document;
 }
 
@@ -59,9 +63,16 @@ export function useStageProjects(
 ) {
   const drafts = new Map<string, Draft & { conflict: boolean }>();
   const id = computed(() => settings.value.document);
-  const projects = computed(() => records.value.filter(record => webProject.test(record.id))
+  const projects = computed(() => records.value.filter(record => projectId(record.id))
     .map(record => ({ id: record.id, revision: record.revision, available: Boolean(openStageRecord(record, locale.value)) })));
   const valid = computed(() => Boolean(parseSettings(settings.value)));
+  const needsSave = computed(() => {
+    if (!captionProject.test(id.value)) return false;
+    const current = records.value.find(record => record.id === id.value);
+    const saved = current && readCaption(current.document, id.value)?.[trigger.value];
+    const draft = settings.value[trigger.value];
+    return !saved || saved.accent !== draft.accent || saved.seconds !== draft.seconds;
+  });
   const conflict = ref(false);
 
   function update(record: CloudRecord) {
@@ -73,7 +84,7 @@ export function useStageProjects(
     const draft = discard ? undefined : drafts.get(record.id);
     const target = draft ?? openStageRecord(record, locale.value);
     if (!target) throw Error('Incompatible overlay');
-    if (webProject.test(id.value) && id.value !== record.id) {
+    if (projectId(id.value) && id.value !== record.id) {
       drafts.set(id.value, { settings: settings.value, trigger: trigger.value, conflict: conflict.value });
     }
     drafts.delete(record.id);
@@ -82,9 +93,9 @@ export function useStageProjects(
     conflict.value = draft?.conflict ?? false;
   }
 
-  async function create(retry = true): Promise<CloudRecord> {
-    const name = nextStageId(records.value);
-    const document = stageDocument({ ...defaultAlerts(locale.value), document: name });
+  async function create(caption = false, retry = true): Promise<CloudRecord> {
+    const name = nextStageId(records.value, caption);
+    const document = projectDocument({ settings: { ...defaultAlerts(locale.value), document: name }, trigger: 'gift' });
     try {
       const record = await client.putDocument(name, 0, document);
       update(record);
@@ -95,10 +106,10 @@ export function useStageProjects(
       // an existing draft. Only a confirmed collision permits one fresh PUT.
       const existing = new Set(records.value.map(record => record.id));
       for (const record of await client.listDocuments()) {
-        if (webProject.test(record.id) && !existing.has(record.id)) update(record);
+        if (projectId(record.id) && !existing.has(record.id)) update(record);
       }
       if (!retry || !records.value.some(record => record.id === name)) throw error;
-      return create(false);
+      return create(caption, false);
     }
   }
 
@@ -117,7 +128,7 @@ export function useStageProjects(
     update(record);
   }
 
-  return { id, projects, valid, conflict, activate, create, save, reload, clear() {
+  return { id, projects, valid, needsSave, conflict, activate, create, save, reload, clear() {
     drafts.clear();
     conflict.value = false;
   } };

@@ -9,10 +9,20 @@ const props = defineProps<{
   resource: 'download' | 'handbook' | 'home' | 'reference';
   locale?: Locale;
   url?: string;
+  tutorial?: string;
 }>();
+const chapters: Readonly<Record<string, string>> = {
+  webConnection: 'connect', feed: 'connect', feedInspector: 'connect',
+  webVariables: 'profile', webEvents: 'rule',
+  webSpeak: 'actions', webModerate: 'actions', webBonus: 'actions', webPoints: 'actions', webAnalytics: 'actions',
+  webPlugins: 'stage', webStageAlerts: 'stage', webAccount: 'documents', webSettings: 'troubleshooting',
+};
 const href = computed(() => {
   if (props.resource === 'download') return DESKTOP_DOWNLOAD_URL;
-  if (props.resource === 'handbook') return '../' + (props.locale ?? 'en') + '/user/web-app.html';
+  if (props.resource === 'handbook') {
+    const chapter = props.tutorial && chapters[props.tutorial];
+    return '../' + (props.locale ?? 'en') + '/user/web-app.html' + (chapter ? '#' + chapter : '');
+  }
   return props.url;
 });
 </script>

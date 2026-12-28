@@ -113,7 +113,8 @@ test('a delayed document list stays hidden until the current session finishes lo
   await pending.promise;
   await expect(page.getByRole('textbox', { name: 'Creator', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Save preferences' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await expect(page.locator('.web-login')).toHaveCount(0);
+  await expect(page.getByRole('status')).toHaveAttribute('aria-busy', 'true');
   release.resolve();
   await expect(page.getByRole('textbox', { name: 'Creator', exact: true })).toBeVisible();
 });

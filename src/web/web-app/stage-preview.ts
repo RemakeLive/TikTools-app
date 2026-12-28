@@ -3,6 +3,9 @@ import { fromAction } from '@tiktools/stage-alerts';
 import { appearance, previewSettings } from './stage-appearance.ts';
 import { alertCopy } from '@demo/alerts/copy.ts';
 import { normalizeLocale } from '@/shared/i18n/supported-locales.ts';
+import { h, render } from 'vue';
+import { isPlainRecord } from '@/shared/api/control-wire.ts';
+import './caption-output.generated.css';
 
 const locale = normalizeLocale(new URLSearchParams(location.hash.slice(1)).get('locale')) ?? 'en';
 document.documentElement.lang = locale;
@@ -40,7 +43,16 @@ export function createStagePreview(node: HTMLElement) {
     clearTimeout(timer);
     // An editable draft stays still until the next edit. Test and LIVE alerts expire.
     const still = !onEnd || document.documentElement.hasAttribute('data-reduced-motion');
-    display.show(alert, alertCopy[locale][alert.kind], still);
+    const label = alertCopy[locale][alert.kind];
+    if (isPlainRecord(style) && style.caption === true) {
+      // Vue text children keep pasted HTML and live message content inert.
+      if (!node.firstElementChild?.hasAttribute('data-caption')) display.clear();
+      render(h('article', { 'data-caption': alert.kind, 'data-accent': alert.accent }, [
+        h('span', label), h('strong', alert.text),
+      ]), node);
+    } else {
+      display.show(alert, label, still);
+    }
     if (onEnd) timer = window.setTimeout(onEnd, alert.durationMs);
   }
   return { show, clear };

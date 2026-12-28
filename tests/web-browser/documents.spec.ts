@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { unzipSync } from 'fflate';
 import { readFile } from 'node:fs/promises';
 import { openController, openTab } from './workspace.ts';
 
@@ -10,6 +11,21 @@ test('cloud documents only replace preferences after review and keep the saved r
   await expect(page.getByRole('status', { name: 'TikTools web' })).toContainText('Preferences saved');
   await page.getByRole('tab', { name: 'Account & Cloud' }).click();
 
+  await test.step('search, reset and inspect a saved version without editing it', async () => {
+    const search = page.getByRole('searchbox', { name: 'Search documents…' });
+    await search.fill('unmatched-search');
+    await page.getByRole('button', { name: 'Reset filters' }).click();
+    await expect(search).toHaveValue('');
+    await page.getByRole('combobox', { name: 'Sort' }).selectOption('size');
+    await search.fill('PREF');
+    await page.getByText('preferences · r').click();
+    const preview = page.getByRole('dialog', { name: 'Preferences' });
+    await expect(preview).toContainText('preferences/v1');
+    await page.keyboard.press('Escape');
+    await expect(preview).toHaveCount(0);
+    await search.clear();
+  });
+
   // Use the actual downloaded bytes and ensure they carry only the portable record.
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download preferences' }).click();
@@ -19,6 +35,13 @@ test('cloud documents only replace preferences after review and keep the saved r
   expect(file).toEqual({
     id: 'preferences', revision: expect.any(Number),
     document: { schema: 'preferences/v1', theme: 'dark', reduced_motion: expect.any(Boolean) },
+  });
+
+  await test.step('the ZIP includes exactly the same JSON for this revision', async () => {
+    const archive = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download ZIP' }).click();
+    const entries = unzipSync(await readFile(await (await archive).path()));
+    expect(new TextDecoder().decode(entries[download.suggestedFilename()])).toBe(buffer.toString());
   });
 
   // Import on a phone. A review or dismissed dialog must not trigger a write.

@@ -3,13 +3,13 @@ import type { LiveAction, LiveEvent } from '@automation/behavior/types.ts';
 import { variableText } from '@/entities/runtime-global/lib/runtime-variable.ts';
 import { browserRecords } from './api/browser-records.ts';
 import { WebBackendError, type WebBackendClient, type CloudRecord } from './api/backend-client.ts';
-import { activeRules, checkOwnership, hostedSnapshot, needsStage, publicVariables, readRules, rulesId, rulesSchema, supportedAction, supportedEvent, type HostedRules } from './hosted-rules.ts';
+import { activeRules, checkOwnership, hasDestination, hostedSnapshot, type HostedExtensions, needsStage, publicVariables, readRules, rulesId, rulesSchema, supportedAction, supportedEvent, type HostedRules } from './hosted-rules.ts';
 import { changeProfiles, type ProfileChange } from './profile-changes.ts';
 import { createRuleRunner, type PublishAlert } from './rule-runner.ts';
-import { canRun, type Extensions } from './inference-plugins.ts';
+import { canRun } from './inference-plugins.ts';
 
 interface Account {
-  extensions?: Extensions;
+  extensions?: HostedExtensions;
   backend: Pick<WebBackendClient, 'putDocument'>;
   record?: CloudRecord;
   saved(record: CloudRecord): void;
@@ -155,7 +155,7 @@ export function createHostedAutomation(account: Account) {
       if (!create && resource(kind, id).revision !== meta?.expectedRevision) conflict();
       function checkPlugins(row: LiveEvent | LiveAction) {
         const actions = 'typeId' in row ? [row] : draft.actions.filter(item => item.enabled && row.actionIds.includes(item.id));
-        if (actions.some(item => !canRun(item.typeId, account.extensions))) {
+        if (actions.some(item => !canRun(item.typeId, account.extensions) || !hasDestination(item, draft.stage, account.extensions))) {
           throw new ControlCallError('capability_unavailable', account.message('invalid'));
         }
       }

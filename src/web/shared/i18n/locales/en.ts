@@ -751,7 +751,7 @@ export default {
       emptyEvents: 'No events yet',
       emptyEventsHint: 'An event decides when your actions run.',
       emptyActions: 'No actions yet',
-      emptyActionsHint: 'Start with a built-in one: call a URL, emit an event or give points.',
+      emptyActionsHint: 'Create an action, then link it to an event.',
       noMatches: 'Nothing matches “{query}”.',
       columns: {
         enabled: 'On',
@@ -847,13 +847,9 @@ export default {
     },
     picker: {
       title: 'New action',
-      lead: 'Built-in types need nothing else. The rest come from installed plugins.',
       search: 'Search action types…',
       builtin: 'Built-in',
-      builtinNote: 'Always available',
       empty: 'No action types match.',
-      missingTitle: 'Missing an action?',
-      missingLead: 'Anything that needs a dependency, such as audio, voice or streaming software, arrives with a plugin.',
       browsePlugins: 'Browse plugins',
     },
     conflict: {
@@ -981,7 +977,7 @@ export default {
       missing: 'This condition needs a value.',
       templates: 'Templates…',
       templatesTitle: 'Condition templates',
-      templatesLead: 'A template replaces the conditions below. You can still change them afterwards.',
+      templatesLead: 'Applying this template replaces your current conditions.',
       templatesEmpty: 'No templates match.',
       apply: 'Apply',
       configure: 'Configure {title}',

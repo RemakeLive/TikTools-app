@@ -28,7 +28,13 @@ export function stageSources(client: WebBackendClient, storage: AccountStorage) 
       if (!outputs.has(id)) return client.issueOverlayToken(id);
       return client.activeOverlayToken(id, outputs.get(id));
     },
+    last(available: string[]) {
+      // Returning to an editor should restore its most recent project, including
+      // a revoked source. A different editor has an independent selection.
+      return [...outputs.keys()].reverse().find(id => available.includes(id)) ?? available[0];
+    },
     remember(selected: string, token?: OverlayToken) {
+      outputs.delete(selected);
       outputs.set(selected, token);
       storage.setItem(key, JSON.stringify({ selected, outputs: [...outputs] }));
     },

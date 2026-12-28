@@ -1,0 +1,44 @@
+/* src/web/shared/ui/template-row/TemplatePicker.vue */
+.template-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.template-picker__search { width: 100%; }
+
+.template-picker__results {
+  max-height: min(56vh, 480px);
+  max-height: min(56dvh, 480px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.template-picker__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-app);
+}
+
+.template-picker__list .template-row {
+  gap: var(--space-5);
+  padding: var(--space-5);
+  text-align: start;
+}
+
+.template-picker__list .template-row:focus-visible {
+  background: var(--color-bg-hover);
+  outline: var(--border-width) solid var(--color-border-focus);
+  outline-offset: calc(-1 * var(--border-width));
+}
+
+.template-picker__list .template-row__body { gap: var(--space-2); }
+.template-picker__list .template-row__detail:empty { display: none; }
+
+@media (width < 640px) {
+  .template-picker__results { max-height: none; }
+  .template-picker__list .template-row { padding: var(--space-4); gap: var(--space-4); }
+}

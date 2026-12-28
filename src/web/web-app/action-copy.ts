@@ -17,6 +17,8 @@ const en = {
   bonus: 'Award bonus points',
   bonusHelp: 'Add points once per match to the viewer who triggered the event. The balance resets on disconnect.',
   amount: 'Extra points',
+  showAlert: 'Show alert',
+  overlayHelp: 'Send text to a saved overlay in OBS.',
   message: 'Message',
 };
 
@@ -39,6 +41,8 @@ export const actionCopy = {
     bonus: 'Dar puntos extra',
     bonusHelp: 'Suma puntos al espectador una vez por cada evento que cumpla la regla. El saldo se reinicia al desconectar.',
     amount: 'Puntos extra',
+    showAlert: 'Mostrar alerta',
+    overlayHelp: 'Envía un mensaje a un overlay guardado para OBS.',
     message: 'Mensaje',
   },
   pt: {
@@ -58,6 +62,8 @@ export const actionCopy = {
     bonus: 'Dar pontos extras',
     bonusHelp: 'Soma pontos ao espectador uma vez por evento que atende à regra. O saldo é zerado ao desconectar.',
     amount: 'Pontos extras',
+    showAlert: 'Mostrar alerta',
+    overlayHelp: 'Envie texto para um overlay salvo no OBS.',
     message: 'Mensagem',
   },
   fr: {
@@ -77,6 +83,8 @@ export const actionCopy = {
     bonus: 'Attribuer des points bonus',
     bonusHelp: 'Ajoute des points au spectateur pour chaque événement correspondant. Le solde est remis à zéro à la déconnexion.',
     amount: 'Points bonus',
+    showAlert: 'Afficher une alerte',
+    overlayHelp: 'Envoyez du texte à un overlay enregistré pour OBS.',
     message: 'Message',
   },
   zh: {
@@ -96,6 +104,8 @@ export const actionCopy = {
     bonus: '奖励积分',
     bonusHelp: '每次事件匹配时，为触发事件的观众增加积分。断开连接后余额清零。',
     amount: '额外积分',
+    showAlert: '显示提醒',
+    overlayHelp: '向已保存的 OBS 叠加层发送文本。',
     message: '消息',
   },
   ja: {
@@ -115,6 +125,8 @@ export const actionCopy = {
     bonus: 'ボーナスポイントを付与',
     bonusHelp: '条件に一致するたびに、イベントを発生させた視聴者にポイントを加算します。切断すると残高がリセットされます。',
     amount: '追加ポイント',
+    showAlert: 'アラートを表示',
+    overlayHelp: '保存した OBS オーバーレイにテキストを送信します。',
     message: 'メッセージ',
   },
 } satisfies Record<Locale, typeof en>;

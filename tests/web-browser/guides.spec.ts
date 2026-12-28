@@ -5,9 +5,12 @@ async function startGuide(page: Page, category: string, id: string) {
   await page.locator('.app-menu-bar').getByText('Help', { exact: true }).click();
   await page.getByText('Guides and tutorials', { exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Guides and tutorials' });
-  await expect(dialog.getByRole('link', { name: /chat example/ })).toHaveAttribute('href', '../en/user/web-app.html');
+  const handbook = dialog.getByRole('link', { name: 'Web guide' });
+  await expect(handbook).toHaveAttribute('href', '../en/user/web-app.html');
   await dialog.locator('.tutorial-catalog__category-card').filter({ hasText: category }).click();
   await dialog.locator('[data-tutorial-id="' + id + '"]').click();
+  const section = id === 'webEvents' ? 'rule' : id === 'webStageAlerts' ? 'stage' : 'actions';
+  await expect(handbook).toHaveAttribute('href', '../en/user/web-app.html#' + section);
   await dialog.locator('.tutorial-catalog__start').click();
 }
 

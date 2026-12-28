@@ -132,6 +132,7 @@ const rawHotkey = computed(
     :trigger="event.trigger"
     :event-id="event.id"
     :templates="templates"
+    :replaces-conditions="main.length > 0 || Boolean(groups?.some(group => group.length))"
     :gifts="gifts"
     :viewers="viewers"
     @apply="apply"

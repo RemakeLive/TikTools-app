@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { toRaw, computed, onBeforeUnmount, onMounted, onUnmounted, provide, reactive, ref, watch } from 'vue';
+import { toRaw, nextTick, computed, onBeforeUnmount, onMounted, onUnmounted, provide, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import App from '@/app/App.vue';
 import { builtinPages } from '@/app/model/use-shell-navigation.ts';
@@ -27,6 +27,7 @@ import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 import IconLayers from '@/shared/ui/icon/icons/IconLayers.vue';
 import IconPlus from '@/shared/ui/icon/icons/IconPlus.vue';
 import StageComposer from './StageComposer.vue';
+import CaptionAppearance from './CaptionAppearance.vue';
 import StageMonitors from './StageMonitors.vue';
 import StageSource from './StageSource.vue';
 import { stageCopy } from './stage-copy.ts';
@@ -37,12 +38,13 @@ import AccountAccessForm from '@/features/cloud-account/ui/AccountAccessForm.vue
 import type { AccessIssue } from '@/features/cloud-account/model/access-copy.ts';
 import WebResourceLink from './WebResourceLink.vue';
 import { overlayRelayOrigin } from './origins.ts';
-import { overlayPlayerUrl, WebBackendClient, WebBackendError, type CloudRecord, type OverlayToken } from './api/backend-client.ts';
+import { overlayPlayerUrl, WebBackendClient, WebBackendError, type CloudRecord, type OverlayToken, type WebSession } from './api/backend-client.ts';
 import { connectWebLive } from './api/live-client.ts';
 import { stageManifest } from '@tiktools/stage-alerts';
 import { stageSources } from './stage-sources.ts';
 import { accountStorage } from './session-storage.ts';
 import { useStageProjects } from './stage-projects.ts';
+import { captionProject } from './stage-target.ts';
 import { createDocumentFiles } from './document-files.ts';
 import { useStageAlerts } from './useStageAlerts.ts';
 import { copyText } from './clipboard.ts';
@@ -52,6 +54,7 @@ import {
   createHostedPlugins,
   mergeCatalogTargets,
   pluginInstallable,
+  CAPTION_PLUGIN_ID,
   STAGE_ALERTS_PLUGIN_ID,
   WEB_PLUGIN_CATALOG,
   type WebPluginListing,
@@ -106,6 +109,7 @@ const sources = stageSources(client, storage);
 const sessionKey = 'tiktools-web-session';
 const expiryKey = sessionKey + '-expiry';
 const displayEmailKey = sessionKey + '-email';
+const restoring = ref(Boolean(storage.getItem(sessionKey)));
 let expiryTimer: number | undefined;
 function scheduleExpiry() {
   window.clearTimeout(expiryTimer);
@@ -126,19 +130,43 @@ const { settings, trigger, choices, message, variables, listening, preview, show
   () => { status.value = t.value.overlayFailed; },
 );
 const project = useStageProjects(client, documents, locale, settings, trigger);
-const { id: projectId, projects, conflict, valid } = project;
+const { id: projectId, projects: allProjects, conflict, valid, needsSave } = project;
 const stageStatus = ref('');
-watch([trigger, message], () => { stageStatus.value = ''; }, { flush: 'sync' });
+watch([trigger, message, needsSave], () => {
+  stageStatus.value = '';
+  if (needsSave.value) listening.value = false;
+}, { flush: 'sync' });
 const stagePage = stageManifest.ui.pages[0];
 if (!stagePage) throw new Error('Missing Stage workspace page');
 const stageMounted = ref(false);
 const stageInstalled = computed(() => installed.has(STAGE_ALERTS_PLUGIN_ID));
-const stageActive = computed(() => route.name === pluginPageRouteName &&
-  route.params.pluginId === STAGE_ALERTS_PLUGIN_ID && route.params.pageId === stagePage.id);
+const overlayPages = computed(() => [
+  { pluginId: STAGE_ALERTS_PLUGIN_ID, id: stagePage.id, title: { default: t.value.stageAlerts, i18key: '' },
+    icon: stagePage.icon, connectionOnly: false },
+  { pluginId: CAPTION_PLUGIN_ID, id: 'captions', title: { default: t.value.declarativeTitle, i18key: '' },
+    icon: stagePage.icon, connectionOnly: false },
+].filter(item => installed.has(item.pluginId)));
+const overlayPlugin = computed(() => route.name === pluginPageRouteName
+  ? overlayPages.value.find(item => route.params.pluginId === item.pluginId && route.params.pageId === item.id)?.pluginId
+  : undefined);
+const isCaption = computed(() => captionProject.test(projectId.value));
+const projectPlugin = (id: string) => captionProject.test(id) ? CAPTION_PLUGIN_ID : STAGE_ALERTS_PLUGIN_ID;
+const stageActive = computed(() => overlayPlugin.value === projectPlugin(projectId.value));
+const projects = computed(() => allProjects.value.filter(item => projectPlugin(item.id) === overlayPlugin.value));
 
-const openStage = () => {
-  if (!stageInstalled.value) return void router.push('/plugins');
-  void router.push({ name: pluginPageRouteName, params: { pluginId: STAGE_ALERTS_PLUGIN_ID, pageId: stagePage.id } });
+const destinations = computed(() => allProjects.value.flatMap(item => {
+  const plugin = overlayPages.value.find(page => page.pluginId === projectPlugin(item.id));
+  return plugin && item.available ? [{ id: item.id, pluginId: plugin.pluginId, name: plugin.title.default }] : [];
+}));
+// Refresh the action schema after a project is added, including JSON imports.
+watch(() => destinations.value.map(item => item.id).join(','), () => {
+  if (signedIn.value && control.current) void automation.refresh();
+});
+
+const openPlugin = (pluginId: string) => {
+  const plugin = overlayPages.value.find(item => item.pluginId === pluginId);
+  if (!plugin) return inference.open(pluginId);
+  void router.push({ name: pluginPageRouteName, params: { pluginId, pageId: plugin.id } });
 };
 
 // Opening a project can issue an OBS token. A guide may only visit an already mounted player.
@@ -146,7 +174,7 @@ provide(guideCatalogContextKey, {
   signedIn: true,
   get tours() {
     return hostedTutorialIds.filter(id => {
-      if (id === 'webStageAlerts') return stageInstalled.value && stageMounted.value;
+      if (id === 'webStageAlerts') return stageInstalled.value && stageMounted.value && !isCaption.value;
       const provider = providers.find(item => item.tutorial === id);
       return !provider || installed.has(provider.id);
     });
@@ -154,7 +182,7 @@ provide(guideCatalogContextKey, {
 });
 const removeGuard = router.beforeEach(to => {
   if (to.name === pluginPageRouteName) {
-    return (stageInstalled.value && to.params.pluginId === STAGE_ALERTS_PLUGIN_ID && to.params.pageId === stagePage.id) || '/plugins';
+    return overlayPages.value.some(item => to.params.pluginId === item.pluginId && to.params.pageId === item.id) || '/plugins';
   }
   return builtinPages.some(item => item.tab === to.meta.tab) || '/connections';
 });
@@ -170,13 +198,10 @@ provide(hostedWorkspaceKey, {
   plugins: createHostedPlugins({
     catalog, busy: computed(() => overlayBusy.value || inference.busy.value), install: installPlugin,
     installed: id => installed.has(id), copy: t, error: inference.error,
-    open: id => id === STAGE_ALERTS_PLUGIN_ID ? openStage() : inference.open(id),
+    open: openPlugin,
   }),
   discover: webLiveDiscovery(client),
-  pluginPages: computed(() => stageInstalled.value ? [{
-    pluginId: STAGE_ALERTS_PLUGIN_ID, id: stagePage.id, title: { default: t.value.stageAlerts, i18key: '' },
-    icon: stagePage.icon, connectionOnly: false,
-  }] : []),
+  pluginPages: overlayPages,
   theme, reducedMotion, saving, savePreferences, signOut,
   documents: createDocumentFiles({
     records: () => documents.value,
@@ -214,7 +239,14 @@ function applyPreferences(preferences?: CloudRecord) {
   }
 }
 
-async function loadWorkspace(owner: number): Promise<void> {
+// A valid saved caption, including one imported from JSON, makes the editor
+// available. Opening the player and forwarding LIVE events remain explicit.
+function restoreCaptionPlugin() {
+  if (allProjects.value.some(item => item.available && captionProject.test(item.id))
+    && catalog.value.some(row => row.id === CAPTION_PLUGIN_ID && pluginInstallable(row))) installed.add(CAPTION_PLUGIN_ID);
+}
+
+async function loadWorkspace(owner: number, session?: WebSession): Promise<void> {
   const [, listings] = await Promise.all([refreshDocuments(owner), client.listWebPlugins()]);
   if (owner !== account) return;
   catalog.value = mergeCatalogTargets(WEB_PLUGIN_CATALOG, listings);
@@ -224,7 +256,7 @@ async function loadWorkspace(owner: number): Promise<void> {
   appStorage().removeItem(VIEW_STATE_STORAGE_KEY);
   activity.connection.setOpenFeedAfterConnect(true);
   const rules = createHostedAutomation({
-    extensions: inference.extensions,
+    extensions: { ...inference.extensions, overlays: () => destinations.value },
     backend: client, record: toRaw(documents.value.find(row => row.id === rulesId)),
     message: issue => t.value.cloud[issue],
     notify: control.notify,
@@ -234,9 +266,11 @@ async function loadWorkspace(owner: number): Promise<void> {
       documents.value = [...documents.value.filter(item => item.id !== rulesId), record];
     },
     async publish(id, payload, signal) {
-      if (!stageInstalled.value || !projects.value.some(item => item.id === id && item.available)) throw Error('Unknown project');
+      if (!destinations.value.some(item => item.id === id)) {
+        throw Error('Unknown project');
+      }
       await client.publishOverlaySignal(id, payload, signal);
-      if (owner === account && !signal.aborted && id === projectId.value) show(payload);
+      if (owner === account && !signal.aborted && id === projectId.value) show(payload, true);
     },
   });
   control.current = rules;
@@ -246,9 +280,16 @@ async function loadWorkspace(owner: number): Promise<void> {
   if (rules.rules.stage && catalog.value.some(row => row.id === STAGE_ALERTS_PLUGIN_ID && pluginInstallable(row))) {
     installed.add(STAGE_ALERTS_PLUGIN_ID);
   }
+  restoreCaptionPlugin();
   // The authenticated rules are ready. Opening IndexedDB must not delay the LIVE page.
   void automation.refresh();
   if (owner !== account) return;
+  // Closing the frame while documents are pending must cancel this sign-in.
+  if (session) {
+    storage.setItem(sessionKey, session.token);
+    storage.setItem(expiryKey, String(session.expiresAt));
+    storage.setItem(displayEmailKey, accountEmail.value);
+  }
   signedIn.value = true;
   if (!loginOnly && location.pathname.endsWith('/login.html')) {
     const app = new URL('./', location.href);
@@ -273,11 +314,8 @@ async function signIn(email: string, password: string, registering: boolean): Pr
     const session = await client.login(email, password, registering ? 'register' : 'login');
     if (owner !== account) return;
     sources.clear();
-    storage.setItem(sessionKey, session.token);
-    storage.setItem(expiryKey, String(session.expiresAt));
     accountEmail.value = email.trim();
-    storage.setItem(displayEmailKey, accountEmail.value);
-    await loadWorkspace(owner);
+    await loadWorkspace(owner, session);
     return undefined;
   } catch (error) {
     if (owner !== account) return;
@@ -327,6 +365,7 @@ function clearLiveState(): void {
 
 function resetWorkspace(notify = true): void {
   stopTour();
+  restoring.value = false;
   window.clearTimeout(expiryTimer);
   storage.removeItem(expiryKey);
   storage.removeItem(displayEmailKey);
@@ -384,6 +423,7 @@ async function savePortableDocument({ id, revision, document }: CloudRecord): Pr
     if (revision && record.revision !== revision + 1) throw new WebBackendError(409, 'Revision changed');
     documents.value = [...documents.value.filter(item => item.id !== record.id), record];
     if (id === 'preferences') applyPreferences(record);
+    if (captionProject.test(id)) restoreCaptionPlugin();
   } finally {
     if (owner === account) saving.value = false;
   }
@@ -508,17 +548,37 @@ async function selectProject(record: CloudRecord) {
   setOverlayToken(token);
 }
 
-watch(stageActive, active => {
-  if (!active || stageMounted.value) return;
-  const first = projects.value.find(item => item.available);
-  const record = documents.value.find(item => item.id === first?.id);
+async function restoreOverlay(owner: number) {
+  if (!signedIn.value || !overlayPages.value.length) return;
+  const available = allProjects.value.filter(item => item.available && installed.has(projectPlugin(item.id)));
+  const selected = sources.restore(available.map(item => item.id));
+  const record = documents.value.find(item => item.id === selected);
+  if (!record) return;
+  await withOverlay(async () => {
+    await selectProject(record);
+    if (owner === account) openPlugin(projectPlugin(record.id));
+  });
+}
+
+// A sidebar change can happen while the previous editor is saving. Wait for it
+// to settle, and attempt the new selection once per navigation.
+let opening: string | undefined;
+watch([overlayPlugin, overlayBusy], ([plugin, busy]) => {
+  if (!plugin || (stageMounted.value && stageActive.value)) {
+    opening = undefined;
+    return;
+  }
+  if (busy || opening === plugin) return;
+  opening = plugin;
+  const selected = sources.last(projects.value.filter(item => item.available).map(item => item.id));
+  const record = documents.value.find(item => item.id === selected);
   if (record) void withOverlay(() => selectProject(record));
 });
 
 async function changeProject(id?: string) {
   if (stageMounted.value && id === projectId.value) return;
   await withOverlay(async () => {
-    const record = id ? documents.value.find(item => item.id === id) : await project.create();
+    const record = id ? documents.value.find(item => item.id === id) : await project.create(overlayPlugin.value === CAPTION_PLUGIN_ID);
     if (record) await selectProject(record);
   });
 }
@@ -540,19 +600,17 @@ async function installPlugin(listing: WebPluginListing): Promise<void> {
   if (!pluginInstallable(listing)) return;
   if (listing.runtime === 'browser') return inference.change(listing.id, true);
   await withOverlay(async () => {
-    if (listing.id === STAGE_ALERTS_PLUGIN_ID) {
-      const first = projects.value.find(item => item.available);
-      const record = documents.value.find(item => item.id === first?.id);
-      await selectProject(record ?? await project.create());
-    }
     const rules = control.current;
     if (!rules) return;
-    await rules.installStage();
+    const first = allProjects.value.find(item => item.available && projectPlugin(item.id) === listing.id);
+    const record = documents.value.find(item => item.id === first?.id);
+    await selectProject(record ?? await project.create(listing.id === CAPTION_PLUGIN_ID));
+    if (listing.id === STAGE_ALERTS_PLUGIN_ID) await rules.installStage();
     if (control.current !== rules) return;
     installed.add(listing.id);
     await automation.refresh();
     if (control.current !== rules) return;
-    openStage();
+    openPlugin(listing.id);
   });
 }
 
@@ -569,7 +627,7 @@ async function copyOverlay(): Promise<void> {
 
 async function sendTest(): Promise<void> {
   const value = preview.value;
-  if (!value || !outputReady.value || !overlayToken.value) return;
+  if (!value || needsSave.value || !outputReady.value || !overlayToken.value) return;
   await client.publishOverlaySignal(projectId.value, value);
   if (value === preview.value) show(value, true);
 }
@@ -612,41 +670,47 @@ function closeLogin(event: KeyboardEvent) {
 }
 
 window.addEventListener('message', onPluginMessage);
-onMounted(() => {
-  if (loginOnly && workspace.value) {
-    const panel = workspace.value;
-    loginSize = new ResizeObserver(() => {
-      parent.postMessage({ type: 'tiktools:login-size', height: panel.offsetHeight }, location.origin);
-    });
-    loginSize.observe(panel);
-    window.addEventListener('keydown', closeLogin);
-  }
-  const saved = storage.getItem(sessionKey);
-  if (!saved) {
-    if (loginOnly && new URLSearchParams(location.search).get('resume') === '1') {
-      parent.postMessage('tiktools:workspace-logout', location.origin);
-    }
+async function requireLogin() {
+  restoring.value = false;
+  if (!loginOnly) return;
+  if (new URLSearchParams(location.search).get('resume') === '1') {
+    parent.postMessage('tiktools:workspace-logout', location.origin);
     return;
   }
+  await nextTick();
+  const panel = workspace.value;
+  if (!panel || signedIn.value) return;
+  // The parent may keep the iframe hidden until it knows which view is ready.
+  // In that case it has no layout yet, so readiness cannot depend on its size.
+  parent.postMessage('tiktools:login-ready', location.origin);
+  loginSize = new ResizeObserver(() => {
+    if (panel.offsetHeight) parent.postMessage({ type: 'tiktools:login-size', height: panel.offsetHeight }, location.origin);
+  });
+  loginSize.observe(panel);
+  window.addEventListener('keydown', closeLogin);
+}
+
+onMounted(() => {
+  const saved = storage.getItem(sessionKey);
+  const expiresAt = Number(storage.getItem(expiryKey));
+  if (saved && expiresAt > 0 && expiresAt * 1000 <= Date.now()) {
+    resetWorkspace();
+    return void requireLogin();
+  }
+  if (!saved) return void requireLogin();
   busy.value = true;
   client.setSession(saved);
   accountEmail.value = storage.getItem(displayEmailKey) ?? '';
   const owner = ++account;
   void loadWorkspace(owner).then(async () => {
     if (owner !== account) return;
-    if (!signedIn.value || !stageInstalled.value) return;
-    const selected = sources.restore(projects.value.filter(item => item.available).map(item => item.id));
-    const record = documents.value.find(item => item.id === selected);
-    if (!record) return;
-    await withOverlay(async () => {
-      await selectProject(record);
-      if (owner === account) openStage();
-    });
+    restoring.value = false;
+    await restoreOverlay(owner);
   }).catch(error => {
     if (owner !== account) return;
     resetWorkspace();
-    if (loginOnly) parent.postMessage('tiktools:workspace-logout', location.origin);
     if (!(error instanceof WebBackendError && error.status === 401)) loginIssue.value = 'backendUnavailable';
+    void requireLogin();
   }).finally(() => {
     busy.value = false;
   });
@@ -681,12 +745,13 @@ onUnmounted(() => configureAppStorage(undefined));
 
 <template>
   <div ref="workspace" :class="signedIn ? 'web-workspace' : ['web-app web-app--login', { 'web-app--embedded': loginOnly }]" data-web-app="true">
-    <header v-if="!loginOnly && !signedIn" class="web-row web-heading">
+    <header v-if="!loginOnly && !signedIn && !restoring" class="web-row web-heading">
       <h1><WebResourceLink resource="home" :url="home" :title="t.home">{{ t.title }}</WebResourceLink></h1>
       <a :href="demoHref()">{{ t.demoLink }}</a>
     </header>
 
-    <section v-if="!signedIn" class="web-login" aria-labelledby="sign-in-title">
+    <div v-if="restoring && !signedIn" role="status" aria-busy="true">{{ t.signingIn }}</div>
+    <section v-else-if="!signedIn" class="web-login" aria-labelledby="sign-in-title">
       <AccountAccessForm v-model:issue="loginIssue" :busy="busy" :authenticate="signIn" />
       <footer class="web-login__desktop">
         <p>{{ t.desktopAccess }}</p>
@@ -696,9 +761,12 @@ onUnmounted(() => configureAppStorage(undefined));
 
     <App v-else>
       <template #plugin>
-        <div v-if="stageInstalled && (stageActive || stageMounted)" v-show="stageActive" class="web-pages">
+        <div v-if="overlayPlugin || stageMounted" v-show="!!overlayPlugin" class="web-pages">
           <div class="web-content">
-            <BasePanel :title="t.stageAlerts" header-layout="inline" data-stage-alerts="true">
+            <BasePanel
+              :title="overlayPlugin === CAPTION_PLUGIN_ID ? t.declarativeTitle : t.stageAlerts" header-layout="inline"
+              :data-stage-alerts="!isCaption ? 'true' : undefined" :data-caption-overlay="isCaption ? 'true' : undefined"
+            >
               <template #leading><IconLayers /></template>
               <template #actions>
                 <BaseButton :disabled="overlayBusy" @click="changeProject()">
@@ -715,24 +783,32 @@ onUnmounted(() => configureAppStorage(undefined));
                   >{{ item.id }} · r{{ item.revision }}</BaseButton>
                 </nav>
                 <p v-if="projects.some(item => !item.available)">{{ t.stageUnsupported }}</p>
-                <template v-if="stageMounted">
+                <template v-if="stageMounted && (!overlayPlugin || stageActive)">
                   <StageComposer
                     v-model:trigger="trigger" v-model:message="message" :text="stageText" :choices="choices"
                     :variables="variables" :busy="overlayBusy" :can-save="valid && !conflict" :invalid="!preview"
                     @save="saveProject"
                   />
+                  <CaptionAppearance
+                    v-if="isCaption" v-model:accent="settings[trigger].accent" v-model:seconds="settings[trigger].seconds"
+                    :text="stageText" :busy="overlayBusy"
+                  />
                   <div v-if="conflict" class="web-row" role="alert">
                     <p>{{ t.stageConflict }}</p>
                     <BaseButton :disabled="overlayBusy" @click="withOverlay(project.reload)">{{ t.discardDraft }}</BaseButton>
                   </div>
+                  <p v-else-if="needsSave" role="status">{{ stageText.saveAppearance }}</p>
                   <p v-else-if="stageStatus" role="status">{{ stageStatus }}</p>
                   <StageMonitors
                     :text="stageText" :preview-src="pluginSrc" :output-src="overlayUrl" :output-ready="outputReady"
-                    :playing="outputPlaying" :invalid="!preview" :can-test="!overlayBusy && outputReady && !!preview && pluginReady"
+                    :playing="outputPlaying" :invalid="!preview" :caption="isCaption"
+                    :can-test="!overlayBusy && outputReady && !!preview && pluginReady && !needsSave"
                     @test="withOverlay(sendTest)" @load="syncMotion"
                   />
                   <div class="web-stage__listen" data-guide="stage-listen">
-                    <BaseCheckbox v-model="listening" :disabled="!liveConnected || !outputReady || !preview || overlayBusy || conflict">
+                    <BaseCheckbox
+                      v-model="listening" :disabled="!liveConnected || !outputReady || !preview || overlayBusy || conflict || needsSave"
+                    >
                       {{ t.listen }}
                     </BaseCheckbox>
                     <p>{{ liveConnected ? t.sendHint : t.connectForAlerts }}</p>
