@@ -27081,7 +27081,7 @@
             "emptyEvents": "No events yet",
             "emptyEventsHint": "An event decides when your actions run.",
             "emptyActions": "No actions yet",
-            "emptyActionsHint": "Start with a built-in one: call a URL, emit an event or give points.",
+            "emptyActionsHint": "Create an action, then link it to an event.",
             "noMatches": "Nothing matches “{query}”.",
             "columns": {
               "enabled": "On",
@@ -27177,13 +27177,9 @@
           },
           "picker": {
             "title": "New action",
-            "lead": "Built-in types need nothing else. The rest come from installed plugins.",
             "search": "Search action types…",
             "builtin": "Built-in",
-            "builtinNote": "Always available",
             "empty": "No action types match.",
-            "missingTitle": "Missing an action?",
-            "missingLead": "Anything that needs a dependency, such as audio, voice or streaming software, arrives with a plugin.",
             "browsePlugins": "Browse plugins"
           },
           "conflict": {
@@ -27311,7 +27307,7 @@
             "missing": "This condition needs a value.",
             "templates": "Templates…",
             "templatesTitle": "Condition templates",
-            "templatesLead": "A template replaces the conditions below. You can still change them afterwards.",
+            "templatesLead": "Applying this template replaces your current conditions.",
             "templatesEmpty": "No templates match.",
             "apply": "Apply",
             "configure": "Configure {title}",
@@ -30386,7 +30382,7 @@
             "emptyEvents": "Aún no hay eventos",
             "emptyEventsHint": "Un evento decide cuándo se ejecutan tus acciones.",
             "emptyActions": "Aún no hay acciones",
-            "emptyActionsHint": "Empieza con una integrada: llamar a una URL, emitir un evento o dar puntos.",
+            "emptyActionsHint": "Crea una acción y vincúlala a un evento.",
             "noMatches": "Nada coincide con «{query}».",
             "columns": {
               "enabled": "Activo",
@@ -30482,13 +30478,9 @@
           },
           "picker": {
             "title": "Nueva acción",
-            "lead": "Los tipos integrados no necesitan nada más. El resto vienen de plugins instalados.",
             "search": "Buscar tipos de acción…",
             "builtin": "Integradas",
-            "builtinNote": "Siempre disponibles",
             "empty": "Ningún tipo de acción coincide.",
-            "missingTitle": "¿Falta alguna acción?",
-            "missingLead": "Todo lo que requiere una dependencia, como audio, voz o software de streaming, llega con un plugin.",
             "browsePlugins": "Ver plugins"
           },
           "conflict": {
@@ -30616,7 +30608,7 @@
             "missing": "Esta condición necesita un valor.",
             "templates": "Plantillas…",
             "templatesTitle": "Plantillas de condiciones",
-            "templatesLead": "Una plantilla sustituye las condiciones de abajo. Después puedes seguir cambiándolas.",
+            "templatesLead": "Al aplicar esta plantilla se reemplazarán las condiciones actuales.",
             "templatesEmpty": "Ninguna plantilla coincide.",
             "apply": "Aplicar",
             "configure": "Configurar {title}",
@@ -33691,7 +33683,7 @@
             "emptyEvents": "Nenhum evento ainda",
             "emptyEventsHint": "Um evento define quando suas ações são executadas.",
             "emptyActions": "Nenhuma ação ainda",
-            "emptyActionsHint": "Comece com uma integrada: chamar uma URL, emitir um evento ou dar pontos.",
+            "emptyActionsHint": "Crie uma ação e vincule-a a um evento.",
             "noMatches": "Nada corresponde a “{query}”.",
             "columns": {
               "enabled": "Ativo",
@@ -33787,13 +33779,9 @@
           },
           "picker": {
             "title": "Nova ação",
-            "lead": "Os tipos integrados não precisam de nada mais. Os demais vêm de plugins instalados.",
             "search": "Pesquisar tipos de ação…",
             "builtin": "Integrado",
-            "builtinNote": "Sempre disponível",
             "empty": "Nenhum tipo de ação corresponde.",
-            "missingTitle": "Falta uma ação?",
-            "missingLead": "Tudo o que depende de uma dependência, como áudio, voz ou software de transmissão, chega com um plugin.",
             "browsePlugins": "Explorar plugins"
           },
           "conflict": {
@@ -33921,7 +33909,7 @@
             "missing": "Esta condição precisa de um valor.",
             "templates": "Modelos…",
             "templatesTitle": "Modelos de condição",
-            "templatesLead": "Um modelo substitui as condições abaixo. Você ainda pode alterá-las depois.",
+            "templatesLead": "Aplicar este modelo substitui as condições atuais.",
             "templatesEmpty": "Nenhum modelo corresponde.",
             "apply": "Aplicar",
             "configure": "Configurar {title}",
@@ -36996,7 +36984,7 @@
             "emptyEvents": "Aucun événement pour l’instant",
             "emptyEventsHint": "Un événement détermine quand vos actions s’exécutent.",
             "emptyActions": "Aucune action pour l’instant",
-            "emptyActionsHint": "Commencez par une action intégrée : appeler une URL, émettre un événement ou attribuer des points.",
+            "emptyActionsHint": "Créez une action, puis associez-la à un événement.",
             "noMatches": "Rien ne correspond à « {query} ».",
             "columns": {
               "enabled": "Actif",
@@ -37092,13 +37080,9 @@
           },
           "picker": {
             "title": "Nouvelle action",
-            "lead": "Les types intégrés n’ont besoin de rien d’autre. Les autres proviennent des plugins installés.",
             "search": "Rechercher des types d’action…",
             "builtin": "Intégré",
-            "builtinNote": "Toujours disponible",
             "empty": "Aucun type d’action ne correspond.",
-            "missingTitle": "Une action manque ?",
-            "missingLead": "Tout ce qui dépend d’une dépendance, comme l’audio, la voix ou un logiciel de diffusion, arrive avec un plugin.",
             "browsePlugins": "Parcourir les plugins"
           },
           "conflict": {
@@ -37226,7 +37210,7 @@
             "missing": "Cette condition nécessite une valeur.",
             "templates": "Modèles…",
             "templatesTitle": "Modèles de conditions",
-            "templatesLead": "Un modèle remplace les conditions ci-dessous. Vous pourrez encore les modifier ensuite.",
+            "templatesLead": "Ce modèle remplacera les conditions actuelles.",
             "templatesEmpty": "Aucun modèle ne correspond.",
             "apply": "Appliquer",
             "configure": "Configurer {title}",
@@ -40301,7 +40285,7 @@
             "emptyEvents": "暂无事件",
             "emptyEventsHint": "事件决定何时运行操作。",
             "emptyActions": "暂无操作",
-            "emptyActionsHint": "从内置操作开始：调用 URL、发出事件或发放积分。",
+            "emptyActionsHint": "创建操作后，将其关联到事件。",
             "noMatches": "没有匹配“{query}”的内容。",
             "columns": {
               "enabled": "开启",
@@ -40397,13 +40381,9 @@
           },
           "picker": {
             "title": "新建操作",
-            "lead": "内置类型无需额外组件。其余类型由已安装的插件提供。",
             "search": "搜索操作类型…",
             "builtin": "内置",
-            "builtinNote": "始终可用",
             "empty": "没有匹配的操作类型。",
-            "missingTitle": "缺少某种操作？",
-            "missingLead": "需要音频、语音或直播软件等依赖项的功能由插件提供。",
             "browsePlugins": "浏览插件"
           },
           "conflict": {
@@ -40531,7 +40511,7 @@
             "missing": "此条件需要一个值。",
             "templates": "模板…",
             "templatesTitle": "条件模板",
-            "templatesLead": "模板会替换下方条件。之后仍可修改。",
+            "templatesLead": "应用此模板将替换当前条件。",
             "templatesEmpty": "没有匹配的模板。",
             "apply": "应用",
             "configure": "配置 {title}",
@@ -43606,7 +43586,7 @@
             "emptyEvents": "イベントはまだありません",
             "emptyEventsHint": "イベントは、アクションをいつ実行するかを決めます。",
             "emptyActions": "アクションはまだありません",
-            "emptyActionsHint": "URLの呼び出し、イベントの送出、ポイント付与など、組み込みアクションから始められます。",
+            "emptyActionsHint": "アクションを作成してイベントに関連付けます。",
             "noMatches": "「{query}」に一致するものはありません。",
             "columns": {
               "enabled": "有効",
@@ -43702,13 +43682,9 @@
           },
           "picker": {
             "title": "新規アクション",
-            "lead": "組み込みの種類は追加の準備なしで使えます。その他の種類は、インストール済みプラグインが提供します。",
             "search": "アクションの種類を検索…",
             "builtin": "組み込み",
-            "builtinNote": "常に利用可能",
             "empty": "一致するアクションの種類はありません。",
-            "missingTitle": "必要なアクションがありませんか？",
-            "missingLead": "音声、読み上げ、配信ソフトなど、依存関係が必要な機能はプラグインで提供されます。",
             "browsePlugins": "プラグインを探す"
           },
           "conflict": {
@@ -43836,7 +43812,7 @@
             "missing": "この条件には値が必要です。",
             "templates": "テンプレート…",
             "templatesTitle": "条件テンプレート",
-            "templatesLead": "テンプレートは下の条件を置き換えます。適用後も変更できます。",
+            "templatesLead": "このテンプレートを適用すると、現在の条件が置き換わります。",
             "templatesEmpty": "一致するテンプレートはありません。",
             "apply": "適用",
             "configure": "{title}を設定",

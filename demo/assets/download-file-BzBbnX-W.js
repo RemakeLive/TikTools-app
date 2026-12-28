@@ -1,0 +1,1 @@
+function e(e,t){if(typeof document>`u`||typeof URL>`u`)return;let n=URL.createObjectURL(t),r=document.createElement(`a`);r.href=n,r.download=e,document.body.appendChild(r),r.click(),r.remove(),setTimeout(()=>URL.revokeObjectURL(n),1e3)}function t(t,n,r=`application/json`){e(t,new Blob([n],{type:r}))}export{t as n,e as t};
