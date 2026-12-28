@@ -1,6 +1,16 @@
 import { expect, test } from '@playwright/test';
 import { entry, openController, openTab, signIn } from './workspace.ts';
 
+for (const document of ['plugin.html', 'overlay.html']) {
+  test(`opening ${document} uses an embedded icon without allowing network images`, async ({ page }) => {
+    await page.goto(entry.split('?')[0] + document);
+    const policy = page.locator('meta[http-equiv="Content-Security-Policy"]');
+    await expect(policy).toHaveAttribute('content', /img-src data:;/);
+    await expect(policy).toHaveAttribute('content', /script-src 'self';/);
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', /^data:image\/svg\+xml;base64,.+/);
+  });
+}
+
 test('the login and registration forms run under the same-origin script policy', async ({ page }) => {
   await page.addInitScript(() => {
     document.addEventListener('securitypolicyviolation', event => {
