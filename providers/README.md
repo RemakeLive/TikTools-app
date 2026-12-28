@@ -115,7 +115,7 @@ Providers that omit the extension can continue sending plain chat.
 ### Browse before connecting
 
 From a running local host, use `tiktools --json provider channels <id> [keyword]`
-or call `live.provider.channels` with `{"providerId":"org.remakelive.kick","keyword":""}`.
+or call `live.provider.channels` with `{"providerId":"org.remakelive.twitch","keyword":""}`.
 An enabled provider must declare guest authentication and `live.discovery`.
 This read-only method takes no credentials and returns at most 50 rooms. The
 provider may filter just its current public page. Entries can go offline.
