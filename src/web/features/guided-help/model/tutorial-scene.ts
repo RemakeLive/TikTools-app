@@ -1,4 +1,5 @@
 import type { TutorialSceneRow } from '@remakelive/ui';
+import { documentCopy } from '../../cloud-account/model/document-copy.ts';
 import { actionCopy } from '../../../web-app/action-copy.ts';
 import { webAppCopy } from '../../../web-app/copy.ts';
 import { localeNames, type Locale } from '../../../shared/i18n/supported-locales.ts';
@@ -134,6 +135,8 @@ export function tutorialScene(
     case 'plugins-search':
     case 'plugin-catalog':
     case 'plugins-install':
+      if (target === 'plugin-tab-browse' && tour === 'webPlugins') return focus(0, row('select', web.webPlugins),
+        row('check', 'Local TTS'), row('check', 'Neural Moderation'), row('check', web.stageAlerts));
       if (target === 'plugin-catalog' && tour === 'plugin') return focus(0,
         row('select', t('plugins.catalog.installed')), row('check', web.stageAlerts));
       if (target === 'plugins-install') return focus(1, row('field', web.stageAlerts),
@@ -208,7 +211,8 @@ export function tutorialScene(
     case 'account-summary': return focus(0, row('field', 'ana@example.test', t('account.group')), row('button', t('account.signOut')));
     case 'account-documents':
       if (step.id === 'conflict') return focus(1, row('code', 'preferences · r2 ≠ r3'), row('button', web.discardDraft));
-      return focus(1, row('field', 'preferences · r1'), row('success', 'preferences · r2'));
+      return focus(1, row('field', 'preferences · r2'), row('button', t('account.backup.download')),
+        row('button', documentCopy[locale].importFile));
     case 'backup-excludes': return focus(1, row('select', t('account.backup.columns.contents')),
       row('check', t('navigation.automations')), row('check', t('navigation.settings')));
     case 'backup-tools': return focus(0, row('select', t('account.backup.tabCloud')), row('select', t('account.backup.tabLocal')));

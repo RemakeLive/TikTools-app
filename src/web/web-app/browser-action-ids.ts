@@ -1,7 +1,8 @@
+import { manifests } from '@tiktools/browser-inference/models';
 import type { LiveAction, LiveEvent } from '@automation/behavior/types.ts';
 
-export const speechId = 'web.speak';
-export const moderationId = 'web.moderate';
+export const speechId = manifests.speech.webAction;
+export const moderationId = manifests.moderation.webAction;
 export const bonusId = 'web.bonus';
 
 function nonblank(value: string): boolean {

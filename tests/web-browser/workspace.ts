@@ -57,3 +57,12 @@ export async function installStage(page: Page) {
   await expect(page.locator('[data-stage-alerts]')).toBeVisible();
   await expect(page.locator('[data-overlay-url]')).toBeVisible();
 }
+
+export async function installEngine(page: Page, id: 'tts' | 'moderation') {
+  await openTab(page, 'Plugins');
+  await page.locator('[data-plugin-id="' + id + '"]').getByRole('button', { name: /^(Install|Open)$/ }).click();
+  const dialog = page.locator('[data-inference="' + id + '"]');
+  await expect(dialog).toContainText('Optional model');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+}

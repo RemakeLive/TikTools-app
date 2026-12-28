@@ -272,6 +272,7 @@ watch(activeView, () => { processorSelected.value = null; });
     data-guide="plugin-workspace"
   >
     <PluginJobsPanel v-if="!hosted" />
+    <p v-else-if="hosted.plugins.error.value" role="alert">{{ hosted.plugins.error.value }}</p>
 
     <!-- One navigation area: the catalog or processors, or the open item with a way back. -->
     <PluginPreferences

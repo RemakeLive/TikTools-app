@@ -23,15 +23,24 @@ const localized = shape({ default: string, i18key: text });
 const source = (v: unknown) => isPlainRecord(v) && (v.kind === 'builtin' || v.kind === 'plugin' && string(v.pluginId));
 // Legacy owner records omit schemaVersion. Keep their source byte-for-byte
 // equivalent for the definition digest, while rejecting unknown versions.
-const action = shape({ schemaVersion: optional(oneOf(1, 2)), id: string, name: string, enabled: boolean, typeId: string, config: isPlainRecord });
-const filter = shape({
-  path: string, operator: oneOf(...FILTER_OPERATORS),
-  value: string, values: optional(strings), quantifier: optional(oneOf('all', 'any')), as: text,
-});
-const event = shape({
-  schemaVersion: optional(oneOf(1)), id: string, name: string, enabled: boolean, trigger: string, filters: list(filter),
-  matchMode: optional(oneOf('and', 'or')), anyOf: optional(list(list(filter))), cooldownMs: number,
-  cooldownScope: oneOf('global', 'user'), actionIds: strings, runMode: oneOf('all', 'random'),
+function automationRecords(record: typeof shape) {
+  const action = record({ schemaVersion: optional(oneOf(1, 2)), id: string, name: string, enabled: boolean, typeId: string, config: isPlainRecord });
+  const filter = record({
+    path: string, operator: oneOf(...FILTER_OPERATORS),
+    value: string, values: optional(strings), quantifier: optional(oneOf('all', 'any')), as: text,
+  });
+  const event = record({
+    schemaVersion: optional(oneOf(1)), id: string, name: string, enabled: boolean, trigger: string, filters: list(filter),
+    matchMode: optional(oneOf('and', 'or')), anyOf: optional(list(list(filter))), cooldownMs: number,
+    cooldownScope: oneOf('global', 'user'), actionIds: strings, runMode: oneOf('all', 'random'),
+  });
+  return { action, event };
+}
+const { action, event } = automationRecords(shape);
+// A host push can carry extensions. Portable files can't forward unrecognized fields.
+export const portableRecords = automationRecords(fields => {
+  const valid = shape(fields);
+  return input => isPlainRecord(input) && Object.keys(input).every(key => Object.hasOwn(fields, key)) && valid(input);
 });
 export const isLiveAction = (v: unknown): v is LiveAction => action(v);
 export const isLiveEvent = (v: unknown): v is LiveEvent => event(v);

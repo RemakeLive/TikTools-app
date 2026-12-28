@@ -6,8 +6,10 @@ import { WebBackendError, type WebBackendClient, type CloudRecord } from './api/
 import { activeRules, checkOwnership, hostedSnapshot, needsStage, publicVariables, readRules, rulesId, rulesSchema, supportedAction, supportedEvent, type HostedRules } from './hosted-rules.ts';
 import { changeProfiles, type ProfileChange } from './profile-changes.ts';
 import { createRuleRunner, type PublishAlert } from './rule-runner.ts';
+import { canRun, type Extensions } from './inference-plugins.ts';
 
 interface Account {
+  extensions?: Extensions;
   backend: Pick<WebBackendClient, 'putDocument'>;
   record?: CloudRecord;
   saved(record: CloudRecord): void;
@@ -41,7 +43,7 @@ export function createHostedAutomation(account: Account) {
   let tail = Promise.resolve();
   const versions = new Map<string, number>();
   let active = activeRules(data);
-  const runner = createRuleRunner(() => active, account.publish, run => account.notify('automation.run.completed', { run }));
+  const runner = createRuleRunner(() => active, account.publish, run => account.notify('automation.run.completed', { run }), account.extensions);
   if (!unreadable) void cache.replace(revision, data);
 
   function current() {
@@ -126,7 +128,7 @@ export function createHostedAutomation(account: Account) {
       // The authenticated copy wins over a missing, stale or modified browser row.
       const rows = local && base === revision && JSON.stringify(local) === JSON.stringify(data) ? local : data;
       if (method === 'automation.snapshot') return {
-        result: hostedSnapshot(rows),
+        result: hostedSnapshot(rows, account.extensions),
         meta: { resourceVersions: [...rows.actions.map(a => resource('action', a.id)), ...rows.events.map(e => resource('event', e.id))] },
       };
       const { id, kind } = params;
@@ -151,6 +153,12 @@ export function createHostedAutomation(account: Account) {
       const pack = draft.profiles.packs.find(p => p.id === owner);
       if (!create && (draft.profiles.packs.find(p => p[membership].includes(id))?.id ?? 'default') !== owner) conflict();
       if (!create && resource(kind, id).revision !== meta?.expectedRevision) conflict();
+      function checkPlugins(row: LiveEvent | LiveAction) {
+        const actions = 'typeId' in row ? [row] : draft.actions.filter(item => item.enabled && row.actionIds.includes(item.id));
+        if (actions.some(item => !canRun(item.typeId, account.extensions))) {
+          throw new ControlCallError('capability_unavailable', account.message('invalid'));
+        }
+      }
       const affected: string[] = [];
       if (method === 'automation.delete') {
         rows.splice(index, 1);
@@ -163,12 +171,14 @@ export function createHostedAutomation(account: Account) {
       } else if (method === 'automation.enable' || method === 'automation.disable') {
         const row = rows[index];
         if (!row) conflict();
+        if (method === 'automation.enable') checkPlugins(row);
         row.enabled = method === 'automation.enable';
       } else {
         const item = kind === 'action' ? supportedAction(record) && record : supportedEvent(record) && record;
         if (!item || item.id !== id || ('typeId' in item && needsStage(item) && !draft.stage)) {
           throw new ControlCallError('invalid_params', 'Unsupported automation.');
         }
+        if (kind === 'action' || item.enabled) checkPlugins(item);
         if (create) {
           rows.push(item);
           pack?.[membership].push(id);
@@ -182,8 +192,30 @@ export function createHostedAutomation(account: Account) {
     });
   }
   return {
+    cancelPending: runner.stopSpeech,
     request, observe: runner.observe, disconnect: runner.disconnect,
     get rules() { return data; },
+    // Share the normal write queue, including writes that began during file review.
+    // An import never grants a plugin installation or enables an incoming event.
+    restore: (incoming: HostedRules, expectedRevision: number) => commit(draft => {
+      if (expectedRevision !== revision) conflict();
+      if (!draft.stage && incoming.actions.some(needsStage)) {
+        throw new ControlCallError('invalid_params', account.message('invalid'));
+      }
+      const actions = new Set([...draft.actions, ...incoming.actions].map(row => row.id));
+      const events = new Set([...draft.events, ...incoming.events].map(row => row.id));
+      draft.actions = incoming.actions;
+      draft.events = incoming.events.map(row => ({ ...row, enabled: false }));
+      draft.variables = incoming.variables;
+      draft.profiles = incoming.profiles;
+      draft.rates = incoming.rates;
+      return () => {
+        runner.resetEffects();
+        variableRevision = revision;
+        for (const id of actions) bump('action', id);
+        for (const id of events) bump('event', id);
+      };
+    }),
     changeProfile: (change: ProfileChange) => commit(draft => {
       changeProfiles(draft, change);
       // Preserve tombstone revisions when deleting an entire pack.

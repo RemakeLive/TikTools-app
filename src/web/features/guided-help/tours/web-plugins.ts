@@ -24,12 +24,12 @@ export default defineHostedTour({
   },
   steps: {
     explore: {
-      en: ['Explore web plugins', 'Start here for overlays. Voice, moderation and bonuses are in Automations.'],
-      es: ['Explora los plugins web', 'Busca overlays aquí. La voz, la moderación y los premios están en Automatizaciones.'],
-      pt: ['Explore os plugins web', 'Busque sobreposições aqui. Voz, moderação e bônus ficam em Automações.'],
-      fr: ['Explorer les plugins web', 'Cherchez les superpositions ici. Voix, modération et bonus sont dans Automatisations.'],
-      ja: ['ウェブ用プラグインを探す', 'ここでオーバーレイを探します。読み上げ、チャット管理、ボーナスは自動化にあります。'],
-      zh: ['浏览网页插件', '在这里查找叠加层。朗读、聊天管理和奖励在自动化中。'],
+      en: ['Explore web plugins', 'Install Local TTS or Neural Moderation here to unlock their actions. For overlays, use Stage Alerts.'],
+      es: ['Explora los plugins web', 'Instala Local TTS o Neural Moderation aquí para añadir sus acciones. Para overlays, usa Stage Alerts.'],
+      pt: ['Explore os plugins web', 'Instale Local TTS ou Neural Moderation aqui para adicionar ações. Para sobreposições, use Stage Alerts.'],
+      fr: ['Explorer les plugins web', 'Installez Local TTS ou Neural Moderation ici pour ajouter leurs actions. Pour les superpositions, choisissez Stage Alerts.'],
+      ja: ['ウェブ用プラグインを探す', 'ここで Local TTS や Neural Moderation を導入すると、自動化で使えます。オーバーレイには Stage Alerts を選びます。'],
+      zh: ['浏览网页插件', '在此安装 Local TTS 或 Neural Moderation 即可添加相应操作。叠加层请使用 Stage Alerts。'],
     },
     search: {
       en: ['Find Stage Alerts', 'Type Stage Alerts in Explore. Clear the search to restore the list.'],

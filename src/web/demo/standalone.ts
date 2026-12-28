@@ -18,14 +18,14 @@ export async function mountStandalone(
   unavailable: (error: unknown) => void,
 ) {
   const key = DEMO_STORAGE_PREFIX + options.instance + '.workspace';
-  let resume = false;
-  try { resume = backing.session.getItem(key) === '1'; } catch { /* Storage may be blocked. */ }
+  // Reopen only a workspace entry the user chose in this tab's history.
+  let resume = history.state?.[key] === true;
   function remember(active: boolean) {
-    // A display preference only. The child must verify its own session on every load.
     try {
-      if (active) backing.session.setItem(key, '1');
-      else backing.session.removeItem(key);
-    } catch { /* In-place sign-in still works without storage. */ }
+      const state = { ...history.state, [key]: active };
+      if (active && !resume) history.pushState(state, '');
+      else history.replaceState(state, '');
+    } catch { /* Access can continue without history. */ }
   }
 
   const frame = shallowRef<HTMLIFrameElement | null>(null);
@@ -115,8 +115,18 @@ export async function mountStandalone(
     })) : null,
   });
   access.use(installRemakeLocale);
+  function navigate() {
+    if (history.state?.[key] === true && !source.value) {
+      resume = true;
+      open();
+    } else if ((workspace.value || resume) && !history.state?.[key]) close();
+  }
+  window.addEventListener('popstate', navigate);
   window.addEventListener('message', message);
-  access.onUnmount(() => window.removeEventListener('message', message));
+  access.onUnmount(() => {
+    window.removeEventListener('popstate', navigate);
+    window.removeEventListener('message', message);
+  });
   access.mount(mount);
   if (resume) {
     document.getElementById('demo-controls')?.remove();

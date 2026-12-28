@@ -1,0 +1,47 @@
+import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { openController, openTab } from './workspace.ts';
+
+test('cloud documents only replace preferences after review and keep the saved revision', async ({ page }) => {
+  await openController(page);
+  await openTab(page, 'Settings');
+  await page.getByRole('radio', { name: 'Dark' }).click();
+  await page.getByRole('button', { name: 'Save preferences' }).click();
+  await expect(page.getByRole('status', { name: 'TikTools web' })).toContainText('Preferences saved');
+  await page.getByRole('tab', { name: 'Account & Cloud' }).click();
+
+  // Use the actual downloaded bytes and ensure they carry only the portable record.
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download preferences' }).click();
+  const download = await pending;
+  const buffer = await readFile(await download.path());
+  const file = JSON.parse(buffer.toString());
+  expect(file).toEqual({
+    id: 'preferences', revision: expect.any(Number),
+    document: { schema: 'preferences/v1', theme: 'dark', reduced_motion: expect.any(Boolean) },
+  });
+
+  // Import on a phone. A review or dismissed dialog must not trigger a write.
+  await page.setViewportSize({ width: 360, height: 720 });
+  const panel = page.locator('[data-guide="account-documents"]');
+  expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  let writes = 0;
+  page.on('request', request => {
+    if (request.method() === 'PUT' && request.url().endsWith('/v1/documents/preferences')) writes++;
+  });
+  await page.getByRole('button', { name: 'Import JSON' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Import JSON' });
+  const upload = { name: download.suggestedFilename(), mimeType: 'application/json', buffer };
+  await dialog.locator('input[type=file]').setInputFiles(upload);
+  await expect(dialog.getByRole('button', { name: 'Download current version' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  expect(writes).toBe(0);
+
+  await page.getByRole('button', { name: 'Import JSON' }).click();
+  await dialog.locator('input[type=file]').setInputFiles(upload);
+  await dialog.getByRole('button', { name: 'Replace in cloud' }).click();
+  await expect(panel.getByText('Document saved to the cloud.')).toBeVisible();
+  await expect(panel.getByText('preferences · r' + (file.revision + 1))).toBeVisible();
+  expect(writes).toBe(1);
+});

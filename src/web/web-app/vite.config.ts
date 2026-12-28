@@ -28,6 +28,15 @@ export default defineConfig({
   root,
   base: `${siteConfig().base}app/`,
   plugins: [vize(), webAppCspPlugin(), {
+    // Bookmarkable sign-in shares the app entry point and its CSP.
+    name: 'web-login-entry',
+    enforce: 'post',
+    generateBundle(_, bundle) {
+      const entry = bundle['index.html'];
+      if (!entry || entry.type !== 'asset') throw new Error('Missing web app entry');
+      this.emitFile({ type: 'asset', fileName: 'login.html', source: entry.source });
+    },
+  }, {
     name: 'web-app-provenance',
     generateBundle() {
       this.emitFile({
@@ -45,6 +54,7 @@ export default defineConfig({
     __VUE_I18N_LEGACY_API__: false,
     __INTLIFY_PROD_DEVTOOLS__: false,
   },
+  worker: { format: 'es' },
   build: {
     rollupOptions: {
       input: {

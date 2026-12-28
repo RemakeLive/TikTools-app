@@ -46,7 +46,7 @@ test('web plugins install in an opaque sandbox and desktop plugins stay locked',
   })).toBe('blocked');
 });
 
-test('Spanish mobile catalog separates desktop downloads from built-in browser actions', async ({ page }) => {
+test('Spanish mobile catalog separates desktop downloads from browser plugins', async ({ page }) => {
   await openController(page);
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(entry.replace('locale=en', 'locale=es'));
@@ -64,4 +64,31 @@ test('Spanish mobile catalog separates desktop downloads from built-in browser a
   expect(await catalog.evaluate(list => list.scrollWidth <= list.clientWidth)).toBe(true);
   await catalog.getByRole('button', { name: 'Automatizaciones' }).click();
   await expect(page.locator('.automations-page')).toBeVisible();
+});
+
+test('the account remembers browser plugins without downloading weights or auto-enabling ONNX', async ({ page }) => {
+  const models: string[] = [];
+  page.on('request', request => {
+    if (/inference-worker|huggingface|\.wasm$/.test(request.url())) models.push(new URL(request.url()).pathname);
+  });
+  await openController(page);
+  await openTab(page, 'Plugins');
+  const listing = page.locator('[data-plugin-id="moderation"]');
+  const install = listing.getByRole('button', { name: 'Install', exact: true });
+  const open = listing.getByRole('button', { name: 'Open', exact: true });
+  await install.click();
+  const panel = page.locator('[data-inference="moderation"]');
+  await expect(panel).toContainText('Event filters');
+  await page.keyboard.press('Escape');
+  await expect(open).toBeEnabled();
+  await page.reload();
+  await openTab(page, 'Plugins');
+  await open.click();
+  await expect(panel).toContainText('Download');
+  await panel.getByRole('button', { name: 'Uninstall' }).click();
+  await expect(install).toBeEnabled();
+  await page.reload();
+  await openTab(page, 'Plugins');
+  await expect(install).toBeEnabled();
+  expect(models).toEqual([]);
 });

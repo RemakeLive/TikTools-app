@@ -1,13 +1,19 @@
 import { defaults, restoreStageDocument } from '@tiktools/stage-alerts';
 import { appearance } from './stage-appearance.ts';
 import { connectOverlayPlayer } from './api/overlay-player.ts';
-import { stagePreview } from './stage-preview.ts';
+import { createStagePreview } from './stage-preview.ts';
 
 const params = new URLSearchParams(location.hash.slice(1));
 const token = params.get('token') ?? '';
 const relay = params.get('relay') ?? '';
-let clear: (() => void) | undefined;
+const node = document.createElement('div');
+node.className = 'overlay-alert';
+const preview = createStagePreview(node);
 const lifecycle = new AbortController();
+
+function outputState(ready: boolean, playing = false) {
+  if (parent !== window) parent.postMessage({ type: 'stage-alerts:output', ready, playing }, location.origin);
+}
 
 async function boot(): Promise<void> {
   if (!token || !relay) return;
@@ -16,18 +22,18 @@ async function boot(): Promise<void> {
     if (lifecycle.signal.aborted) return;
     if (alert.type === 'ready' || alert.type === 'stop') {
       const ready = alert.type === 'ready';
-      if (parent !== window) parent.postMessage({ type: 'stage-alerts:output', ready }, location.origin);
+      outputState(ready);
       document.body.dataset.ready = String(ready);
       if (ready) return;
     }
-    clear?.();
-    document.body.replaceChildren();
-    if (alert.type === 'stop' || !alert.text) return;
-    const node = document.createElement('div');
-    node.className = 'overlay-alert';
-    document.body.append(node);
-    clear = stagePreview(node, alert.text, alert.name, appearance(settings, alert.name));
+    if (alert.type === 'stop' || !alert.text) return preview.clear();
+    if (!node.isConnected) document.body.append(node);
+    preview.show(alert.text, alert.name, appearance(settings, alert.name), () => {
+      preview.clear();
+      outputState(true);
+    });
     node.firstElementChild?.setAttribute('data-overlay-alert', 'true');
+    outputState(true, Boolean(node.firstElementChild));
   }, lifecycle.signal, document => {
     settings = defaults();
     if (typeof document.local_id !== 'string') return;
@@ -43,6 +49,6 @@ async function boot(): Promise<void> {
 
 window.addEventListener('pagehide', () => {
   lifecycle.abort();
-  clear?.();
+  preview.clear();
 }, { once: true });
 void boot().catch(() => document.body.replaceChildren());

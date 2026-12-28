@@ -1,5 +1,6 @@
 import { alertTarget, webProject } from './stage-target.ts';
 import { browserActions, actionTranslations, supportedBrowserAction } from './browser-actions.ts';
+import { canRun, providers, type Extensions } from './inference-plugins.ts';
 import { validModerationRule } from './browser-action-ids.ts';
 import { isHostedVariableKey, isHostedVariableValue, HOSTED_VARIABLE_LIMIT } from './variable-limits.ts';
 import type { BehaviorSnapshot, LiveAction, LiveEvent, ActionTypeDefinition } from '@automation/behavior/types.ts';
@@ -123,11 +124,23 @@ export function readRules(record?: CloudRecord): HostedRules {
   return rules;
 }
 
-export function hostedSnapshot({ actions, events, stage }: HostedRules): BehaviorSnapshot {
+export function hostedSnapshot({ actions, events, stage }: HostedRules, extensions?: Extensions): BehaviorSnapshot {
   const snapshot: BehaviorSnapshot = {
-    actions, events, plugins: [], actionTypes: [logType, ...browserActions],
+    actions, events, plugins: [], actionTypes: [logType, ...browserActions.filter(type => canRun(type.id, extensions))],
     translations: actionTranslations(stage ? translations : undefined),
   };
+  for (const plugin of providers) {
+    const type = snapshot.actionTypes.find(action => action.id === plugin.webAction);
+    if (!type) continue;
+    snapshot.plugins.push({
+      available: true, installed: true, enabled: true, running: true,
+      descriptor: {
+        id: plugin.id, name: { default: plugin.name, i18key: '' }, version: plugin.version,
+        description: type.description ?? type.title, dependency: { default: '', i18key: '' },
+        permissions: [], actionTypeIds: [type.id], eventTypeIds: [],
+      },
+    });
+  }
   if (!stage) return snapshot;
   const types = actionTypes.filter(item => item.id === overlayAction).map((item): ActionTypeDefinition => ({
     ...item, source: { kind: 'plugin', pluginId },

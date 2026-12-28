@@ -8095,29 +8095,61 @@ body:has(.ui-tour-popover) .rm-spotlight {
   max-width: 62rem;
 }
 
-.portable-account .rm-settings-section__body { padding-block: var(--space-5); }
+.portable-account .rm-settings-section__body { padding: 0; }
+.portable-account .rm-settings-section__body > p { padding: var(--space-5) var(--space-6); }
 .portable-account .account-summary {
   border-radius: var(--radius-lg);
   padding: var(--space-6);
 }
 
 .portable-account__records {
+  container-type: inline-size;
   list-style: none;
   margin: 0;
   padding: 0;
-}
-
-.portable-account__records li {
-  display: flex;
-  align-items: center;
-  min-height: var(--control-height-lg);
-  gap: var(--space-3);
-  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
 
-.portable-account__records li + li { border-top: var(--border-width) solid var(--color-border-subtle); }
-.portable-account__records svg { flex: none; color: var(--color-text-muted); }
+.portable-account__records .rm-catalog-row { padding: var(--space-5) var(--space-6); }
+.portable-account__records .rm-catalog-row__metadata { color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.portable-account__records .rm-catalog-row__leading {
+  padding: var(--space-3);
+  color: var(--color-text);
+  background: var(--color-bg-control);
+  border-radius: var(--radius-md);
+}
+.portable-account__records .rm-catalog-row__actions { margin-inline-start: var(--space-3); }
+.portable-account__records :is(.rm-catalog-row__description, .rm-catalog-row__title) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@container (width < 430px) {
+  .portable-account__records .rm-catalog-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: var(--space-4);
+  }
+  .portable-account__records .rm-catalog-row__leading { display: none; }
+  .portable-account__records .rm-catalog-row__metadata { grid-column: 1; }
+  .portable-account__records .rm-catalog-row__actions { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
+  .portable-account__records .rm-catalog-row__actions button { min-height: 44px; }
+}
+
+.portable-review { display: grid; gap: var(--space-4); justify-items: start; }
+.portable-review p { margin: 0; }
+.portable-review details { min-width: 0; width: 100%; }
+.portable-review summary { font-weight: var(--font-weight-semibold); cursor: pointer; }
+.portable-review pre {
+  user-select: text;
+  max-height: 26dvh;
+  overflow: auto;
+  padding: var(--space-4);
+  background: var(--color-bg-field);
+  font-size: var(--font-size-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 
 .cloud-workspace__practice {
   display: flex;
@@ -8239,7 +8271,6 @@ body:has(.ui-tour-popover) .rm-spotlight {
 }
 
 /* src/web/features/cloud-account/ui/CloudBackupSection.vue. */
-.backup-section__file { display: none; }
 .backup-section__tabs .base-tabs__list, .backup-section__tabs .base-tabs__actions { padding-inline: var(--space-3); }
 .backup-section { container-type: inline-size; flex: 1; }
 .backup-section .base-panel__body { display: flex; flex-direction: column; }
@@ -9484,6 +9515,8 @@ body:has(.ui-tour-popover) .rm-spotlight {
   color: var(--color-text-muted);
 }
 
+.type-picker__search { width: 100%; }
+
 .type-picker__groups {
   display: flex;
   flex-direction: column;
@@ -9516,7 +9549,7 @@ body:has(.ui-tour-popover) .rm-spotlight {
 
 .type-picker__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
   gap: var(--space-2);
 }
 
@@ -9550,6 +9583,7 @@ body:has(.ui-tour-popover) .rm-spotlight {
 }
 
 .type-picker__title {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -9569,6 +9603,7 @@ body:has(.ui-tour-popover) .rm-spotlight {
 }
 
 .type-picker__missing {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: var(--space-4);
@@ -9580,7 +9615,7 @@ body:has(.ui-tour-popover) .rm-spotlight {
 }
 
 .type-picker__missing > span {
-  flex: 1;
+  flex: 1 1 15rem;
 }
 
 .type-picker__missing strong {

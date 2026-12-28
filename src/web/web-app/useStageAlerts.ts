@@ -23,13 +23,13 @@ export function useStageAlerts(
     set: (value: string) => { settings.value[trigger.value].message = value; },
   });
   const variables = computed(() => ({
-    gift: '{name} · {gift}', follow: '{name}', chat: '{name} · {message}',
+    gift: ['{name}', '{gift}'], follow: ['{name}'], chat: ['{name}', '{message}'],
   })[trigger.value]);
 
-  function show(value?: StageSignal) {
+  function show(value?: StageSignal, play = value?.kind === 'alert') {
     const frame = document.querySelector<HTMLIFrameElement>('iframe[data-plugin-frame]');
     frame?.contentWindow?.postMessage({
-      type: 'stage-alerts:preview', text: value?.text, signal: value?.signal, style: appearance(settings.value, value?.signal),
+      type: 'stage-alerts:preview', play, text: value?.text, signal: value?.signal, style: appearance(settings.value, value?.signal),
     }, '*');
   }
 

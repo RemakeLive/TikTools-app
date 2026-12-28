@@ -4,6 +4,7 @@ import { messageLimit } from '@tiktools/stage-alerts';
 import type { BehaviorRun, LiveAction, LiveEvent } from '@automation/behavior/types.ts';
 import { actionMessages } from './browser-actions.ts';
 import { bonusId, moderationId, speechId, validModerationRule } from './browser-action-ids.ts';
+import { canRun, type Extensions } from './inference-plugins.ts';
 import { speechQueue } from './speech-queue.ts';
 import { planEvent } from './rule-plan.ts';
 import { renderTemplate } from '@automation/behavior/templates.ts';
@@ -20,7 +21,8 @@ import { isHostedTrigger } from './triggers.ts';
 
 export type PublishAlert = (id: string, payload: StageSignal, abort: AbortSignal) => Promise<void>;
 
-export function createRuleRunner(read: () => HostedRules, publish: PublishAlert, report: (run: BehaviorRun) => void) {
+export function createRuleRunner(read: () => HostedRules, publish: PublishAlert, report: (run: BehaviorRun) => void,
+  extensions?: Extensions) {
   const runs: BehaviorRun[] = [];
   const cooldown = new Map<string, number>();
   // Reconnect clears the feed, but replayed IDs must not trigger effects a second time.
@@ -28,12 +30,13 @@ export function createRuleRunner(read: () => HostedRules, publish: PublishAlert,
   let connection = 0;
   let session = new AbortController();
   let speech = new AbortController();
-  let speak = speechQueue();
+  let speak = speechQueue(extensions);
   let pending = 0;
   let sequence = 0;
 
   async function execute(action: LiveAction, event: AutomationEvent, source: 'sample' | 'custom' | 'live',
     rule?: LiveEvent, captures?: Record<string, string>, effects = source === 'live'): Promise<BehaviorRun> {
+    if (!canRun(action.typeId, extensions)) throw new ControlCallError('capability_unavailable', 'Plugin not installed.');
     const start = Date.now();
     const { variables, stage } = read();
     const { signal } = action.typeId === speechId ? speech : session;
@@ -103,23 +106,42 @@ export function createRuleRunner(read: () => HostedRules, publish: PublishAlert,
       user: { ...input.user, secUid: '', avatarUrl: null, isModerator: null, isSubscriber: null, userId: null },
       data: { ...input, user: { ...input.user }, ...(input.type === 'like' ? { count: input.likeCount } : {}) },
     };
-    const routed = new Set<string>();
     const { actions, events } = read();
-    const plan = planEvent(event, events.filter(rule => rule.enabled), actions, cooldown);
-    if (previous !== undefined) {
-      if (!plan.hidden) admit?.(0);
-      return;
+    const rules = events.filter(rule => rule.enabled);
+    const available = actions.filter(action => canRun(action.typeId, extensions));
+    const initial = planEvent(event, rules, actions, cooldown);
+    function deliver(plan: typeof initial) {
+      const routed = new Set<string>();
+      if (previous !== undefined) {
+        if (!plan.hidden) admit?.(0);
+        return;
+      }
+      if (!plan.hidden && admit && !admit(plan.bonus)) return;
+      plan.commitCooldowns();
+      for (const match of plan.matches) {
+        for (const action of match.actions) {
+          if (action.typeId === overlayAction) routed.add(alertTarget(String(action.config.document)));
+          void execute(action, event, 'live', match.rule, match.captures);
+        }
+      }
+      // Returning no routes also prevents the separate Stage listener from receiving hidden text.
+      return plan.hidden ? undefined : routed;
     }
-    if (!plan.hidden && admit && !admit(plan.bonus)) return;
-    plan.commitCooldowns();
-    for (const match of plan.matches) {
-      for (const action of match.actions) {
-        if (action.typeId === overlayAction) routed.add(alertTarget(String(action.config.document)));
-        void execute(action, event, 'live', match.rule, match.captures);
+    // Keep legacy filters closed until installation. Never send pending text to OBS or speech.
+    if ((initial.hidden || initial.muted) && input.type === 'chat') {
+      if (!canRun(moderationId, extensions)) return;
+      const pending = Array.from(input.comment).length <= 220 ? extensions?.classify?.(input.comment) : undefined;
+      if (pending) {
+        const { signal } = speech;
+        return pending.catch(() => undefined).then(verdict => {
+          if (signal.aborted) return;
+          // Recheck cooldowns after async work. Errors and overload retain the explicit filter.
+          const candidates = verdict?.severity === 'low' ? available.filter(a => a.typeId !== moderationId) : available;
+          return deliver(planEvent(event, rules, candidates, cooldown));
+        });
       }
     }
-    // Returning no routes also prevents the separate Stage listener from receiving hidden text.
-    return plan.hidden ? undefined : routed;
+    return deliver(available.length === actions.length ? initial : planEvent(event, rules, available, cooldown));
   }
 
   async function test(params: Record<string, unknown>, fire: boolean) {
@@ -148,6 +170,9 @@ export function createRuleRunner(read: () => HostedRules, publish: PublishAlert,
     if (!validModerationRule(row, actions)) throw new ControlCallError('invalid_params', actionMessages(document.documentElement.lang).requiresFilter);
     const saved = fire ? events.filter(r => r.id !== row.id && r.enabled) : [];
     const { matches } = planEvent(event, [row, ...saved], actions);
+    if (matches.some(match => match.actions.some(action => !canRun(action.typeId, extensions)))) {
+      throw new ControlCallError('capability_unavailable', 'Plugin not installed.');
+    }
     const playSignal = speech.signal;
     const runSignal = session.signal;
     const results = await Promise.all(matches.flatMap(match => match.actions.map(action =>
@@ -167,7 +192,7 @@ export function createRuleRunner(read: () => HostedRules, publish: PublishAlert,
   function stopSpeech() {
     speech.abort();
     speech = new AbortController();
-    speak = speechQueue();
+    speak = speechQueue(extensions);
   }
 
   function resetEffects() {
