@@ -120,7 +120,7 @@ const providers = await buildProviderPackages(repositoryRoot, {
 });
 const releaseDirectory = resolve(repositoryRoot, 'release');
 const stagingDirectory = join(releaseDirectory, 'staging');
-const bundleName = 'TikTools';
+const bundleName = desktopAssetPrefix;
 const bundleDirectory = join(stagingDirectory, bundleName);
 const archiveName = `${desktopAssetPrefix}-${version}-${platformValue}${platform.archiveExtension}`;
 const archivePath = join(releaseDirectory, archiveName);

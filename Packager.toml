@@ -13,13 +13,13 @@ category = "Utility"
 license-file = "LICENSE"
 icons = ["assets/tiktools-icon.png"]
 out-dir = "release/installers"
-binaries-dir = "release/staging/TikTools"
+binaries-dir = "release/staging/RemakeLive-Studio"
 resources = [
-  { src = "release/staging/TikTools/web", target = "web" },
-  { src = "release/staging/TikTools/plugins", target = "plugins" },
-  { src = "release/staging/TikTools/providers", target = "providers" },
-  { src = "release/staging/TikTools/LICENSE", target = "LICENSE" },
-  { src = "release/staging/TikTools/README.md", target = "README.md" },
+  { src = "release/staging/RemakeLive-Studio/web", target = "web" },
+  { src = "release/staging/RemakeLive-Studio/plugins", target = "plugins" },
+  { src = "release/staging/RemakeLive-Studio/providers", target = "providers" },
+  { src = "release/staging/RemakeLive-Studio/LICENSE", target = "LICENSE" },
+  { src = "release/staging/RemakeLive-Studio/README.md", target = "README.md" },
 ]
 
 [[binaries]]

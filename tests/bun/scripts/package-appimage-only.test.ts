@@ -42,9 +42,9 @@ test.skipIf(process.platform !== 'linux' || process.arch !== 'x64')('stages only
     expect(result.stderr.toString()).toBe('');
     expect(result.exitCode).toBe(0);
     expect(await readFile(archive, 'utf8')).toBe('keep original package');
-    expect(await Bun.file(join(work, 'release/staging/TikTools/tiktools-toolchain')).exists()).toBe(true);
-    expect(await Bun.file(join(work, 'release/staging/TikTools/web/index.html')).exists()).toBe(true);
-    expect(await Bun.file(join(work, 'release/staging/TikTools/providers/org.remakelive.tiktok/provider.json')).exists()).toBe(false);
+    expect(await Bun.file(join(work, 'release/staging/RemakeLive-Studio/tiktools-toolchain')).exists()).toBe(true);
+    expect(await Bun.file(join(work, 'release/staging/RemakeLive-Studio/web/index.html')).exists()).toBe(true);
+    expect(await Bun.file(join(work, 'release/staging/RemakeLive-Studio/providers/org.remakelive.tiktok/provider.json')).exists()).toBe(false);
   } finally {
     await rm(work, { recursive: true, force: true });
   }

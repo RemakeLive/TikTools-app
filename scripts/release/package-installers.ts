@@ -35,7 +35,7 @@ async function run(args: string[], env: Record<string, string | undefined> = pro
 }
 
 const releaseDir = join(root, 'release');
-const staging = join(releaseDir, 'staging', 'TikTools');
+const staging = join(releaseDir, 'staging', desktopAssetPrefix);
 const binary = join(staging, platform === 'windows-x86_64' ? 'tiktools-desktop.exe' : 'tiktools-desktop');
 await run([process.execPath, 'scripts/release/check-version.ts', '--binary'], { ...process.env, RELEASE_BINARY: binary });
 const packager = Bun.spawn(['cargo', 'packager', '--version'], { cwd: root, stdout: 'pipe', stderr: 'pipe' });

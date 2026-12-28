@@ -441,7 +441,9 @@ jobs:
           tooling="$RUNNER_TEMP/tiktools-recovery-tooling"
           test "$(git -C "$tooling" rev-parse HEAD)" = "$RECOVERY_TOOLING_SHA"
           sha256sum target/release/tiktools-desktop > "$RUNNER_TEMP/tiktools-recovery-binary.sha256"
-          find release/staging/TikTools -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/tiktools-recovery-staging.sha256"
+          staged=release/staging/RemakeLive-Studio
+          if [[ ! -d "$staged" ]]; then staged=release/staging/TikTools; fi
+          find "$staged" -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/tiktools-recovery-staging.sha256"
           # Jammy ships separate videoconvert and videoscale plugins. The current
           # helper needs its matching alternatives manifest to recognize both.
           helpers=(scripts/appimage/linuxdeploy-plugin-tiktoolswebkit.sh scripts/appimage/gstreamer-plugins.txt scripts/lib/verify-installers.ts)
