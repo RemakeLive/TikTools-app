@@ -18,5 +18,4 @@ export function createHostedClient() {
 
 export function configureHostedWorkspace(app: App) {
   app.provide(syncLocaleWithHostKey, false);
-  app.onUnmount(() => configureAppStorage(undefined));
 }

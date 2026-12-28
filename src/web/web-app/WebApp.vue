@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, provide, reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, onUnmounted, provide, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import App from '@/app/App.vue';
 import { builtinPages } from '@/app/model/use-shell-navigation.ts';
@@ -7,7 +7,7 @@ import { guideCatalogContextKey } from '@/features/guided-help/model/catalog-con
 import { stopTour } from '@/features/guided-help/index.ts';
 import { pluginPageRouteName } from '@/app/router/tab-routes.ts';
 import { hostedWorkspaceKey } from '@/shared/model/hosted-workspace.ts';
-import { appStorage } from '@/shared/lib/app-storage.ts';
+import { appStorage, configureAppStorage } from '@/shared/lib/app-storage.ts';
 import { VIEW_STATE_STORAGE_KEY } from '@/shared/lib/view-state.ts';
 import { useWebActivity } from './activity.ts';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
@@ -181,12 +181,14 @@ async function signIn(email: string, password: string, registering: boolean): Pr
   status.value = t.value.signingIn;
   try {
     const session = await client.login(email, password, registering ? 'register' : 'login');
+    if (owner !== account) return;
     sources.clear();
     storage.setItem(sessionKey, session.token);
     storage.setItem(expiryKey, String(session.expiresAt));
     await loadWorkspace(owner);
     return undefined;
   } catch (error) {
+    if (owner !== account) return;
     const authenticated = Boolean(client.sessionToken);
     resetWorkspace();
     if (authenticated) return 'backendUnavailable';
@@ -475,7 +477,9 @@ onMounted(() => {
   }
   busy.value = true;
   client.setSession(saved);
-  void loadWorkspace(++account).then(async () => {
+  const owner = ++account;
+  void loadWorkspace(owner).then(async () => {
+    if (owner !== account) return;
     if (!signedIn.value || !catalog.value.some(plugin => plugin.id === STAGE_ALERTS_PLUGIN_ID && pluginInstallable(plugin))) return;
     const selected = sources.restore(projects.value.filter(item => item.available).map(item => item.id));
     const record = documents.value.find(item => item.id === selected);
@@ -486,6 +490,7 @@ onMounted(() => {
       openStage();
     });
   }).catch(error => {
+    if (owner !== account) return;
     resetWorkspace();
     if (loginOnly) parent.postMessage('tiktools:workspace-logout', location.origin);
     if (!(error instanceof WebBackendError && error.status === 401)) loginIssue.value = 'backendUnavailable';
@@ -505,6 +510,8 @@ watch([theme, signedIn], ([value]) => {
   applyWebTheme(!signedIn.value && loginOnly && isWebThemePreference(loginTheme) ? loginTheme : value);
 }, { immediate: true });
 onBeforeUnmount(() => {
+  account += 1;
+  client.setSession(undefined);
   removeGuard();
   stopTour();
   window.clearTimeout(expiryTimer);
@@ -512,7 +519,10 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', closeLogin);
   window.removeEventListener('message', onPluginMessage);
   clearLiveState();
+  activity.feed.dispose();
 });
+// Cached pages flush their searches during teardown. Keep those writes in memory.
+onUnmounted(() => configureAppStorage(undefined));
 </script>
 
 <template>

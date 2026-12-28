@@ -1,6 +1,8 @@
 import { flushPromises } from '@vue/test-utils';
 import { afterEach, expect, test, vi } from 'vitest';
 
+import { appStorage, configureAppStorage } from '@/shared/lib/app-storage.ts';
+import { VIEW_STATE_STORAGE_KEY } from '@/shared/lib/view-state.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import type { WebLiveEvent, WebLiveSession } from '@/web-app/api/live-client.ts';
 import { createMemoryHistory } from 'vue-router';
@@ -167,6 +169,27 @@ test('the hosted app changes language without staging desktop preferences', asyn
   } finally {
     await store.setLocale(original);
     app.unmount();
+    configureAppStorage(undefined);
     client.detach();
   }
+});
+
+test('closing the hosted app keeps the last viewer search out of browser storage', async () => {
+  sessionStorage.setItem(sessionKey, 'saved-token');
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
+    const url = requestUrl(input);
+    if (url.endsWith('/v1/documents') || url.endsWith('/v1/catalog')) return json([]);
+    return json({}, 404);
+  });
+  const initial = localStorage.getItem(VIEW_STATE_STORAGE_KEY);
+  const wrapper = mountWithPlugins(WebApp, { global: { plugins: [installWorkspace] } });
+  await vi.waitFor(() => expect(wrapper.find('#live-handle').exists()).toBe(true));
+  await wrapper.get('a[href="/points"]').trigger('click');
+  const search = '.points-leaderboard input[type="search"]';
+  await vi.waitFor(() => expect(wrapper.find(search).exists()).toBe(true));
+  await wrapper.get(search).setValue('private-viewer');
+  expect(appStorage()).not.toBe(localStorage);
+  wrapper.unmount();
+  expect(localStorage.getItem(VIEW_STATE_STORAGE_KEY)).toBe(initial);
+  expect(appStorage()).toBe(localStorage);
 });
