@@ -28,12 +28,12 @@ export function defineHostedAction<const Id extends string>(input: {
     ],
     steps: {
       new: {
-        en: ['Find New action', 'Next opens an unsaved draft for this example. The guide leaves it open for you to edit, test or discard. Use New action to make another one.'],
-        es: ['Localiza Nueva acción', 'Siguiente abre un borrador para este ejemplo. Al terminar podrás editarlo, probarlo o descartarlo. Usa Nueva acción para crear otro.'],
-        pt: ['Localize Nova ação', 'Avançar abre um rascunho para este exemplo. No final, você pode editar, testar ou descartar. Use Nova ação para criar outro.'],
-        fr: ['Repérez Nouvelle action', 'Suivant ouvre un brouillon pour cet exemple. À la fin, modifiez-le, testez-le ou supprimez-le. Utilisez Nouvelle action pour en créer un autre.'],
-        ja: ['新規アクションの場所', '「次へ」でこの例の下書きを開きます。ガイドの後に編集、テスト、破棄できます。別の下書きは「新規アクション」で作成します。'],
-        zh: ['找到新建操作', '下一步将打开本例的草稿。教程结束后，你可以编辑、测试或放弃草稿。使用“新建操作”可创建新的草稿。'],
+        en: ['New action', 'Next opens a draft you can edit, test or discard.'],
+        es: ['Nueva acción', 'Siguiente abre un borrador que puedes editar, probar o descartar.'],
+        pt: ['Nova ação', 'Avançar abre um rascunho para editar, testar ou descartar.'],
+        fr: ['Nouvelle action', 'Suivant ouvre un brouillon à modifier, tester ou supprimer.'],
+        ja: ['新規アクション', '「次へ」で下書きを開きます。編集、テスト、破棄ができます。'],
+        zh: ['新建操作', '下一步打开草稿，你可以编辑、测试或放弃。'],
       },
       general: input.general,
       settings: input.settings,

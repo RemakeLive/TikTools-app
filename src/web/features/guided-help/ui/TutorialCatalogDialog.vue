@@ -155,7 +155,7 @@ async function launch(id: string): Promise<void> {
         :category-count="screen === 'catalog' ? undefined : visibleCategoryCount"
         @navigate="navigateWizard"
       />
-      <div class="tutorial-catalog__filters">
+      <div v-if="screen !== 'detail'" class="tutorial-catalog__filters">
         <BaseTextField
           v-model="query"
           class="tutorial-catalog__search"

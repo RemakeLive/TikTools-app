@@ -2986,6 +2986,100 @@ button.rm-tutorial-steps__row:focus-visible { outline: 2px solid var(--color-bor
   padding: var(--space-4);
   pointer-events: none;
 }
+
+/* A miniature control surface. Hosts supply one highlighted row per step. */
+.rm-guide-scene {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--color-text);
+  font: 500 var(--font-size-md)/1.4 var(--font-family);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.rm-guide-scene__row {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+  padding: 5px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+}
+.rm-guide-scene__label { color: var(--color-text-muted); flex: 1 1 6rem; min-width: 0; }
+.rm-guide-scene__control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  flex: 2 1 9rem;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: var(--radius-sm);
+}
+.rm-guide-scene__control svg { flex: none; }
+.rm-guide-scene [data-kind="search"] .rm-guide-scene__control,
+.rm-guide-scene [data-kind="toggle"] .rm-guide-scene__control,
+.rm-guide-scene [data-kind="check"] .rm-guide-scene__control,
+.rm-guide-scene [data-kind="success"] .rm-guide-scene__control { justify-content: flex-start; }
+.rm-guide-scene :is([data-kind="field"],[data-kind="search"],[data-kind="select"],[data-kind="code"]) .rm-guide-scene__control {
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-control);
+}
+.rm-guide-scene [data-kind="code"] .rm-guide-scene__control { font-family: ui-monospace, monospace; }
+.rm-guide-scene [data-kind="button"] .rm-guide-scene__control {
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+  font-weight: 600;
+  justify-content: center;
+}
+.rm-guide-scene [data-kind="metric"] .rm-guide-scene__control {
+  font-variant-numeric: tabular-nums;
+  font-size: 1.2em;
+  font-weight: 650;
+  justify-content: flex-end;
+}
+.rm-guide-scene [data-kind="check"] svg, .rm-guide-scene [data-kind="success"] svg { color: var(--color-text-accent); }
+.rm-guide-scene__switch {
+  width: 28px;
+  height: 16px;
+  flex: none;
+  border-radius: 10px;
+  background: var(--color-accent);
+}
+.rm-guide-scene__switch::before {
+  content: '';
+  display: block;
+  width: 12px;
+  height: 12px;
+  margin: 2px 2px 2px auto;
+  background: var(--color-text-on-accent);
+  border-radius: 50%;
+}
+.rm-guide-scene [data-kind="chart"] svg { width: min(55%, 9rem); stroke: var(--color-text-accent); stroke-width: 4; }
+.rm-guide-scene [data-active] {
+  border-color: var(--color-text-accent);
+  background: color-mix(in srgb, var(--color-accent) 9%, var(--color-bg-panel));
+}
+.rm-guide-scene [data-active]:has(button) { padding-inline-end: 30px; }
+.rm-guide-scene__row > button {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin: 0;
+  padding: 0 7px;
+  border: 0;
+  background: transparent;
+  border-radius: inherit;
+  color: var(--color-text-accent);
+  cursor: pointer;
+}
+.rm-guide-scene__row > button:hover { box-shadow: inset 0 0 0 1px currentColor; }
+.rm-guide-scene__row > button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .rm-json-editor { position: relative; box-sizing: border-box; width: 100%; min-width: 0; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-json-bg); }
 .rm-json-editor:focus-within { border-color: var(--color-border-focus); box-shadow: var(--focus-ring); }
 .rm-json-editor--invalid { border-color: var(--color-text-danger); }

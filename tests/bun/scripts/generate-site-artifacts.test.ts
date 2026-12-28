@@ -31,6 +31,7 @@ describe('generate-site-artifacts', () => {
         };
         tours: {
           tutorialIds: string[];
+          scenes: Record<string, Record<string, Record<string, { value: string, active?: boolean }[]>>>;
           scenarios: Record<string, string>;
           routes: Record<string, string>;
         };
@@ -41,6 +42,7 @@ describe('generate-site-artifacts', () => {
       expect(siteApi.demo.scenarios.feed?.route).toBe('/feed');
       expect(siteApi.demo.embeddedPanels.feed).toBe('/feed');
       expect(siteApi.tours.tutorialIds.length).toBeGreaterThan(10);
+      expect(siteApi.tours.scenes.es?.webEvents?.filter?.find(row => row.active)?.value).toBe('!hello');
       for (const id of siteApi.tours.tutorialIds) {
         expect(siteApi.tours.scenarios[id]).toBeDefined();
         expect(siteApi.tours.routes[id]?.startsWith('/')).toBe(true);
