@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { entry, installStage, openTab, signIn } from './workspace.ts';
+import { entry, installStage, openController, openTab, signIn } from './workspace.ts';
 
 test('light theme changes the document appearance', async ({ page }) => {
-  await signIn(page);
+  await openController(page);
   await openTab(page, 'Settings');
   await page.getByRole('radio', { name: 'Light' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
@@ -32,7 +32,7 @@ test('clipboard failure keeps the overlay URL available for manual copy', async 
       value: { writeText() { return Promise.reject(new Error('denied')); } },
     });
   });
-  await signIn(page);
+  await openController(page);
   await installStage(page);
   await page.locator('[data-overlay-copy]').getByRole('button').click();
   await expect(page.getByRole('status', { name: 'TikTools web' })).toHaveText(
@@ -44,7 +44,7 @@ test('clipboard failure keeps the overlay URL available for manual copy', async 
 
 test('reduced motion applies to the workspace and both Stage previews', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await signIn(page);
+  await openController(page);
   await openTab(page, 'Settings');
   const toggle = page.getByText('Reduced motion', { exact: true });
   await toggle.click();
@@ -73,7 +73,7 @@ test('reduced motion applies to the workspace and both Stage previews', async ({
 });
 
 test('a delayed document list stays hidden until the current session finishes loading', async ({ page }) => {
-  await signIn(page);
+  await openController(page);
   const pending = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
   await page.route('**/v1/documents', async route => {

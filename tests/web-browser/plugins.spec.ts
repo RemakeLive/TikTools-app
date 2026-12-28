@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { openTab, signIn } from './workspace.ts';
+import { openTab, openController } from './workspace.ts';
 
 test('web plugins install in an opaque sandbox and desktop plugins stay locked', async ({ page }) => {
-  await signIn(page);
+  await openController(page);
   await openTab(page, 'Plugins');
 
   const hotkeys = page.locator('[data-plugin-id="hotkeys"]');
