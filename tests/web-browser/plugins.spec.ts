@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openTab, openController } from './workspace.ts';
+import { entry, openTab, openController } from './workspace.ts';
 
 test('web plugins install in an opaque sandbox and desktop plugins stay locked', async ({ page }) => {
   await openController(page);
@@ -7,14 +7,17 @@ test('web plugins install in an opaque sandbox and desktop plugins stay locked',
 
   const hotkeys = page.locator('[data-plugin-id="hotkeys"]');
   const search = page.locator('.plugin-catalog__search input');
+  const download = page.getByRole('link', { name: 'Download the desktop app' });
   await search.fill('stage');
   await expect(hotkeys).toHaveCount(0);
+  await expect(download).toHaveCount(0);
+  await expect(page.getByRole('list', { name: 'Web plugins' })).toContainText('Stage Alerts');
   await expect(page.locator('[data-plugin-id="tiktools.stage-alerts"]')).toBeVisible();
   await search.clear();
   await expect(page.locator('[data-guide="plugins-install"]')).toHaveCount(0);
   await expect(hotkeys).toHaveAttribute('data-locked', 'true');
   await expect(hotkeys.getByRole('button')).toHaveAttribute('title', 'This plugin needs the desktop app.');
-  const download = page.getByRole('link', { name: 'Download the desktop app' });
+  await expect(page.getByRole('list', { name: 'Desktop only' })).toContainText('Hotkeys');
   await expect(download).toHaveCount(1);
   await expect(download).toHaveAttribute('href', 'https://github.com/RemakeLive/TikTools-app/releases');
   await expect(hotkeys.getByRole('button', { name: 'Install' })).toBeDisabled();
@@ -41,4 +44,24 @@ test('web plugins install in an opaque sandbox and desktop plugins stay locked',
       return 'blocked';
     }
   })).toBe('blocked');
+});
+
+test('Spanish mobile catalog separates desktop downloads from built-in browser actions', async ({ page }) => {
+  await openController(page);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(entry.replace('locale=en', 'locale=es'));
+  await openTab(page, 'Plugins');
+  const catalog = page.locator('.plugin-catalog__body');
+  const download = catalog.getByRole('link', { name: 'Descargar la app de escritorio' });
+  await expect(download).toHaveAttribute('target', '_blank');
+  await expect(download).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(catalog.getByRole('list', { name: 'Solo en escritorio' })).toContainText('Atajos de teclado');
+  await expect(catalog.getByRole('list', { name: 'Plugins web' })).toContainText('Muestra alertas del directo');
+  await download.focus();
+  await expect(download).toBeFocused();
+  await expect(download).toBeInViewport({ ratio: 1 });
+  expect(await download.evaluate(link => link.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  expect(await catalog.evaluate(list => list.scrollWidth <= list.clientWidth)).toBe(true);
+  await catalog.getByRole('button', { name: 'Automatizaciones' }).click();
+  await expect(page.locator('.automations-page')).toBeVisible();
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { demoTourScenarios } from '@demo/tours.ts';
 import { registryEntry, tourLayout } from '@/features/guided-help/model/define-tour.ts';
-import { tourModules } from '@/features/guided-help/tours/index.ts';
+import { hostedTutorialIds, tourModules } from '@/features/guided-help/tours/index.ts';
 import { guideTargetMetadata } from '@/features/guided-help/model/guide-targets.ts';
 import { tourRegistry } from '@/features/guided-help/model/registry.ts';
 import { tutorialEntries, tutorialTags } from '@/features/guided-help/model/tutorial-catalog.ts';
@@ -127,4 +127,29 @@ describe('guide contract', () => {
       }
     }
   });
+});
+
+it('covers every hosted workspace without showing native-only guides or adding web-only lessons to the demo', () => {
+  const entries = tutorialEntries.filter(entry => hostedTutorialIds.some(id => id === entry.id));
+  expect(new Set(entries.map(entry => entry.category))).toEqual(new Set([
+    'connection', 'feed', 'automations', 'plugins', 'account', 'points', 'settings', 'analytics',
+  ]));
+  for (const id of hostedTutorialIds) {
+    const entry = defined(entries.find(item => item.id === id));
+    expect(tourRegistry[id].steps.length, id).toBeGreaterThanOrEqual(3);
+    if (!entry.hostedOnly) continue;
+    expect(tourRegistry[id].availability?.account, id).toBe(ACCOUNT_STATE.signedIn);
+    expect(Object.hasOwn(demoTourScenarios, id), id).toBe(false);
+  }
+});
+
+it('prepares an unsaved draft for each hosted action recipe without selecting a saved record', () => {
+  for (const id of ['webSpeak', 'webModerate', 'webBonus'] as const) {
+    const tour = tourRegistry[id];
+    const typeId = defined(tour.requirements?.automationActionType?.typeId);
+    for (const step of tour.steps.filter(step => step.target.startsWith('action-editor-'))) {
+      expect(step.prepareActions).toEqual(['automation.createActionType:' + typeId]);
+      expect(step.prepareClick).toBeUndefined();
+    }
+  }
 });

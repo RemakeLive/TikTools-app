@@ -2,9 +2,11 @@
 import { useCatalogStore } from '@/entities/catalog/model/catalog-store.ts';
 import { computed, inject, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { routeLocationKey, routerKey } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
-import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
-import DesktopDownloadLink from '@/web-app/DesktopDownloadLink.vue';
+import BaseButton from '@/shared/ui/button/BaseButton.vue';
+import IconFlow from '@/shared/ui/icon/icons/IconFlow.vue';
+import WebResourceLink from '@/web-app/WebResourceLink.vue';
 import { usePluginControls } from '@/features/manage-plugins/model/use-plugin-controls.ts';
 import InstallPluginDialog from '@/features/install-plugin/ui/InstallPluginDialog.vue';
 import type { PluginCatalogTab, PluginsPanelTab } from '@/entities/plugin/lib/plugin-catalog.ts';
@@ -32,6 +34,7 @@ import { PLUGINS_PAGE_CLASSES } from './plugins-page-classes.ts';
 type PluginsView = 'plugins' | 'processors';
 
 const hosted = useHostedWorkspace();
+const { t } = useI18n();
 const control = useControlClient();
 const plugins = usePluginControls();
 const syncAdapter = usePluginSyncAdapter();
@@ -268,10 +271,7 @@ watch(activeView, () => { processorSelected.value = null; });
     data-guide-scope="plugins"
     data-guide="plugin-workspace"
   >
-    <BaseAlert v-if="hosted" inline tone="info" :title="hosted.copy.value.openDesktop">
-      <DesktopDownloadLink>{{ hosted.copy.value.downloadDesktop }}</DesktopDownloadLink>
-    </BaseAlert>
-    <PluginJobsPanel v-else />
+    <PluginJobsPanel v-if="!hosted" />
 
     <!-- One navigation area: the catalog or processors, or the open item with a way back. -->
     <PluginPreferences
@@ -334,6 +334,21 @@ watch(activeView, () => { processorSelected.value = null; });
       @open="openPlugin"
       @command="runCommand"
     >
+      <template v-if="hosted" #group="{ group }">
+        <header class="web-plugin-heading">
+          <div>
+            <h3>{{ group.label }}</h3>
+            <p>{{ group.id === 'desktop' ? hosted.copy.value.openDesktop : hosted.copy.value.builtInActions }}</p>
+          </div>
+          <WebResourceLink resource="download" v-if="group.id === 'desktop'" data-guide="plugins-desktop">
+            {{ hosted.copy.value.downloadDesktop }}
+          </WebResourceLink>
+          <BaseButton v-else-if="router" @click="router.push('/automations')">
+            <template #icon><IconFlow /></template>
+            {{ t('navigation.automations') }}
+          </BaseButton>
+        </header>
+      </template>
       <template #processors>
         <ProcessorsPanel
           :plugins="behavior.plugins"

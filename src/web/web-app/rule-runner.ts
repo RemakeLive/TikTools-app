@@ -2,7 +2,10 @@ import { alertTarget } from './stage-target.ts';
 import { overlayAction } from '@tiktools/overlay-sdk';
 import { messageLimit } from '@tiktools/stage-alerts';
 import type { BehaviorRun, LiveAction, LiveEvent } from '@automation/behavior/types.ts';
-import { recordOutcome } from '@automation/behavior/filter-simulation.ts';
+import { actionMessages } from './browser-actions.ts';
+import { bonusId, moderationId, speechId, validModerationRule } from './browser-action-ids.ts';
+import { speechQueue } from './speech-queue.ts';
+import { planEvent } from './rule-plan.ts';
 import { renderTemplate } from '@automation/behavior/templates.ts';
 import { sampleEventForType } from '@automation/event-registry.ts';
 import { TIKTOK_PROVIDER_ID } from '@automation/live-topics.ts';
@@ -20,8 +23,12 @@ export type PublishAlert = (id: string, payload: StageSignal, abort: AbortSignal
 export function createRuleRunner(read: () => HostedRules, publish: PublishAlert, report: (run: BehaviorRun) => void) {
   const runs: BehaviorRun[] = [];
   const cooldown = new Map<string, number>();
-  const seen = new Set<string>();
+  // Reconnect clears the feed, but replayed IDs must not trigger effects a second time.
+  const seen = new Map<string, number>();
+  let connection = 0;
   let session = new AbortController();
+  let speech = new AbortController();
+  let speak = speechQueue();
   let pending = 0;
   let sequence = 0;
 
@@ -29,17 +36,25 @@ export function createRuleRunner(read: () => HostedRules, publish: PublishAlert,
     rule?: LiveEvent, captures?: Record<string, string>, effects = source === 'live'): Promise<BehaviorRun> {
     const start = Date.now();
     const { variables, stage } = read();
-    const { signal } = session;
+    const { signal } = action.typeId === speechId ? speech : session;
     const overlay = action.typeId === overlayAction;
-    const template = String(overlay ? action.config.text : action.config.message);
-    const summary = renderTemplate(template, event, captures, path => {
+    const copy = actionMessages(document.documentElement.lang);
+    const template = String(action.config.text ?? action.config.message ?? '');
+    let summary = renderTemplate(template, event, captures, path => {
       if (!path.startsWith('globals.')) return;
       const key = path.slice(8);
       const value = Object.hasOwn(variables, key) ? variables[key] : undefined;
       return value ? variableText(value) : '';
     }).slice(0, 2000);
     let error: string | undefined;
-    if (overlay) {
+    if (action.typeId === speechId) {
+      summary = Array.from(summary).slice(0, 240).join('');
+      if (effects) error = await speak(summary, signal, document.documentElement.lang);
+    } else if (action.typeId === moderationId) {
+      summary = action.config.mode === 'hide' ? copy.hide : copy.mute;
+    } else if (action.typeId === bonusId) {
+      summary = '+' + action.config.amount;
+    } else if (overlay) {
       const target = String(action.config.document);
       if (!stage || !summary.trim() || summary.length > messageLimit || (effects && pending >= 3)) {
         error = 'Check that Stage Alerts is installed and the message fits the selected overlay.';
@@ -70,46 +85,41 @@ export function createRuleRunner(read: () => HostedRules, publish: PublishAlert,
     return run;
   }
 
-  function match(rule: LiveEvent, event: AutomationEvent, source: 'sample' | 'custom' | 'live', routed?: Set<string>, effects = source === 'live') {
-    if (rule.trigger !== event.type || !supportedEvent(rule)) return;
-    const outcome = recordOutcome(rule, event);
-    if (!outcome.matched) return;
-    if (source === 'live' && rule.cooldownMs > 0) {
-      const key = JSON.stringify([rule.id, rule.cooldownScope === 'user' ? event.user?.uniqueId : '']);
-      if ((cooldown.get(key) ?? 0) > event.timestamp) return;
-      cooldown.delete(key);
-      if (cooldown.size >= 5000) cooldown.delete(cooldown.keys().next().value ?? '');
-      cooldown.set(key, event.timestamp + rule.cooldownMs);
-    }
-    const actions = rule.actionIds.flatMap(id => read().actions.filter(a => a.id === id && a.enabled));
-    const index = Math.floor(Math.random() * actions.length);
-    const selected = rule.runMode === 'random' ? actions.slice(index, index + 1) : actions;
-    for (const action of selected) {
-      if (action.typeId !== overlayAction) continue;
-      const target = String(action.config.document);
-      routed?.add(alertTarget(target));
-    }
-    return selected.map(action => execute(action, event, source, rule, outcome.captures, effects));
-  }
-
-  function observe(roomId: string, creator: string, input: WebLiveEvent) {
+  function observe(roomId: string, creator: string, input: WebLiveEvent, admit?: (bonus: number) => boolean) {
     if (input.type === 'roomUser' || input.isHistory || !input.msgId || input.msgId === '0'
-      || (input.type === 'gift' && input.streakable && !input.repeatEnd)) return;
+      || (input.type === 'like' && !input.likeCount)
+      || (input.type === 'gift' && (!input.repeatCount || (input.streakable && !input.repeatEnd)))) return;
     const name = input.type === 'social' ? (input.action === 1 ? 'follow' : 'share')
       : input.type === 'member' ? 'join' : input.type;
     const type = 'live.' + name;
     const id = roomId + '/' + type + '/' + input.msgId;
-    if (!isHostedTrigger(type) || seen.has(id)) return;
-    seen.add(id);
-    if (seen.size > 4096) seen.delete(seen.values().next().value ?? '');
+    const previous = seen.get(id);
+    if (!isHostedTrigger(type) || previous === connection) return;
+    seen.delete(id);
+    seen.set(id, connection);
+    if (seen.size > 4096) seen.delete(seen.keys().next().value ?? '');
     const event: AutomationEvent = {
       id, type, timestamp: Date.now(), platform: TIKTOK_PROVIDER_ID, creator: { roomId, uniqueId: creator },
       user: { ...input.user, secUid: '', avatarUrl: null, isModerator: null, isSubscriber: null, userId: null },
       data: { ...input, user: { ...input.user }, ...(input.type === 'like' ? { count: input.likeCount } : {}) },
     };
     const routed = new Set<string>();
-    for (const rule of read().events) if (rule.enabled) match(rule, event, 'live', routed);
-    return routed;
+    const { actions, events } = read();
+    const plan = planEvent(event, events.filter(rule => rule.enabled), actions, cooldown);
+    if (previous !== undefined) {
+      if (!plan.hidden) admit?.(0);
+      return;
+    }
+    if (!plan.hidden && admit && !admit(plan.bonus)) return;
+    plan.commitCooldowns();
+    for (const match of plan.matches) {
+      for (const action of match.actions) {
+        if (action.typeId === overlayAction) routed.add(alertTarget(String(action.config.document)));
+        void execute(action, event, 'live', match.rule, match.captures);
+      }
+    }
+    // Returning no routes also prevents the separate Stage listener from receiving hidden text.
+    return plan.hidden ? undefined : routed;
   }
 
   async function test(params: Record<string, unknown>, fire: boolean) {
@@ -134,23 +144,41 @@ export function createRuleRunner(read: () => HostedRules, publish: PublishAlert,
     }
     if (!fire && params.kind === 'action' && supportedAction(row)) return execute(row, event, source);
     if (!supportedEvent(row)) throw new ControlCallError('invalid_params', 'Invalid rule.');
-    const draft = match(row, event, source, undefined, fire);
-    const saved = fire ? read().events.filter(r => r.id !== row.id && r.enabled).map(r => match(r, event, source, undefined, true)) : [];
-    const matched = [draft, ...saved].filter(group => group !== undefined);
-    const results = await Promise.all(matched.flat());
+    const { actions, events } = read();
+    if (!validModerationRule(row, actions)) throw new ControlCallError('invalid_params', actionMessages(document.documentElement.lang).requiresFilter);
+    const saved = fire ? events.filter(r => r.id !== row.id && r.enabled) : [];
+    const { matches } = planEvent(event, [row, ...saved], actions);
+    const playSignal = speech.signal;
+    const runSignal = session.signal;
+    const results = await Promise.all(matches.flatMap(match => match.actions.map(action =>
+      execute(action, event, source, match.rule, match.captures, fire))));
+    if (runSignal.aborted || (playSignal.aborted && matches.some(m => m.actions.some(a => a.typeId === speechId)))) {
+      throw new ControlCallError('cancelled', 'Automation cancelled.');
+    }
     const error = !results.length ? 'No enabled action matched.' : results.find(run => run.error)?.error;
     return {
       id: 'test-' + ++sequence, at: Date.now(), actionName: row.name, durationMs: 0, trigger, eventName: trigger,
       error, status: error ? 'error' : 'ok', eventSource: source, test: true, pinned: [],
       logs: results.flatMap(item => item.logs), summary: error ?? results.map(item => item.summary).join(' · ').slice(0, 2000),
-      draftMatched: !!draft, matched: matched.length, eventData: event.data,
+      draftMatched: matches.some(m => m.rule === row), matched: matches.length, eventData: event.data,
     };
   }
 
-  function disconnect() {
+  function stopSpeech() {
+    speech.abort();
+    speech = new AbortController();
+    speak = speechQueue();
+  }
+
+  function resetEffects() {
     session.abort();
     session = new AbortController();
+    stopSpeech();
     cooldown.clear();
   }
-  return { observe, runs, disconnect, test };
+  function disconnect() {
+    connection++;
+    resetEffects();
+  }
+  return { observe, runs, disconnect, resetEffects, stopSpeech, test };
 }

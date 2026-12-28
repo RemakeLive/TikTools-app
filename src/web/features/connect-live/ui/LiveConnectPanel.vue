@@ -107,7 +107,7 @@ useGuideTaskState(() => ({ 'connection.connected': props.status === 'connected' 
       class="live-connect"
       @submit.prevent="submit"
     >
-      <span class="live-connect__handle">
+      <span class="live-connect__handle" data-guide="connection-handle">
         <BaseTextField
           id="live-handle"
           @keydown.enter="confirmCreator"
@@ -161,13 +161,14 @@ useGuideTaskState(() => ({ 'connection.connected': props.status === 'connected' 
           {{ t('connections.monitor.start') }}
         </BaseSwitch>
       </span>
-      <BaseSwitch
-        v-if="!options || options.openFeed"
-        v-model="openFeedAfterConnect"
-        data-testid="connection-open-feed"
-      >
-        {{ t('connections.live.openFeedAfterConnect') }}
-      </BaseSwitch>
+      <span v-if="!options || options.openFeed" data-guide="connection-open-feed">
+        <BaseSwitch
+          v-model="openFeedAfterConnect"
+          data-testid="connection-open-feed"
+        >
+          {{ t('connections.live.openFeedAfterConnect') }}
+        </BaseSwitch>
+      </span>
       <BaseAlert
         v-if="monitorEnabled"
         inline

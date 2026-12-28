@@ -45,6 +45,7 @@ export const guideAction = {
     selectActions: 'automation.selectActions',
     selectVariables: 'automation.selectVariables',
     openEvent: 'automation.openEvent',
+    createChatEvent: 'automation.createChatEvent',
     openAction: 'automation.openAction',
     revealActionField: 'automation.revealActionField',
   },

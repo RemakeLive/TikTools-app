@@ -3,6 +3,8 @@ import { inject, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { routerKey } from 'vue-router';
 import { localizedText } from '@/shared/i18n/i18n.ts';
+import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
+import WebResourceLink from '@/web-app/WebResourceLink.vue';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
 import IconSearch from '@/shared/ui/icon/icons/IconSearch.vue';
@@ -56,6 +58,7 @@ const props = withDefaults(defineProps<{
 
 const open = defineModel<boolean>('open', { default: false });
 const { t } = useI18n();
+const hosted = useHostedWorkspace();
 const router = inject(routerKey, null);
 const {
   query,
@@ -200,5 +203,8 @@ async function launch(id: string): Promise<void> {
       @start="launch"
       @prepare-requirement="prepareRequirement"
     />
+    <template v-if="hosted && screen === 'catalog'" #footer-start>
+      <WebResourceLink resource="handbook" :locale="tourLocale">{{ hosted.copy.value.webGuide }}</WebResourceLink>
+    </template>
   </BaseDialog>
 </template>

@@ -86,7 +86,7 @@ function onMore(action: MenuAction): void {
   else if (action.id === 'preferences') emit('preferences');
 }
 const titleId = useId();
-const { rows, installedCount, pendingUpdates, exploring, installedIds, listedLocally } = usePluginCatalogRows(props, tab, query);
+const { rows, groups, installedCount, pendingUpdates, exploring, installedIds, listedLocally } = usePluginCatalogRows(props, tab, query);
 /** Key of the row a context menu was opened on; never the open plugin, which has its own panel. */
 const menuKey = ref<string | null>(null);
 
@@ -324,23 +324,24 @@ function openCatalogPlugin(id: string, installed: boolean): void {
           @open="onMenuOpen"
           @select="onMenu"
         >
-          <ul
-            v-if="rows.length"
-            class="plugin-catalog__list"
-            :aria-label="t('plugins.title')"
-          >
-            <PluginCatalogRow
-              v-for="row in rows"
-              :key="row.key"
-              :row="row"
-              :tab="tab"
-              :install-disabled="installDisabled"
-              :checking-updates="checkingUpdates"
-              @open="emit('open', $event)"
-              @command="(id, command) => emit('command', id, command)"
-              @update="(id, version) => emit('update', id, version)"
-            />
-          </ul>
+          <template v-if="rows.length">
+            <template v-for="section in groups" :key="section.group?.id ?? ''">
+              <slot v-if="section.group" name="group" :group="section.group" />
+              <ul class="plugin-catalog__list" :aria-label="section.group?.label ?? t('plugins.title')">
+                <PluginCatalogRow
+                  v-for="row in section.rows"
+                  :key="row.key"
+                  :row="row"
+                  :tab="tab"
+                  :install-disabled="installDisabled"
+                  :checking-updates="checkingUpdates"
+                  @open="emit('open', $event)"
+                  @command="(id, command) => emit('command', id, command)"
+                  @update="(id, version) => emit('update', id, version)"
+                />
+              </ul>
+            </template>
+          </template>
           <BaseEmptyState
             v-else-if="(tab === 'installed' || managed) && filtering"
             :title="t('plugins.catalog.noMatches', { query: query.trim() })"

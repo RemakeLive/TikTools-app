@@ -590,6 +590,25 @@ it('prepares a visible feed target when the step requires its semantic owner to 
   }
 });
 
+it('prepares a target that appears after its route has mounted', async () => {
+  const test = setup();
+  const root = mountGuideTargets('feed', ['feed-view']);
+  const view = defined(root.querySelector('[data-guide="feed-view"]'));
+  view.remove();
+  const prepare = vi.fn(() => true);
+  const unregister = registerGuideActions('feed', { [guideAction.feed.closeInspector]: prepare }, root);
+  try {
+    const session = test.coordinator.startTour('feed', { scope: root });
+    await flushPromises();
+    root.append(view);
+    expect(await session.ready).toBe(true);
+    expect(prepare).toHaveBeenCalledOnce();
+    session.stop();
+  } finally {
+    unregister();
+  }
+});
+
 it('keeps the latest frame selection when a previous step is still waiting for its target', async () => {
   const test = setup();
   const onStep = vi.fn();

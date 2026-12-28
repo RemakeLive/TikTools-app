@@ -42,6 +42,7 @@ export interface TutorialEntry {
   tags: readonly TutorialTag[];
   icon: Component;
   overview: boolean;
+  hostedOnly?: boolean;
 }
 
 export const categoryIcons: Record<TutorialCategory, Component> = {
@@ -119,6 +120,14 @@ const overviewTutorialIds = new Set<string>([
   'backup',
   'analytics',
   'settings',
+  'webConnection',
+  'webEvents',
+  'webVariables',
+  'webPoints',
+  'webPlugins',
+  'webAnalytics',
+  'webSettings',
+  'webAccount',
 ]);
 
 
@@ -131,6 +140,7 @@ export const tutorialEntries: readonly TutorialEntry[] = tourModules
     tags: module.tags as readonly TutorialTag[],
     icon: tutorialIcon(module.icon),
     overview: overviewTutorialIds.has(module.id),
+    hostedOnly: 'hosted' in module && module.hosted === 'only',
   }));
 
 export interface TutorialStepText {

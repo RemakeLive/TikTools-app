@@ -4,6 +4,7 @@ import { guideAction, guideScope } from '../model/guide-vocabulary.ts';
 export default defineTour({
   id: 'feedInspector',
   version: 3,
+  hosted: 'shared',
   route: '/feed',
   scope: guideScope.feed,
   tags: ['feed'],

@@ -3,7 +3,7 @@ import type { LiveAction, LiveEvent } from '@automation/behavior/types.ts';
 import { variableText } from '@/entities/runtime-global/lib/runtime-variable.ts';
 import { browserRecords } from './api/browser-records.ts';
 import { WebBackendError, type WebBackendClient, type CloudRecord } from './api/backend-client.ts';
-import { activeRules, checkOwnership, hostedSnapshot, publicVariables, readRules, rulesId, rulesSchema, supportedAction, supportedEvent, type HostedRules } from './hosted-rules.ts';
+import { activeRules, checkOwnership, hostedSnapshot, needsStage, publicVariables, readRules, rulesId, rulesSchema, supportedAction, supportedEvent, type HostedRules } from './hosted-rules.ts';
 import { changeProfiles, type ProfileChange } from './profile-changes.ts';
 import { createRuleRunner, type PublishAlert } from './rule-runner.ts';
 
@@ -82,7 +82,9 @@ export function createHostedAutomation(account: Account) {
       if (!Number.isSafeInteger(confirmed.revision) || confirmed.revision < 1 ||
           (revision !== 0 && confirmed.revision !== revision + 1)) conflict();
       const next = readRules(confirmed);
-      if (data.profiles.activeId !== next.profiles.activeId) runner.disconnect();
+      if (data.profiles.activeId !== next.profiles.activeId) runner.resetEffects();
+      else if (JSON.stringify(data.actions) !== JSON.stringify(next.actions) ||
+        JSON.stringify(data.events) !== JSON.stringify(next.events)) runner.stopSpeech();
       data = next;
       active = activeRules(data);
       revision = confirmed.revision;
@@ -164,7 +166,7 @@ export function createHostedAutomation(account: Account) {
         row.enabled = method === 'automation.enable';
       } else {
         const item = kind === 'action' ? supportedAction(record) && record : supportedEvent(record) && record;
-        if (!item || item.id !== id || ('typeId' in item && item.typeId !== 'core.log' && !draft.stage)) {
+        if (!item || item.id !== id || ('typeId' in item && needsStage(item) && !draft.stage)) {
           throw new ControlCallError('invalid_params', 'Unsupported automation.');
         }
         if (create) {

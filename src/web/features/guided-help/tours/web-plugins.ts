@@ -1,0 +1,67 @@
+import { defineHostedTour } from '../model/define-tour.ts';
+
+export default defineHostedTour({
+  id: 'webPlugins',
+  route: '/plugins',
+  scope: 'plugins',
+  tags: ['plugins'],
+  icon: 'puzzle',
+  shape: 'custom',
+  layout: [
+    { id: 'explore', target: 'plugin-tab-browse', policy: 'cancel' },
+    { id: 'search', target: 'plugins-search', policy: 'skip' },
+    { id: 'desktop', target: 'plugins-desktop', policy: 'skip' },
+    { id: 'install', target: 'plugin-catalog', policy: 'cancel' },
+    { id: 'open', target: 'plugin-tab-installed', policy: 'cancel' },
+  ],
+  card: {
+    en: ['Install Stage Alerts', 'Find the browser plugin, open your first overlay and locate the OBS tutorial.'],
+    es: ['Instalar Stage Alerts', 'Encuentra el plugin web, abre tu primer overlay y localiza la guía para OBS.'],
+    pt: ['Instalar Stage Alerts', 'Encontre o plugin web, abra sua primeira sobreposição e localize o guia para OBS.'],
+    fr: ['Installer Stage Alerts', 'Trouvez le plugin web, ouvrez votre première superposition et retrouvez le guide OBS.'],
+    ja: ['Stage Alerts の導入', 'ウェブ用プラグインを探して最初のオーバーレイを開き、OBS のガイドを表示します。'],
+    zh: ['安装 Stage Alerts', '找到网页插件，打开第一个叠加层，然后查看 OBS 教程。'],
+  },
+  steps: {
+    explore: {
+      en: ['Start in Explore', 'Browse web plugins here. Speech, moderation and bonus points are built into Automations and need no installation.'],
+      es: ['Empieza en Explorar', 'Aquí están los plugins web. La lectura en voz alta, la moderación y los puntos extra ya vienen en Automatizaciones.'],
+      pt: ['Comece em Explorar', 'Veja os plugins web. Leitura em voz alta, moderação e pontos extras já vêm em Automações.'],
+      fr: ['Commencez dans Explorer', 'Parcourez les plugins web. La lecture vocale, la modération et les points bonus sont intégrés aux automatisations.'],
+      ja: ['探索から開始', 'ウェブ用プラグインを探せます。読み上げ、モデレーション、追加ポイントは自動化に組み込まれています。'],
+      zh: ['从探索开始', '在这里浏览网页插件。语音朗读、聊天管理和额外积分已内置于自动化，无需安装。'],
+    },
+    search: {
+      en: ['Search for Stage Alerts', 'Type Stage Alerts in Explore. If you see no results, clear the search and check that you left the Installed tab.'],
+      es: ['Busca Stage Alerts', 'Escribe Stage Alerts en Explorar. Si faltan resultados, borra la búsqueda y comprueba que saliste de Instalados.'],
+      pt: ['Busque Stage Alerts', 'Digite Stage Alerts em Explorar. Se nada aparecer, limpe a busca e confira se saiu da aba Instalados.'],
+      fr: ['Cherchez Stage Alerts', 'Tapez Stage Alerts dans Explorer. Si la liste reste vide, effacez la recherche et quittez l’onglet des plugins installés.'],
+      ja: ['Stage Alerts を検索', '探索で Stage Alerts と入力します。空なら検索語を消し、インストール済みタブを開いていないか確認します。'],
+      zh: ['搜索 Stage Alerts', '在探索中输入 Stage Alerts。没有结果时，请清除搜索并确认已离开已安装标签页。'],
+    },
+    desktop: {
+      en: ['Recognize desktop tools', 'Plugins that use global shortcuts or local files need the desktop app. You can finish the Stage Alerts setup in this browser.'],
+      es: ['Distingue las herramientas de escritorio', 'Los plugins que usan atajos globales o archivos locales requieren la app de escritorio. Puedes configurar Stage Alerts desde este navegador.'],
+      pt: ['Reconheça os plugins de computador', 'Plugins com atalhos globais ou arquivos locais exigem o app de computador. Você pode configurar Stage Alerts neste navegador.'],
+      fr: ['Identifiez les outils de bureau', 'Les plugins utilisant les raccourcis globaux ou les fichiers locaux nécessitent l’appli de bureau. Vous pouvez configurer Stage Alerts ici.'],
+      ja: ['デスクトップ用ツールの見分け方', 'グローバルショートカットやローカルファイルを使う場合はデスクトップ版が必要です。Stage Alerts はブラウザで設定できます。'],
+      zh: ['识别桌面工具', '使用全局快捷键或本地文件的插件需要桌面版。Stage Alerts 的设置可以在浏览器内完成。'],
+    },
+    install: {
+      en: ['Install when ready', 'After this guide, choose Install on Stage Alerts. TikTools opens a saved project or creates one in your account. Keep its browser source URL private.'],
+      es: ['Instala cuando quieras', 'Al terminar la guía, pulsa Instalar en Stage Alerts. TikTools abre un proyecto guardado o crea uno en tu cuenta. Mantén privada la URL de la fuente.'],
+      pt: ['Instale quando quiser', 'Depois do guia, clique em Instalar no Stage Alerts. O TikTools abre um projeto salvo ou cria um na sua conta. Mantenha a URL da fonte em segredo.'],
+      fr: ['Installez le plugin', 'Après le guide, cliquez sur Installer pour Stage Alerts. TikTools ouvre un projet existant ou en crée un dans votre compte. Gardez l’URL de la source privée.'],
+      ja: ['プラグインをインストール', 'ガイド終了後に Stage Alerts をインストールします。保存済みのプロジェクトが開くか、新規作成されます。ソース URL は非公開にしてください。'],
+      zh: ['准备好后安装', '结束教程后，在 Stage Alerts 上点击安装。TikTools 会打开已保存的项目或在账号中创建一个。请保密浏览器源网址。'],
+    },
+    open: {
+      en: ['Continue to OBS', 'Already installed? Open Stage Alerts from Installed and select a project. Then reopen Guides and tutorials and search for OBS to follow the player controls.'],
+      es: ['Continúa con OBS', 'Si ya lo instalaste, abre Stage Alerts desde Instalados y elige un proyecto. Vuelve a Guías y tutoriales y busca OBS para recorrer el reproductor.'],
+      pt: ['Continue no OBS', 'Já instalou? Abra Stage Alerts em Instalados e selecione um projeto. Volte aos guias e busque OBS para conhecer os controles do player.'],
+      fr: ['Passez à OBS', 'Déjà installé ? Ouvrez Stage Alerts dans les plugins installés et sélectionnez un projet. Revenez aux guides et cherchez OBS pour découvrir les commandes du lecteur.'],
+      ja: ['OBS の手順に進む', '導入済みの場合はインストール済みから Stage Alerts を開き、プロジェクトを選択します。もう一度ガイドで OBS を検索し、プレーヤーの操作を確認します。'],
+      zh: ['继续配置 OBS', '已安装时，在已安装标签页打开 Stage Alerts 并选择一个项目。再回到教程中搜索 OBS，学习播放器的操作。'],
+    },
+  },
+});

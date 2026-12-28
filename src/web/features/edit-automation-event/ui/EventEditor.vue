@@ -7,6 +7,8 @@ import { automationTriggerMatches, cloneRecord, normalizeEventDraft } from '@/en
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
 import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
 import { unsupportedHostedFields } from '@/web-app/triggers.ts';
+import { validModerationRule } from '@/web-app/browser-action-ids.ts';
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import TestRunList from '@/entities/automation/ui/TestRunList.vue';
 import { blankEventForType } from '@automation/event-registry.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
@@ -87,7 +89,8 @@ const changed = computed(() => JSON.stringify(draft.value) !== JSON.stringify(pr
 const retired = computed(() => isLegacyLiveTrigger(draft.value.trigger));
 const hosted = useHostedWorkspace();
 const unsupportedFields = computed(() => hosted ? unsupportedHostedFields(draft.value) : []);
-const invalidTrigger = computed(() => retired.value || unsupportedFields.value.length > 0);
+const invalidModeration = computed(() => hosted && !validModerationRule(draft.value, props.actions));
+const invalidTrigger = computed(() => retired.value || invalidModeration.value || unsupportedFields.value.length > 0);
 const canSave = computed(() => !invalidTrigger.value && (props.isNew || changed.value));
 const conditionSamples = computed(() => props.testRuns
   .filter(run => run.eventId === draft.value.id && automationTriggerMatches(draft.value.trigger, run.eventName))
@@ -177,6 +180,7 @@ function runCustom(kind: 'test' | 'fire'): void {
         @delete="deleteOpen = true"
       >
         <BaseIconButton
+          data-guide="event-editor-controls"
           :label="t('automations.runMenu.label')"
           :disabled="invalidTrigger"
           :hint="t('automations.runMenu.hint')"
@@ -237,6 +241,7 @@ function runCustom(kind: 'test' | 'fire'): void {
         </div>
 
         <div class="event-editor__column">
+          <BaseAlert v-if="invalidModeration" :title="t('automation.browser.requiresFilter')" compact />
           <EventRunSection
             data-guide="event-editor-run"
             :event="draft"

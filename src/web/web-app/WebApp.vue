@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import App from '@/app/App.vue';
 import { builtinPages } from '@/app/model/use-shell-navigation.ts';
 import { guideCatalogContextKey } from '@/features/guided-help/model/catalog-context.ts';
+import { hostedTutorialIds } from '@/features/guided-help/tours/index.ts';
 import { stopTour } from '@/features/guided-help/index.ts';
 import { pluginPageRouteName } from '@/app/router/tab-routes.ts';
 import { hostedWorkspaceKey } from '@/shared/model/hosted-workspace.ts';
@@ -21,14 +22,13 @@ import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
-import IconDownload from '@/shared/ui/icon/icons/IconDownload.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import { useI18n } from 'vue-i18n';
 import { isLocale } from '@/shared/i18n/supported-locales.ts';
 import { webAppCopy } from './copy.ts';
 import AccountAccessForm from '@/features/cloud-account/ui/AccountAccessForm.vue';
 import type { AccessIssue } from '@/features/cloud-account/model/access-copy.ts';
-import DesktopDownloadLink from './DesktopDownloadLink.vue';
+import WebResourceLink from './WebResourceLink.vue';
 import { overlayRelayOrigin } from './origins.ts';
 import { overlayPlayerUrl, WebBackendClient, WebBackendError, type CloudRecord, type OverlayToken } from './api/backend-client.ts';
 import { connectWebLive } from './api/live-client.ts';
@@ -126,8 +126,13 @@ const openStage = () => {
   void router.push({ name: pluginPageRouteName, params: { pluginId: STAGE_ALERTS_PLUGIN_ID, pageId: stagePage.id } });
 };
 
-// Only guides whose required controls are present in this host can run here.
-provide(guideCatalogContextKey, { signedIn: true, tours: ['connection', 'feed', 'feedInspector', 'points'] });
+// Opening a project can issue an OBS token. A guide may only visit an already mounted player.
+provide(guideCatalogContextKey, {
+  signedIn: true,
+  get tours() {
+    return stageInstalled.value && stageMounted.value ? hostedTutorialIds : hostedTutorialIds.filter(id => id !== 'webStageAlerts');
+  },
+});
 const removeGuard = router.beforeEach(to => {
   if (to.name === pluginPageRouteName) {
     return (stageInstalled.value && to.params.pluginId === STAGE_ALERTS_PLUGIN_ID && to.params.pageId === stagePage.id) || '/plugins';
@@ -364,10 +369,13 @@ async function connectLive(): Promise<void> {
         activity.start(handle, room);
         liveConnected.value = true;
       }, (room, event) => {
-        if (isCurrent() && activity.push(room, event)) {
-          const routed = control.current?.observe(room, handle, event);
-          if (routed && !routed.has(projectId.value)) observe(room, event);
+        if (!isCurrent()) return;
+        if (event.type === 'roomUser') {
+          activity.push(room, event);
+          return;
         }
+        const routed = control.current?.observe(room, handle, event, bonus => activity.push(room, event, bonus));
+        if (routed && !routed.has(projectId.value)) observe(room, event);
       }),
       reason => {
         if (reason === 'session-ended') return resetWorkspace();
@@ -620,10 +628,7 @@ onUnmounted(() => configureAppStorage(undefined));
       <AccountAccessForm v-model:issue="loginIssue" :busy="busy" :authenticate="signIn" />
       <footer class="web-login__desktop">
         <p>{{ t.desktopAccess }}</p>
-        <DesktopDownloadLink>
-          <IconDownload aria-hidden="true" />
-          {{ t.downloadDesktop }}
-        </DesktopDownloadLink>
+        <WebResourceLink resource="download">{{ t.downloadDesktop }}</WebResourceLink>
       </footer>
     </section>
 
@@ -632,8 +637,8 @@ onUnmounted(() => configureAppStorage(undefined));
         <div v-if="stageInstalled && (stageActive || stageMounted)" v-show="stageActive" class="web-pages">
           <div class="web-content">
             <BasePanel :title="t.stageAlerts" data-stage-alerts="true">
-              <div class="web-stage">
-                <nav class="web-row" :aria-label="t.stageProjects">
+              <div class="web-stage" data-guide-scope="stage">
+                <nav class="web-row" data-guide="stage-projects" :aria-label="t.stageProjects">
                   <BaseButton
                     v-for="item in projects" :key="item.id" :pressed="stageMounted && item.id === projectId"
                     :disabled="overlayBusy || !item.available" :title="item.available ? undefined : t.stageUnsupported"
@@ -645,7 +650,7 @@ onUnmounted(() => configureAppStorage(undefined));
                 <template v-if="stageMounted">
                   <div class="web-row">
                     <BaseSegmented v-model="trigger" :options="choices" :disabled="overlayBusy" />
-                    <label class="web-field">{{ t.alertMessage }}
+                    <label class="web-field" data-guide="stage-message">{{ t.alertMessage }}
                       <BaseTextField
                         v-model="message" :maxlength="messageLimit" :aria-label="t.alertMessage"
                         :invalid="!preview" :disabled="overlayBusy"
@@ -653,7 +658,7 @@ onUnmounted(() => configureAppStorage(undefined));
                       <small>{{ variables }}</small>
                     </label>
                     <BaseButton :disabled="overlayBusy || !valid || conflict" @click="saveProject">{{ t.saveOverlay }}</BaseButton>
-                    <span data-overlay-test>
+                    <span data-overlay-test data-guide="stage-test">
                       <BaseButton
                         variant="primary" :disabled="overlayBusy || !outputReady || !preview || !pluginReady"
                         @click="withOverlay(sendTest)"
@@ -665,7 +670,7 @@ onUnmounted(() => configureAppStorage(undefined));
                     <BaseButton :disabled="overlayBusy" @click="withOverlay(project.reload)">{{ t.discardDraft }}</BaseButton>
                   </div>
                   <p v-else-if="stageStatus" role="status">{{ stageStatus }}</p>
-                  <div class="web-stage__players">
+                  <div class="web-stage__players" data-guide="stage-players">
                     <figure>
                       <figcaption>{{ t.preview }}</figcaption>
                       <iframe
@@ -681,7 +686,7 @@ onUnmounted(() => configureAppStorage(undefined));
                       />
                     </figure>
                   </div>
-                  <div>
+                  <div data-guide="stage-listen">
                     <BaseCheckbox v-model="listening" :disabled="!liveConnected || !outputReady || !preview || overlayBusy || conflict">
                       {{ t.listen }}
                     </BaseCheckbox>
@@ -690,7 +695,7 @@ onUnmounted(() => configureAppStorage(undefined));
                   <div v-if="overlayUrl" data-overlay-url>
                     <BaseTextField ref="overlayUrlField" :model-value="overlayUrl" readonly :aria-label="t.copyOverlay" />
                   </div>
-                  <div class="web-row">
+                  <div class="web-row" data-guide="stage-obs">
                     <span data-overlay-copy>
                       <BaseButton :disabled="overlayBusy" @click="withOverlay(copyOverlay)">{{ copied ? t.copied : t.copyOverlay }}</BaseButton>
                     </span>

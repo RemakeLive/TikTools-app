@@ -233,7 +233,7 @@ usePersistentViewState('behavior', () => ({
 
 const guideScope = useTemplateRef<HTMLElement>('guideScope');
 useAutomationGuideActions({
-  owner: guideScope, editor, editing, closeEditor, newAction, libraryTab, librarySelected, area, selected,
+  owner: guideScope, editor, editing, closeEditor, newAction, newEvent, libraryTab, librarySelected, area, selected,
   events, actions, availableTypes, snapshot,
 });
 

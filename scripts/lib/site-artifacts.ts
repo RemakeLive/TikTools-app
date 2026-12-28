@@ -157,6 +157,7 @@ export async function buildSiteApi(root: string) {
         id: module.id,
         scope: module.scope,
         category: tourCategory(module),
+        ...('hosted' in module ? { hosted: module.hosted } : {}),
         ...('lifecycle' in module && module.lifecycle ? { lifecycle: module.lifecycle } : {}),
         ...('demo' in module && module.demo === false ? { demo: false } : {}),
       })),

@@ -46,7 +46,14 @@ export const guideTargets = {
   'automation-runs': { zone: 'footer', ...topStart },
   changes: { zone: 'toolbar', ...bottomEnd },
 
+  'action-editor-controls': { zone: 'toolbar', ...bottomEnd },
+  'event-editor-controls': { zone: 'toolbar', ...bottomEnd },
+  'variables-toolbar': { zone: 'toolbar', ...bottomEnd },
+  'variables-table': { zone: 'list', ...rightStart },
+
   // Connection.
+  'connection-handle': { zone: 'editor', ...bottomStart },
+  'connection-open-feed': { zone: 'editor', ...bottomStart },
   'connection-platforms': { zone: 'toolbar', ...bottomStart },
   'connection-options': { zone: 'editor', ...rightStart },
   'connection-form': { zone: 'editor', ...rightStart },
@@ -65,6 +72,13 @@ export const guideTargets = {
   'feed-inspector-profile': { zone: 'detail', ...leftStart },
 
   // Plugins.
+  'plugins-desktop': { zone: 'footer', ...topStart },
+  'stage-projects': { zone: 'tabs', ...bottomStart },
+  'stage-message': { zone: 'editor', ...bottomStart },
+  'stage-test': { zone: 'toolbar', ...bottomEnd },
+  'stage-players': { zone: 'preview', ...bottomStart },
+  'stage-listen': { zone: 'editor', ...topStart },
+  'stage-obs': { zone: 'footer', ...topStart },
   'plugin-tab-browse': { zone: 'tabs', ...bottomStart },
   'plugin-tab-installed': { zone: 'tabs', ...bottomStart },
   'plugins-rescan': { zone: 'toolbar', ...bottomStart },
@@ -82,6 +96,9 @@ export const guideTargets = {
   'points-rule-actions': { zone: 'editor', ...leftStart },
   'points-rules': { zone: 'list', ...rightStart },
   'points-leaderboard': { zone: 'list', ...rightStart },
+  'analytics-tab-overview': { zone: 'tabs', ...bottomEnd },
+  'analytics-tab-contributors': { zone: 'tabs', ...bottomEnd },
+  'analytics-tab-sessions': { zone: 'tabs', ...bottomEnd },
   'analytics-range': { zone: 'toolbar', ...bottomStart },
   'analytics-metrics': { zone: 'preview', ...bottomStart },
   'analytics-facts': { zone: 'preview', ...bottomStart },
@@ -93,6 +110,8 @@ export const guideTargets = {
   'diagnostics-actions': { zone: 'toolbar', ...bottomEnd },
 
   // Account and backup.
+  'account-summary': { zone: 'detail', ...rightStart },
+  'account-documents': { zone: 'list', ...leftStart },
   'account-plan': { zone: 'toolbar', ...bottomStart },
   'backup-export': { zone: 'editor', ...leftStart },
   'backup-import': { zone: 'editor', ...leftStart },
@@ -105,6 +124,8 @@ export const guideTargets = {
   'settings-appearance': { zone: 'editor', ...leftStart },
   'settings-sections': { zone: 'list', ...rightStart },
   'settings-language': { zone: 'editor', ...rightStart },
+  'settings-motion': { zone: 'editor', ...leftStart },
+  'settings-save': { zone: 'footer', ...topStart },
   'settings-updater': { zone: 'editor', ...rightStart },
   'settings-review': { zone: 'detail', ...leftStart },
 

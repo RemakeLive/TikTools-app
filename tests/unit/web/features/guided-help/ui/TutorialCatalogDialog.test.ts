@@ -5,6 +5,7 @@ import { activateLocale } from '@/shared/i18n/i18n.ts';
 import { testMessage } from '@/shared/i18n/test-message.ts';
 import { toElement } from '@tests/unit/support/dom.ts';
 import { startDynamicTour, startTour } from '@/features/guided-help/model/coordinator.ts';
+import { hostedTutorialIds } from '@/features/guided-help/tours/index.ts';
 import { tourRegistry } from '@/features/guided-help/model/registry.ts';
 import { tutorialCard, tutorialCategories, tutorialEntries, tutorialSteps } from '@/features/guided-help/model/tutorial-catalog.ts';
 import TutorialCatalogDialog from '@/features/guided-help/ui/TutorialCatalogDialog.vue';
@@ -22,9 +23,10 @@ function mountDialog() {
   return mountWithPlugins(TutorialCatalogDialog, { attachTo: document.body, props: { open: true } });
 }
 
+const desktopEntries = tutorialEntries.filter(entry => !entry.hostedOnly);
 const titleOf = (id: string): string => tutorialCard('en', id).title;
-const entriesByTag = (tag: string) => tutorialEntries.filter((entry) => entry.tags.some((candidate) => candidate === tag));
-const entriesByCategory = (category: string) => tutorialEntries.filter((entry) => entry.category === category);
+const entriesByTag = (tag: string) => desktopEntries.filter((entry) => entry.tags.some((candidate) => candidate === tag));
+const entriesByCategory = (category: string) => desktopEntries.filter((entry) => entry.category === category);
 const automationEntriesByTag = (tag: string) => entriesByCategory('automations').filter((entry) => entry.tags.some((candidate) => candidate === tag));
 
 async function openTutorialByTitle(wrapper: ReturnType<typeof mountDialog>, title: string): Promise<void> {
@@ -361,4 +363,24 @@ it('lists a plugin-contributed action guide and starts it as a dynamic tour', as
   );
   expect(startTour).not.toHaveBeenCalled();
   wrapper.unmount();
+});
+
+it('finds hosted recipes by the examples in their steps without offering them on desktop', async () => {
+  const desktop = mountDialog();
+  const example = '{{ globals.greeting }}';
+  await desktop.get('input[type="search"]').setValue(example);
+  expect(desktop.find('[data-tutorial-id="webVariables"]').exists()).toBe(false);
+  desktop.unmount();
+
+  const hosted = mountWithPlugins(TutorialCatalogDialog, {
+    attachTo: document.body,
+    props: { open: true, tours: hostedTutorialIds, signedIn: true },
+  });
+  await hosted.get('input[type="search"]').setValue(example);
+  const card = hosted.get('[data-tutorial-id="webVariables"]');
+  expect(card.text()).toContain(titleOf('webVariables'));
+  await card.trigger('click');
+  await defined(hosted.findAll('.rm-tutorial-steps button').at(-1)).trigger('click');
+  expect(hosted.get('.rm-tutorial-preview__panel').text()).toContain(example);
+  hosted.unmount();
 });

@@ -12,6 +12,7 @@ import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import IconChevronRight from '@/shared/ui/icon/icons/IconChevronRight.vue';
 import IconDownload from '@/shared/ui/icon/icons/IconDownload.vue';
+import IconLock from '@/shared/ui/icon/icons/IconLock.vue';
 import IconPlay from '@/shared/ui/icon/icons/IconPlay.vue';
 import IconPuzzle from '@/shared/ui/icon/icons/IconPuzzle.vue';
 import IconUpload from '@/shared/ui/icon/icons/IconUpload.vue';
@@ -90,7 +91,8 @@ function rowSub(row: Row): string {
         class="plugin-catalog__kind"
         aria-hidden="true"
       >
-        <IconPuzzle />
+        <IconLock v-if="row.kind === 'managed' && row.entry.unavailable" />
+        <IconPuzzle v-else />
       </span>
     </template>
     <template #metadata>

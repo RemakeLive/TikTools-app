@@ -169,6 +169,8 @@ export interface TourModule {
   lifecycle?: 'public' | 'internal';
   /** False when the signed-out demo cannot honestly represent the required account/workspace state. */
   demo?: boolean;
+  /** Only guides that match this workspace's controls can be offered on the web. */
+  hosted?: 'only' | 'shared';
   availability?: TourAvailability;
   requirements?: TourRequirements;
   /** Extra steps for the event shape (today only 'cooldown'). */
@@ -181,6 +183,13 @@ export interface TourModule {
 
 export function defineTour<const T extends TourModule>(module: T): T {
   return module;
+}
+
+/** Hosted guides never touch the fictional demo or the native account catalog. */
+export function defineHostedTour<const T extends Omit<TourModule, 'version' | 'hosted' | 'demo' | 'availability'>>(
+  module: T,
+) {
+  return defineTour({ ...module, version: 1, hosted: 'only', demo: false, availability: { account: 'signed-in' } } as const);
 }
 
 /** Expand a module into its effective layout. */

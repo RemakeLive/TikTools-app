@@ -146,7 +146,7 @@ function changeAccent(value: AppAccent | undefined): void {
                 :disabled="hosted.saving.value"
               />
             </SettingsRow>
-            <SettingsRow :label="webCopy.reducedMotion" :description="t('settingsLayout.scope.motion')" for="settings-motion" toggle>
+            <SettingsRow data-guide="settings-motion" :label="webCopy.reducedMotion" :description="t('settingsLayout.scope.motion')" for="settings-motion" toggle>
               <BaseSwitch
                 id="settings-motion"
                 v-model="hosted.reducedMotion.value"
@@ -160,6 +160,7 @@ function changeAccent(value: AppAccent | undefined): void {
                 variant="primary"
                 :aria-busy="hosted.saving.value"
                 :disabled="hosted.saving.value"
+                data-guide="settings-save"
                 @click="hosted.savePreferences()"
               >
                 <template #icon><IconCloudUpload /></template>

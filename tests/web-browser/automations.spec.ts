@@ -6,6 +6,9 @@ const alertName = 'Welcome alert';
 const eventName = 'Greet chat';
 const greeting = 'Thanks for joining';
 const template = '{{ globals.greeting }} {{ event.user.nickname }}';
+const speak = 'Speak aloud';
+const moderate = 'Moderate chat';
+const bonus = 'Award bonus points';
 
 async function saveRecord(editor: Locator) {
   await editor.getByRole('button', { name: 'Save', exact: true }).click();
@@ -14,6 +17,29 @@ async function saveRecord(editor: Locator) {
 }
 
 test('hosted rules use the shared editors and persist to the account across browsers', async ({ page, browser }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'speechSynthesis', {
+      value: Object.assign(new EventTarget(), {
+        getVoices: () => [{ lang: 'en', localService: true }],
+        speak(utterance: SpeechSynthesisUtterance) {
+          document.documentElement.dataset.spoken = utterance.text;
+          utterance.dispatchEvent(new Event('end'));
+        },
+      }),
+    });
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+      value: class extends EventTarget {
+        text: string;
+        constructor(text: string) {
+          super();
+          this.text = text;
+        }
+        set onend(callback: EventListener) {
+          this.addEventListener('end', callback);
+        }
+      },
+    });
+  });
   const email = 'hosted-rules@example.test';
   await page.goto(entry);
   await page.getByRole('button', { name: 'Create account' }).click();
@@ -54,13 +80,29 @@ test('hosted rules use the shared editors and persist to the account across brow
     await page.getByRole('tab', { name: /^Actions/ }).click();
     await page.locator('[data-guide="automation-new-record"]').click();
     const choices = page.locator('.type-picker__card');
-    await expect(choices).toHaveCount(1);
-    await choices.click();
+    await expect(choices).toHaveCount(4);
+    await choices.filter({ hasText: 'Write to the log' }).click();
     const editor = page.locator('.action-editor');
     await editor.getByRole('textbox', { name: 'Name', exact: true }).fill(actionName);
     await editor.locator('[data-guide="action-editor-settings"]').getByRole('textbox').fill(template);
     await saveRecord(editor);
     await expect(page.locator('.automation-library tbody')).toContainText(actionName);
+  });
+
+  await test.step('save browser actions before installing any plugin', async () => {
+    const editor = page.locator('.action-editor');
+    for (const title of [speak, moderate, bonus]) {
+      await page.locator('[data-guide="automation-new-record"]').click();
+      await page.locator('.type-picker__card').filter({ hasText: title }).click();
+      if (title === speak) {
+        const field = editor.locator('[data-guide="action-editor-settings"]').getByRole('textbox');
+        await field.fill(' ');
+        await expect(editor.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+        await field.fill(template);
+      }
+      await saveRecord(editor);
+      await expect(page.locator('.automation-library tbody')).toContainText(title);
+    }
   });
 
   await test.step('install Stage and add its portable action to the same account', async () => {
@@ -69,7 +111,7 @@ test('hosted rules use the shared editors and persist to the account across brow
     await page.getByRole('tab', { name: /^Actions/ }).click();
     await page.locator('[data-guide="automation-new-record"]').click();
     const choices = page.locator('.type-picker__card');
-    await expect(choices).toHaveCount(2);
+    await expect(choices).toHaveCount(5);
     await choices.filter({ hasText: /show alert/i }).click();
     const editor = page.locator('.action-editor');
     await editor.getByRole('textbox', { name: 'Name', exact: true }).fill(alertName);
@@ -88,6 +130,12 @@ test('hosted rules use the shared editors and persist to the account across brow
     await editor.locator('[data-guide="event-editor-trigger"]').click();
     await expect(page.getByRole('option')).toHaveCount(6);
     await page.getByRole('option', { name: 'Someone comments', exact: true }).click();
+    await editor.getByRole('checkbox', { name: moderate }).check();
+    await expect(editor.getByRole('alert')).toContainText('For moderation');
+    await expect(editor.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+    await editor.getByRole('checkbox', { name: moderate }).uncheck();
+    await editor.getByRole('checkbox', { name: speak }).check();
+    await editor.getByRole('checkbox', { name: bonus }).check();
     await editor.getByRole('checkbox', { name: actionName }).check();
     await editor.getByRole('checkbox', { name: alertName }).check();
   });
@@ -162,6 +210,7 @@ test('hosted rules use the shared editors and persist to the account across brow
     await page.getByRole('textbox', { name: 'Creator', exact: true }).fill('local-test');
     await page.getByRole('button', { name: 'Connect', exact: true }).click();
     await expect(page.getByRole('log')).toContainText('hello');
+    await expect(page.locator('html')).toHaveAttribute('data-spoken', greeting + ' Ana');
     const response = await sent;
     expect(response.ok()).toBe(true);
     expect(response.request().postDataJSON()).toEqual({ kind: 'alert', signal: 'chat', text: greeting + ' Ana' });

@@ -101,7 +101,7 @@ export function useTutorialCatalog(props: Readonly<TutorialCatalogOptions>, open
   });
   const tutorials = computed<LocalizedTutorialEntry[]>(() => [
     ...tutorialEntries
-      .filter((entry) => (!allowedTours.value || allowedTours.value.has(entry.id)) && accountAvailable(entry.id))
+      .filter((entry) => (allowedTours.value ? allowedTours.value.has(entry.id) : !entry.hostedOnly) && accountAvailable(entry.id))
       .filter((entry) => entry.id !== 'automationActionTts' || !dynamicGuides.value.some((guide) => {
         const type = props.automationSnapshot?.actionTypes.find((candidate) => candidate.id === guide.actionType);
         return type?.tag === 'tts';
@@ -196,6 +196,7 @@ export function useTutorialCatalog(props: Readonly<TutorialCatalogOptions>, open
     return tutorials.value.filter((entry) => [
       entry.title,
       entry.description,
+      ...entry.steps.flatMap(step => [step.title, step.description]),
       text(`guides.catalog.tags.${entry.category}`),
       ...entry.tags.map((tag) => text(`guides.catalog.tags.${tag}`)),
     ].join(' ').toLocaleLowerCase().includes(needle));
