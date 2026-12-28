@@ -273,13 +273,17 @@ iframe.web-frame {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
   gap: var(--space-5);
 }
+.web-shortcuts button .base-button__label {
+  width: 100%;
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-6);
+  overflow-wrap: anywhere;
+}
 .web-shortcuts button {
   height: auto;
   white-space: normal;
-  display: grid;
-  align-items: center;
-  grid-template-columns: auto 1fr auto;
-  gap: var(--space-6);
   text-align: start;
   padding: var(--space-6);
   color: var(--color-text);
