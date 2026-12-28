@@ -8,7 +8,8 @@ import type { HostedAutomation } from './hosted-automation.ts';
 import { providers } from './inference-plugins.ts';
 import { readRules, rulesId, rulesSchema, needsStage } from './hosted-rules.ts';
 import { nextStageId, openStageRecord, projectDocument } from './stage-projects.ts';
-import { captionProject } from './stage-target.ts';
+import { desktopStageSettings } from './stage-document.ts';
+import { captionProject, firstProject } from './stage-target.ts';
 import { isWebThemePreference } from './theme.ts';
 
 const fileLimit = 64 * 1024;
@@ -91,6 +92,11 @@ function describe(record: CloudRecord, locale: Locale): DocumentRow {
 function readFile(text: string) {
   if (new TextEncoder().encode(text).length > fileLimit) invalid();
   const input: unknown = JSON.parse(text);
+  const desktop = desktopStageSettings(input);
+  if (desktop) {
+    const settings = { ...desktop, document: firstProject };
+    return { id: firstProject, revision: 0, document: projectDocument({ settings, trigger: 'gift' }) };
+  }
   validateFields(input, ['id', 'revision', 'document']);
   return parseRecord(input);
 }

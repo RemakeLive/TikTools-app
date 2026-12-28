@@ -2,6 +2,7 @@
 import { computed, nextTick, shallowRef, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { applyConditionTemplate, validConditionTemplateAnswers, type ConditionTemplate } from '@automation/behavior/condition-templates.ts';
+import { CHAT_COMMAND_PREFIXES } from '@automation/behavior/chat-command.ts';
 import type { ConditionMatchMode, EventFilter } from '@automation/behavior/types.ts';
 import { matchesQuery } from '@/entities/automation/lib/automation-records.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
@@ -12,8 +13,10 @@ import BaseFormGrid from '@/shared/ui/form/BaseFormGrid.vue';
 import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import BaseSearchSelect from '@/shared/ui/search-select/BaseSearchSelect.vue';
+import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
 import type { SearchOption } from '@/shared/ui/search-select/search-option.ts';
 import IconChat from '@/shared/ui/icon/icons/IconChat.vue';
+import IconCode from '@/shared/ui/icon/icons/IconCode.vue';
 import IconChevronLeft from '@/shared/ui/icon/icons/IconChevronLeft.vue';
 import IconGift from '@/shared/ui/icon/icons/IconGift.vue';
 import IconHash from '@/shared/ui/icon/icons/IconHash.vue';
@@ -40,9 +43,16 @@ const selected = shallowRef<ConditionTemplate | null>(null);
 const restore = ref('');
 const answers = ref<Record<string, string>>({});
 const params = computed(() => selected.value?.params ?? []);
-const icons = { text: IconChat, gift: IconGift, number: IconHash, user: IconUser };
+const icons = { text: IconChat, gift: IconGift, number: IconHash, user: IconUser, command: IconCode, prefix: IconHash };
+const prefixes = CHAT_COMMAND_PREFIXES.map(value => ({ value, label: value }));
+const hasPrefix = (template: ConditionTemplate) => template.rows.some(row => row.path === 'event.data.prefix');
+function templateIcon(template: ConditionTemplate) {
+  const kind = template.params?.[0]?.kind;
+  return kind ? icons[kind] : hasPrefix(template) ? IconCode : IconShield;
+}
 const entries = computed(() => props.templates.filter(template => matchesQuery(
   query.value, localizedText(template.title), localizedText(template.description),
+  ...(hasPrefix(template) ? CHAT_COMMAND_PREFIXES : []),
   ...(template.params ?? []).map(param => localizedText(param.label)),
 )));
 const valid = computed(() => selected.value !== null && validConditionTemplateAnswers(selected.value, answers.value));
@@ -58,7 +68,10 @@ function select(template: ConditionTemplate): void {
   restore.value = template.id;
   answers.value = Object.fromEntries((template.params ?? []).map(param => [param.key, param.default]));
   const next = template.params?.[0]?.key ?? 'apply';
-  void nextTick(() => document.getElementById(`${id}-${next}`)?.focus());
+  void nextTick(() => {
+    const control = document.getElementById(`${id}-${next}`);
+    (control?.querySelector<HTMLElement>('[aria-checked="true"]') ?? control)?.focus();
+  });
 }
 function apply(): void {
   const template = selected.value;
@@ -89,7 +102,7 @@ function apply(): void {
           :key="template.id"
           :data-restore-focus="restore === template.id ? '' : undefined"
           button-class="condition-template__card"
-          :icon="template.params?.[0] ? icons[template.params[0].kind] : IconShield"
+          :icon="templateIcon(template)"
           :label="localizedText(template.title)"
           :description="localizedText(template.description)"
           @open="select(template)"
@@ -100,14 +113,21 @@ function apply(): void {
       <p v-if="selected.description" class="condition-template__lead">{{ localizedText(selected.description) }}</p>
       <BaseFormGrid>
         <BaseFormRow v-for="param in params" :key="param.key" :for="`${id}-${param.key}`" :label="localizedText(param.label)"
+          :group="param.kind === 'prefix'" :stacked="param.kind === 'prefix'"
           :hint="param.hint ? localizedText(param.hint) : undefined" required>
           <BaseSearchSelect v-if="param.kind === 'gift' || param.kind === 'user'"
             :id="`${id}-${param.key}`" v-model="answers[param.key]" :options="param.kind === 'gift' ? gifts : viewers" allow-custom />
+          <BaseSegmented v-else-if="param.kind === 'prefix'" :id="`${id}-${param.key}`" :options="prefixes"
+            :aria-label="localizedText(param.label)" :model-value="answers[param.key] ?? param.default"
+            @update:model-value="answers[param.key] = $event" />
           <BaseTextField v-else :id="`${id}-${param.key}`" v-model="answers[param.key]"
+            :invalid="param.kind === 'command' && !valid"
             :inputmode="param.kind === 'number' ? (param.step === 1 ? 'numeric' : 'decimal') : undefined" :placeholder="param.default" />
         </BaseFormRow>
       </BaseFormGrid>
-      <p v-if="!valid" role="status" class="condition-template__lead">{{ t('automations.conditionPresets.invalid') }}</p>
+      <p v-if="!valid" role="status" class="condition-template__lead">
+        {{ params[0]?.kind === 'command' ? t('automations.conditionPresets.invalidCommand') : t('automations.conditionPresets.invalid') }}
+      </p>
       <BaseAlert v-if="replacesConditions" tone="warning" inline compact :title="t('automations.conditions.templatesLead')" />
     </div>
     <template v-if="selected" #footer-start>

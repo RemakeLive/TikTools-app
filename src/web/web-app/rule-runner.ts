@@ -7,6 +7,7 @@ import { bonusId, moderationId, speechId, validModerationRule } from './browser-
 import { canRun } from './inference-plugins.ts';
 import { speechQueue } from './speech-queue.ts';
 import { planEvent } from './rule-plan.ts';
+import { applyChatCommandFields } from '@automation/behavior/chat-command.ts';
 import { renderTemplate } from '@automation/behavior/templates.ts';
 import { sampleEventForType } from '@automation/event-registry.ts';
 import { TIKTOK_PROVIDER_ID } from '@automation/live-topics.ts';
@@ -106,6 +107,7 @@ export function createRuleRunner(read: () => HostedRules, publish: PublishAlert,
       user: { ...input.user, secUid: '', avatarUrl: null, isModerator: null, isSubscriber: null, userId: null },
       data: { ...input, user: { ...input.user }, ...(input.type === 'like' ? { count: input.likeCount } : {}) },
     };
+    applyChatCommandFields(event);
     const { actions, events } = read();
     const rules = events.filter(rule => rule.enabled);
     const available = actions.filter(action => canRun(action.typeId, extensions));
@@ -164,6 +166,7 @@ export function createRuleRunner(read: () => HostedRules, publish: PublishAlert,
         };
       }
     }
+    const pinned = applyChatCommandFields(event, source === 'sample' && supportedEvent(row) ? row : undefined);
     if (!fire && params.kind === 'action' && supportedAction(row)) return execute(row, event, source);
     if (!supportedEvent(row)) throw new ControlCallError('invalid_params', 'Invalid rule.');
     const { actions, events } = read();
@@ -183,7 +186,7 @@ export function createRuleRunner(read: () => HostedRules, publish: PublishAlert,
     const error = !results.length ? 'No enabled action matched.' : results.find(run => run.error)?.error;
     return {
       id: 'test-' + ++sequence, at: Date.now(), actionName: row.name, durationMs: 0, trigger, eventName: trigger,
-      error, status: error ? 'error' : 'ok', eventSource: source, test: true, pinned: [],
+      error, status: error ? 'error' : 'ok', eventSource: source, test: true, pinned,
       logs: results.flatMap(item => item.logs), summary: error ?? results.map(item => item.summary).join(' · ').slice(0, 2000),
       draftMatched: matches.some(m => m.rule === row), matched: matches.length, eventData: event.data,
     };

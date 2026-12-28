@@ -1,5 +1,6 @@
 import type { Json, StageDocument } from '@remakelive/stage-engine';
 import type { OverlaySignal } from '@tiktools/overlay-sdk';
+import { attachStudio } from '@/shared/lib/stage-studio.ts';
 import { shallowReactive } from 'vue';
 import { alertFromSignal, styledAlert, winnerType, type AlertKind, type AlertSettings, type StyledAlert } from './settings.ts';
 import { sampleAlert } from '@tiktools/stage-alerts';
@@ -51,10 +52,8 @@ function createProject(projectOutput: ProjectOutput | undefined, id: string, set
     attach(target: Window, locale: string) {
       detach();
       item.error = '';
-      const connection = new MessageChannel();
-      port = connection.port1;
-      port.onmessage = ({ data }) => {
-        if (port !== connection.port1) return;
+      const current = attachStudio(target, { document: item.document, example, locale, selection }, ({ data }) => {
+        if (port !== current) return;
         if (data?.type === 'error') item.error = data.message;
         if (data?.type === 'preview' && data.scene === selection?.scene
           && item.document?.scenes.some(scene => scene.id === data.scene)) {
@@ -73,8 +72,8 @@ function createProject(projectOutput: ProjectOutput | undefined, id: string, set
         }
         item.component = data.component ?? '';
         item.ready = true;
-      };
-      target.postMessage({ type: 'stage:project:v1', document: item.document, example, locale, selection }, '*', [connection.port2]);
+      });
+      port = current;
     },
     detach,
     test() {

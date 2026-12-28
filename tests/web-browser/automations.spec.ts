@@ -166,7 +166,10 @@ test('hosted rules use the shared editors and persist to the account across brow
     const conditions = editor.locator('[data-guide="event-editor-conditions"]');
     await conditions.getByRole('button', { name: 'Templates…' }).click();
     const catalog = page.getByRole('dialog', { name: 'Condition templates' });
-    await expect(catalog.locator('.condition-template__card')).toHaveCount(3);
+    await expect(catalog.locator('.condition-template__card')).toHaveCount(7);
+    for (const name of ['Specific command', 'Any command', 'Command prefix', 'Command arguments']) {
+      await expect(catalog.getByRole('button', { name, exact: true })).toBeVisible();
+    }
     await expect(catalog.getByRole('button', { name: /subscribers|moderators/i })).toHaveCount(0);
     const preset = catalog.getByRole('button', { name: 'Message contains text', exact: true });
     await expect(preset).toHaveAccessibleDescription(/word or phrase/);

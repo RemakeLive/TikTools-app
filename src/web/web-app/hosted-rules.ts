@@ -94,7 +94,7 @@ export function needsStage(action: LiveAction): boolean {
 }
 
 export interface HostedExtensions extends Extensions {
-  overlays?(): { id: string; pluginId: string; name: string }[];
+  overlays?(): { id: string }[];
 }
 
 export function hasDestination(action: LiveAction, stage: boolean, extensions?: HostedExtensions) {
@@ -160,13 +160,12 @@ export function hostedSnapshot({ actions, events, stage }: HostedRules, extensio
     });
   }
   if (!available) return snapshot;
-  const id = owner?.pluginId ?? pluginId;
   const options = targets?.map(item => ({
     value: item.id === firstProject ? 'main' : item.id,
     label: { default: item.id, i18key: '' },
   }));
   const types = actionTypes.filter(item => item.id === overlayAction).map((item): ActionTypeDefinition => ({
-    ...item, source: { kind: 'plugin', pluginId: id },
+    ...item, source: { kind: 'plugin', pluginId },
     title: actionLabel('showAlert'), description: actionLabel('overlayHelp'),
     // The saved cloud scene owns its duration.
     fields: item.fields.filter(field => ['text', 'document'].includes(field.key)).map(field =>
@@ -178,8 +177,7 @@ export function hostedSnapshot({ actions, events, stage }: HostedRules, extensio
   snapshot.plugins.push({
     available: true, installed: true, enabled: true, running: true,
     descriptor: {
-      id, name: { default: [...new Set(targets?.map(target => target.name))].join(' / ') || stageManifest.name, i18key: '' },
-      version: id === pluginId ? stageManifest.version : '1',
+      id: pluginId, name: { default: stageManifest.name, i18key: '' }, version: stageManifest.version,
       description: { default: stageManifest.description, i18key: '' }, dependency: { default: '', i18key: '' },
       permissions: [], actionTypeIds: types.map(item => item.id), eventTypeIds: [],
     },

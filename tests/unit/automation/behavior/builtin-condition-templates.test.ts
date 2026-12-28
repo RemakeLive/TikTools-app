@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { builtinConditionTemplates, builtinConditionTemplatesFor } from '@automation/behavior/builtin-condition-templates.ts';
 import { applyConditionTemplate, validConditionTemplateAnswers } from '@automation/behavior/condition-templates.ts';
+import { parseChatCommand } from '@automation/behavior/chat-command.ts';
 import { fieldsForTrigger, operatorsFor } from '@automation/behavior/fields.ts';
 import { matchesAllFilters } from '@automation/behavior/testing/filter-matcher.ts';
 import { EVENT_KIND, defined } from '@tests/shared/index.ts';
@@ -60,12 +61,51 @@ describe('built-in condition templates', () => {
   });
 
   test('filters actual chat and gift events, without requiring enrichment', () => {
-    expect(matchesAllFilters(applyConditionTemplate(get('chatCommand'), { command: '!help' }), { data: { comment: '!help me' } })).toBe(true);
-    expect(matchesAllFilters(applyConditionTemplate(get('chatCommand'), { command: '!help' }), { data: { comment: 'say !help' } })).toBe(false);
+    const starts = applyConditionTemplate(get('chatStartsWith'), { keyword: '!help' });
+    expect(matchesAllFilters(starts, { data: { comment: '!helper' } })).toBe(true);
+    expect(matchesAllFilters(starts, { data: { comment: 'say !help' } })).toBe(false);
     expect(matchesAllFilters(applyConditionTemplate(get('specificGift'), { gift: 'Rose' }), { data: { giftName: 'Rose' } })).toBe(true);
     expect(matchesAllFilters(applyConditionTemplate(get('specificGift'), { gift: 'Rose' }), { data: { giftName: 'Other' } })).toBe(false);
     expect(matchesAllFilters(applyConditionTemplate(get('subscribers'), {}), { user: { isSubscriber: true } })).toBe(true);
     expect(matchesAllFilters(applyConditionTemplate(get('subscribers'), {}), { user: {} })).toBe(false);
+  });
+
+  test('a specific command compares the entire lowercased token, prefix and literal digits', () => {
+    const preset = get('chatCommand');
+    const filters = applyConditionTemplate(preset, { command: '!Hello' });
+    for (const command of ['hello', '!', '! hello', '!!hello', '!hello Ana', '¡hello']) {
+      expect(validConditionTemplateAnswers(preset, { command })).toBe(false);
+    }
+    for (const comment of ['!hello', '!HELLO Ana', '!hello\tAna']) {
+      expect(matchesAllFilters(filters, { data: parseChatCommand(comment) })).toBe(true);
+    }
+    for (const comment of ['!helloworld', '!hello!', '/hello', ' !hello', 'say !hello']) {
+      expect(matchesAllFilters(filters, { data: parseChatCommand(comment) })).toBe(false);
+    }
+    const digits = applyConditionTemplate(preset, { command: '/01' });
+    expect(matchesAllFilters(digits, { data: parseChatCommand('/1') })).toBe(false);
+    expect(matchesAllFilters(digits, { data: parseChatCommand('/01') })).toBe(true);
+  });
+
+  test('command presets accept the seven host prefixes and preserve Unicode arguments', () => {
+    expect(fieldsForTrigger(EVENT_KIND.liveChat)[0]?.path).toBe('event.data.comment');
+    const any = applyConditionTemplate(get('anyChatCommand'), {});
+    const args = applyConditionTemplate(get('chatCommandArgs'), { keyword: 'Luna' });
+    const slash = applyConditionTemplate(get('chatCommandPrefix'), { prefix: '/' });
+    expect(validConditionTemplateAnswers(get('chatCommandPrefix'), { prefix: '!!' })).toBe(false);
+    for (const prefix of '!/-.$>?') {
+      const data = parseChatCommand(prefix + 'CANCIÓN\u0085  Luna  Azul\u3000');
+      expect(data).toEqual({ prefix, command: 'canción', args: 'Luna  Azul' });
+      expect(matchesAllFilters(any, { data })).toBe(true);
+      expect(matchesAllFilters(slash, { data })).toBe(prefix === '/');
+      expect(matchesAllFilters(args, { data })).toBe(true);
+    }
+    expect(matchesAllFilters(args, { data: parseChatCommand('/luna') })).toBe(false);
+    for (const comment of ['! play', '!!play', '-', '/🍎', 'Hola', 'x /play', '¡play', '', undefined]) {
+      const data = parseChatCommand(comment);
+      expect(data).toBeUndefined();
+      expect(matchesAllFilters(any, { data })).toBe(false);
+    }
   });
 
   test('canonical gifts and subscriptions use compatible real fields', () => {

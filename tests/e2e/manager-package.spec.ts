@@ -38,7 +38,7 @@ test('the pinned Manager bundle browses the demo using only loopback services', 
   await expect(details).toBeHidden();
   await expect(dialog).toBeVisible();
   await frame.getByRole('tab', { name: 'Conditions', exact: true }).click();
-  await expect(frame.getByRole('list', { name: 'Condition templates' })).toContainText('Chat command');
+  await expect(frame.getByRole('list', { name: 'Condition templates' })).toContainText(t('automations.conditionPresets.chatCommand'));
   await frame.getByRole('tab', { name: 'Profiles', exact: true }).click();
   await expect(frame.getByRole('list', { name: 'Profile templates' })).toContainText('Stream notes');
   await frame.getByRole('tab', { name: 'Plugins', exact: true }).click();

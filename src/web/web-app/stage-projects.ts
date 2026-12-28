@@ -1,5 +1,5 @@
 import { computed, ref, type Ref } from 'vue';
-import { parseSettings, restoreStageDocument, stageDocument, type AlertSettings } from '@tiktools/stage-alerts';
+import { parseSettings, stageDocument, type AlertSettings } from '@tiktools/stage-alerts';
 import { defaultAlerts } from '@demo/alerts/settings.ts';
 import type { Locale } from '@/shared/i18n/supported-locales.ts';
 import { isPlainRecord } from '@/shared/api/control-wire.ts';
@@ -7,7 +7,8 @@ import { defaultTrigger, type Trigger } from './stage-live.ts';
 import { WebBackendError, type CloudRecord, type WebBackendClient } from './api/backend-client.ts';
 
 import { captionProject, firstCaption, firstProject, webProject } from './stage-target.ts';
-import { captionDocument, readCaption } from './caption-document.ts';
+import { readStageSettings } from './stage-document.ts';
+import { captionDocument } from './caption-document.ts';
 export { firstProject } from './stage-target.ts';
 type Draft = { settings: AlertSettings; trigger: Trigger };
 
@@ -40,14 +41,8 @@ export function openStageRecord(record: CloudRecord, locale: Locale): Draft | un
   const { document, id } = record;
   if (!projectId(id) || document.local_id !== id || document.schema !== 'overlay/v1') return;
   if (placeholder(record)) return { settings: { ...defaultAlerts(locale), document: id }, trigger: 'gift' };
-  try {
-    const settings = captionProject.test(id) ? readCaption(document, id) : restoreStageDocument(document, id);
-    if (!settings) return;
-    return { settings, trigger: defaultTrigger(document.stage) };
-  } catch {
-    // The native host owns local artwork. Never replace an unreadable scene.
-    return;
-  }
+  const settings = readStageSettings(document, id);
+  if (settings) return { settings, trigger: defaultTrigger(document.stage) };
 }
 
 export function projectDocument({ settings, trigger }: Draft) {
@@ -67,9 +62,8 @@ export function useStageProjects(
     .map(record => ({ id: record.id, revision: record.revision, available: Boolean(openStageRecord(record, locale.value)) })));
   const valid = computed(() => Boolean(parseSettings(settings.value)));
   const needsSave = computed(() => {
-    if (!captionProject.test(id.value)) return false;
     const current = records.value.find(record => record.id === id.value);
-    const saved = current && readCaption(current.document, id.value)?.[trigger.value];
+    const saved = current && openStageRecord(current, locale.value)?.settings[trigger.value];
     const draft = settings.value[trigger.value];
     return !saved || saved.accent !== draft.accent || saved.seconds !== draft.seconds;
   });

@@ -20,12 +20,12 @@ describe('web plugin capability gating', () => {
     expect(pluginInstallable(stage)).toBe(true);
   });
 
-  test('only the reviewed caption renderer is available for declarative overlays', () => {
-    const declarative = defined(WEB_PLUGIN_CATALOG.find(entry => entry.id === 'overlay.declarative'), 'declarative');
-    expect(pluginSupportsWeb(declarative)).toBe(true);
-    expect(pluginInstallable(declarative)).toBe(true);
-    expect(pluginInstallable({ ...declarative, id: 'unknown' })).toBe(false);
-    expect(pluginInstallable({ ...declarative, targets: ['desktop'] })).toBe(false);
+  test('text and 3D projects have just one reviewed overlay plugin', () => {
+    const displays = WEB_PLUGIN_CATALOG.filter(entry => entry.runtime === 'iframe');
+    expect(displays.map(entry => entry.id)).toEqual([STAGE_ALERTS_PLUGIN_ID]);
+    const stage = defined(displays[0], 'overlay plugin');
+    expect(pluginInstallable({ ...stage, id: 'unknown' })).toBe(false);
+    expect(pluginInstallable({ ...stage, targets: ['desktop'] })).toBe(false);
   });
 
   test('native desktop plugins stay locked', () => {

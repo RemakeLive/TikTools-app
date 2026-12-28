@@ -1,4 +1,5 @@
 import type { ConditionMatchMode, EventFilter, FilterOperator, Localized } from './types.ts';
+import { CHAT_COMMAND_PREFIXES, parseChatCommand } from './chat-command.ts';
 
 /**
  * Generic condition templates for the event editor's "Only if…" section.
@@ -26,7 +27,7 @@ import type { ConditionMatchMode, EventFilter, FilterOperator, Localized } from 
  * UI-agnostic on purpose: `src/automation` never imports from `src/web`.
  * Labels are `Localized` so editors resolve them with `i18nText`.
  */
-export type ConditionTemplateParamKind = 'text' | 'number' | 'gift' | 'user';
+export type ConditionTemplateParamKind = 'text' | 'number' | 'gift' | 'user' | 'command' | 'prefix';
 
 export interface ConditionTemplateParam {
   /** Stable within its template; rows reference it as `{ param: key }`. */
@@ -43,7 +44,7 @@ export interface ConditionTemplateParam {
 }
 
 /** A literal filter value, or a reference to the template's config answer. */
-export type ConditionTemplateValue = string | { param: string };
+export type ConditionTemplateValue = string | { param: string; commandPart?: 'prefix' | 'command' };
 
 export interface ConditionTemplateRow {
   /** Plain dotted path, exactly what the filter stores (never `{{}}`). */
@@ -84,8 +85,10 @@ function parseTemplateNumber(param: ConditionTemplateParam, raw: string): number
 function resolveParamValue(
   param: ConditionTemplateParam | undefined,
   answer: string | undefined,
+  commandPart?: 'prefix' | 'command',
 ): string {
   const candidate = (answer ?? param?.default ?? '').trim();
+  if (commandPart) return parseChatCommand(candidate)?.[commandPart] ?? '';
   if (!param || param.kind !== 'number') return candidate;
   // Numbers normalize (`0.70` → `0.7`); garbage falls back to a valid
   // default, else empty — the table flags it as missing instead of
@@ -112,7 +115,7 @@ export function applyConditionTemplate(
       operator: row.operator,
       value: typeof row.value === 'string'
         ? row.value
-        : resolveParamValue(params.get(row.value.param), answers[row.value.param]),
+        : resolveParamValue(params.get(row.value.param), answers[row.value.param], row.value.commandPart),
     };
     if (row.values) filter.values = [...row.values];
     if (row.quantifier) filter.quantifier = row.quantifier;
@@ -127,6 +130,8 @@ export function validConditionTemplateAnswers(template: ConditionTemplate, answe
   return (template.params ?? []).every(param => {
     const raw = (answers[param.key] ?? param.default).trim();
     if (!raw) return false;
+    if (param.kind === 'prefix') return CHAT_COMMAND_PREFIXES.includes(raw);
+    if (param.kind === 'command') return parseChatCommand(raw)?.args === '';
     if (param.kind !== 'number') return true;
     return parseTemplateNumber(param, raw) !== undefined;
   });

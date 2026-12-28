@@ -95,11 +95,14 @@ export function tutorialScene(
       ? focus(1, row('field', bonus, t('automations.editor.name')), trigger, row('field', t('automations.editor.disabled')))
       : focus(0, trigger, filter);
     case 'event-editor-conditions':
+      if (tour === 'webEvents') return focus(1,
+        row('select', t('automations.conditionPresets.chatCommand'), t('automations.conditions.templates')),
+        row('field', keyword, t('automations.conditionPresets.command')), row('button', t('automations.conditions.apply')));
       if (step.id === 'quantifiers') return focus(0,
         row('select', t('automations.conditions.matchAll'), t('automations.conditions.matchMode')),
         filter, row('check', t('feed.roles.subscriber')));
       return focus(1, trigger, filter, row('select',
-        t('conditionBuilder.operators.' + (tour === 'webEvents' ? 'contains' : triggerKey === 'like' ? 'gte' : 'eq')),
+        t('conditionBuilder.operators.' + (triggerKey === 'like' ? 'gte' : 'eq')),
         t('conditionBuilder.operator')));
     case 'event-editor-run':
       if (step.id === 'runMode') return focus(1, row('check', 'core.log'), row('toggle', t('automations.event.random')));
