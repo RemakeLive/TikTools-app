@@ -1,3 +1,7 @@
+import { computed, type Ref } from 'vue';
+import type { ManagedPlugin } from '@/widgets/plugin-catalog/model/catalog-types.ts';
+import type { WebAppCopy } from './copy.ts';
+
 export type PluginRuntime = 'iframe' | 'declarative' | 'native';
 export type PluginTarget = 'web' | 'desktop';
 
@@ -8,6 +12,17 @@ export interface WebPluginListing {
   readonly targets: readonly PluginTarget[];
   readonly runtime: PluginRuntime;
 }
+
+interface HostedPluginOptions {
+  readonly catalog: Readonly<Ref<readonly WebPluginListing[]>>;
+  readonly busy: Readonly<Ref<boolean>>;
+  readonly installed: Readonly<Ref<boolean>>;
+  readonly copy: Readonly<Ref<WebAppCopy>>;
+  install(listing: WebPluginListing): Promise<void>;
+  open(): void;
+}
+
+export type HostedPlugins = ReturnType<typeof createHostedPlugins>;
 
 export const STAGE_ALERTS_PLUGIN_ID = 'tiktools.stage-alerts';
 
@@ -78,6 +93,32 @@ export function pluginSupportsWeb(listing: WebPluginListing): boolean {
 /** Stage Alerts is the only web plugin with a runtime in this limited web app. */
 export function pluginInstallable(listing: WebPluginListing): boolean {
   return pluginSupportsWeb(listing) && listing.runtime === 'iframe';
+}
+
+/** Project only the actions this host owns into the shared plugin catalog. */
+export function createHostedPlugins(host: HostedPluginOptions) {
+  const installed = (id: string) => id === STAGE_ALERTS_PLUGIN_ID && host.installed.value;
+  const entries = computed<ManagedPlugin[]>(() => {
+    const copy = host.copy.value;
+    return host.catalog.value.map(entry => {
+      const desktopOnly = !pluginSupportsWeb(entry);
+      const unsupported = !desktopOnly && !pluginInstallable(entry);
+      return {
+        id: entry.id,
+        title: entry.title,
+        summary: unsupported ? copy.declarativeUnavailable : entry.summary,
+        installed: installed(entry.id),
+        unavailable: desktopOnly ? copy.desktopOnly : unsupported ? copy.declarativeUnavailable : undefined,
+      };
+    });
+  });
+  function activate(id: string): void {
+    const listing = host.catalog.value.find(entry => entry.id === id);
+    if (!listing || !pluginInstallable(listing) || host.busy.value) return;
+    if (installed(id)) host.open();
+    else void host.install(listing);
+  }
+  return { entries, busy: host.busy, activate };
 }
 
 export function mergeCatalogTargets(

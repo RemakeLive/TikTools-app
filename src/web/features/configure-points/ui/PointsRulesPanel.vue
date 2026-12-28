@@ -6,6 +6,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { PointsConfig } from '@shared/messages.ts';
 import { usePointsStore } from '@/entities/points/model/points-store.ts';
+import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 import BaseFormGrid from '@/shared/ui/form/BaseFormGrid.vue';
@@ -14,9 +15,11 @@ import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BaseSpinBox from '@/shared/ui/spin-box/BaseSpinBox.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import { vTooltip } from '@/shared/ui/tooltip/v-tooltip.ts';
-import { isConfigDirty, MIN_POINTS_PER_LEVEL, normalizePointsConfig, pointsRules } from '../model/points-rules.ts';
+import { isConfigDirty, MIN_POINTS_PER_LEVEL, normalizePointsConfig, pointsRules, type PointsRule } from '../model/points-rules.ts';
 
 const { t } = useI18n();
+const hosted = useHostedWorkspace();
+const rates = hosted?.rates;
 const store = usePointsStore();
 const { pointsConfig } = storeToRefs(store);
 const draft = ref<PointsConfig>({ ...pointsConfig.value });
@@ -25,6 +28,20 @@ const saved = ref(false);
 
 const dirty = computed(() => isConfigDirty(draft.value, pointsConfig.value));
 const editable = computed(() => !saving.value);
+
+// The public feed reports gift quantities, not their value in coins.
+function sessionKey(rule: PointsRule) {
+  return rule.id === 'coin' ? 'gift' : rule.id;
+}
+
+function label(rule: PointsRule) {
+  return rates && rule.id === 'coin' ? t('feed.filters.gift') : t(`points.rules.sources.${rule.id}.label`);
+}
+
+function changeRate(rule: PointsRule, value: number): void {
+  if (rates) rates[sessionKey(rule)] = value;
+  else draft.value[rule.rate] = value;
+}
 
 watch(pointsConfig, (config, previous) => {
   if (!isConfigDirty(draft.value, previous)) draft.value = { ...config };
@@ -35,7 +52,7 @@ function discard(): void {
 }
 
 async function save(): Promise<void> {
-  if (!editable.value || !dirty.value) return;
+  if (rates || !editable.value || !dirty.value) return;
   saving.value = true;
   try {
     await store.updateConfig(normalizePointsConfig(draft.value));
@@ -59,7 +76,8 @@ useGuideTaskState(() => ({ 'points.reviewed': saved.value }));
       class="points-rules__form"
       @submit.prevent="save"
     >
-      <BaseFormGrid>
+      <p v-if="hosted">{{ hosted.copy.value.sessionHint }}</p>
+      <BaseFormGrid v-else>
         <BaseFormRow
           for="points-currency"
           :label="t('points.rules.currency')"
@@ -79,7 +97,7 @@ useGuideTaskState(() => ({ 'points.reviewed': saved.value }));
               {{ t('points.rules.source') }}
             </th>
             <th scope="col">
-              {{ t('points.rules.rate', { currency: draft.currencyName }) }}
+              {{ t('points.rules.rate', { currency: rates ? t('navigation.points') : draft.currencyName }) }}
             </th>
           </tr>
         </thead>
@@ -87,33 +105,37 @@ useGuideTaskState(() => ({ 'points.reviewed': saved.value }));
           <tr
             v-for="rule in pointsRules"
             :key="rule.id"
-            :class="{ 'points-rules__row--off': !draft[rule.enabled] }"
+            :class="{ 'points-rules__row--off': !rates && !draft[rule.enabled] }"
           >
             <td>
+              <span v-if="rates">{{ label(rule) }}</span>
               <BaseCheckbox
+                v-else
                 v-model="draft[rule.enabled]"
                 v-tooltip="t(`points.rules.sources.${rule.id}.hint`)"
                 :disabled="!editable"
               >
-                {{ t(`points.rules.sources.${rule.id}.label`) }}
+                {{ label(rule) }}
               </BaseCheckbox>
             </td>
             <td>
               <BaseSpinBox
-                v-model="draft[rule.rate]"
+                :model-value="rates ? rates[sessionKey(rule)] : draft[rule.rate]"
                 class="points-rules__rate"
                 :min="0"
-                :step="rule.step"
-                :precision="2"
-                :aria-label="t(`points.rules.sources.${rule.id}.label`)"
-                :disabled="!editable || !draft[rule.enabled]"
+                :step="rates ? 1 : rule.step"
+                :max="rates ? 10000 : undefined"
+                :precision="rates ? 0 : 2"
+                :aria-label="label(rule)"
+                :disabled="!editable || (!rates && !draft[rule.enabled])"
+                @update:model-value="changeRate(rule, $event)"
               />
             </td>
           </tr>
         </tbody>
       </table>
 
-      <BaseFormGrid>
+      <BaseFormGrid v-if="!rates">
         <BaseFormRow
           for="points-sub-bonus"
           :label="t('points.rules.subBonus')"
@@ -144,7 +166,7 @@ useGuideTaskState(() => ({ 'points.reviewed': saved.value }));
         </BaseFormRow>
       </BaseFormGrid>
     </form>
-    <template #footer>
+    <template v-if="!rates" #footer>
       <BaseAlert
         v-if="saved"
         class="points-rules__saved"

@@ -6,6 +6,7 @@ import BaseDateText from '@/shared/ui/date-text/BaseDateText.vue';
 import { AdaptiveDataTable } from '@remakelive/ui';
 import type { TableSort } from '@/shared/ui/table/table-types.ts';
 import { formatCount } from '@/shared/lib/intl.ts';
+import { useAnalyticsMetrics } from '../model/metric-selection.ts';
 import {
   filterContributors,
   rankContributors,
@@ -21,6 +22,7 @@ const props = defineProps<{
 
 const sort = defineModel<TableSort | null>('sort', { default: null });
 const { t, locale } = useI18n();
+const metrics = useAnalyticsMetrics();
 
 const columns = computed(() => [
   { key: 'rank', label: t('analytics.contributors.rank'), width: '56px', compactWidth: '44px', sortable: true },
@@ -38,7 +40,7 @@ const columns = computed(() => [
   },
   { key: 'share', label: t('analytics.contributorsShare'), width: '90px', compactWidth: '68px', align: 'end' as const, sortable: false },
   { key: 'lastSeen', label: t('analytics.contributors.lastActive'), width: '150px', compactWidth: '120px', align: 'end' as const, sortable: true },
-]);
+].filter(column => column.key !== 'diamonds' || metrics.includes('diamonds')));
 
 const rows = computed(() => {
   const filtered = filterContributors(rankContributors(props.viewers), props.query);

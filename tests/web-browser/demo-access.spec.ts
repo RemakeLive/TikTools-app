@@ -152,9 +152,10 @@ test('registration from the welcome starts a real session without copying demo s
   await expect(auth.locator('[data-live-empty]')).toBeVisible();
   await expect(page).toHaveURL(/\/TikTools-app\/demo\//);
   await expect(page.locator('#demo-controls')).toHaveCount(0);
-  await expect(auth.getByLabel('Usuario del creador')).toHaveValue('');
-  await auth.getByLabel('Usuario del creador').fill('local-test');
-  await auth.getByRole('button', { name: 'Conectar LIVE', exact: true }).click();
+  const creator = auth.getByRole('textbox', { name: 'Creador', exact: true });
+  await expect(creator).toHaveValue('');
+  await creator.fill('local-test');
+  await auth.getByRole('button', { name: 'Conectar', exact: true }).click();
   await expect(auth.getByRole('log')).toContainText('hello');
   await expect(auth.getByText('demo_creator')).toHaveCount(0);
   expect(await auth.locator('html').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);

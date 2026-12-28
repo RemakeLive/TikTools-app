@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import { inject, useTemplateRef, computed, defineComponent, h, markRaw, type Component } from 'vue';
+import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
+import BaseButton from '@/shared/ui/button/BaseButton.vue';
+import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
+import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { guideAction } from '@/features/guided-help/model/guide-vocabulary.ts';
@@ -35,6 +39,13 @@ const sections: ReadonlyArray<{ id: SettingsSection; icon: Component }> = [
 ];
 
 const { t } = useI18n();
+const hosted = useHostedWorkspace();
+const webCopy = hosted?.copy;
+const webThemes = computed(() => webCopy ? [
+  { value: 'light', label: webCopy.value.themeLight },
+  { value: 'dark', label: webCopy.value.themeDark },
+  { value: 'system', label: webCopy.value.themeSystem },
+] : []);
 const route = useRoute();
 const router = useRouter();
 const localeStore = useLocaleStore();
@@ -118,7 +129,18 @@ function changeAccent(value: AppAccent | undefined): void {
               />
             </SettingsRow>
           </BaseGroupBox>
-          <BaseGroupBox data-guide="settings-appearance" :title="t('settingsLayout.appearance.group')">
+          <BaseGroupBox v-if="hosted && webCopy" data-guide="settings-appearance" :title="webCopy.preferences">
+            <SettingsRow :label="webCopy.theme">
+              <BaseSegmented v-model="hosted.theme.value" :options="webThemes" />
+            </SettingsRow>
+            <SettingsRow :label="webCopy.reducedMotion" for="settings-motion" toggle>
+              <BaseCheckbox id="settings-motion" v-model="hosted.reducedMotion.value" :aria-label="webCopy.reducedMotion" />
+            </SettingsRow>
+            <BaseButton variant="primary" :disabled="hosted.saving.value" @click="hosted.savePreferences()">
+              {{ webCopy.savePreferences }}
+            </BaseButton>
+          </BaseGroupBox>
+          <BaseGroupBox v-else data-guide="settings-appearance" :title="t('settingsLayout.appearance.group')">
             <SettingsRow
               for="settings-theme"
               :label="t('settingsLayout.appearance.label')"
@@ -135,7 +157,7 @@ function changeAccent(value: AppAccent | undefined): void {
             </SettingsRow>
             <AppearanceStudio :appearance="appearance" @apply="applyAppearance" />
           </BaseGroupBox>
-          <BaseGroupBox data-guide="settings-review" :title="t('settingsLayout.resolution.group')">
+          <BaseGroupBox v-if="!hosted" data-guide="settings-review" :title="t('settingsLayout.resolution.group')">
             <SettingsRow
               for="settings-review-mode"
               :label="t('settingsLayout.resolution.label')"
@@ -149,10 +171,17 @@ function changeAccent(value: AppAccent | undefined): void {
               <BaseSwitch id="settings-startup-login" v-model="startupLogin.enabled.value" :aria-label="startupLogin.label" />
             </SettingsRow>
           </BaseGroupBox>
-          <AppUpdater data-guide="settings-updater" />
+          <AppUpdater v-if="!hosted" data-guide="settings-updater" />
         </template>
         <template v-else-if="section === 'account'">
-          <DesktopWebAccount v-if="desktopAccount">
+          <BaseGroupBox v-if="hosted && webCopy" :title="webCopy.documents">
+            <p v-if="!hosted.documents.value.length">{{ webCopy.documentsEmpty }}</p>
+            <ul v-else>
+              <li v-for="record in hosted.documents.value" :key="record.id">{{ record.id }} · r{{ record.revision }}</li>
+            </ul>
+            <BaseButton @click="hosted.signOut()">{{ webCopy.signOut }}</BaseButton>
+          </BaseGroupBox>
+          <DesktopWebAccount v-else-if="desktopAccount">
             <CloudAccountEditor />
           </DesktopWebAccount>
           <CloudAccountEditor v-else />

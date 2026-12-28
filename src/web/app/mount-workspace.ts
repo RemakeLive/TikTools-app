@@ -1,4 +1,5 @@
-import { createApp, type App as VueApp } from 'vue';
+import { createApp, type App as VueApp, type Component } from 'vue';
+import type { RouterHistory } from 'vue-router';
 import { componentMotionKey } from '@remakelive/ui';
 import { MotionPlugin } from '@vueuse/motion';
 import { createPinia, disposePinia } from 'pinia';
@@ -18,14 +19,19 @@ export async function mountWorkspace(options: {
   client: ControlClient;
   locale: Locale;
   target?: string | Element;
+  history?: RouterHistory;
+  root?: Component;
   configure?(app: VueApp): void;
 }): Promise<VueApp> {
   const pinia = createPinia();
-  const router = createAppRouter();
-  const app = createApp(App).use(pinia).use(i18n).use(installRemakeLocale).use(router).use(MotionPlugin, { excludePresets: true }).provide(controlClientKey, options.client);
+  const router = createAppRouter(options.history);
+  const app = createApp(options.root ?? App).use(pinia).use(i18n).use(installRemakeLocale).use(router).use(MotionPlugin, { excludePresets: true }).provide(controlClientKey, options.client);
   app.provide(componentMotionKey, true);
   options.configure?.(app);
-  app.onUnmount(() => { disposePinia(pinia); router.options.history.destroy(); });
+  app.onUnmount(() => {
+    disposePinia(pinia);
+    router.options.history.destroy();
+  });
   try {
     await Promise.all([activateLocale(options.locale), router.isReady()]);
     app.mount(options.target ?? '#app');

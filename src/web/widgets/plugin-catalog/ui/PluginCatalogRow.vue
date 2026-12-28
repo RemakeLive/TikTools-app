@@ -8,6 +8,7 @@ import type { PluginsPanelTab } from '@/entities/plugin/lib/plugin-catalog.ts';
 import type { PluginCommand } from '@/entities/plugin/lib/plugin-menu.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
 import { vTooltip } from '@/shared/ui/tooltip/v-tooltip.ts';
+import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import IconChevronRight from '@/shared/ui/icon/icons/IconChevronRight.vue';
 import IconDownload from '@/shared/ui/icon/icons/IconDownload.vue';
@@ -19,7 +20,7 @@ import IconZap from '@/shared/ui/icon/icons/IconZap.vue';
 import BaseSwitch from '@/shared/ui/switch/BaseSwitch.vue';
 
 type Row = import('../model/catalog-types.ts').CatalogRow;
-const props = defineProps<{ row: Row; tab: PluginsPanelTab; checkingUpdates?: boolean }>();
+const props = defineProps<{ row: Row; tab: PluginsPanelTab; checkingUpdates?: boolean; installDisabled?: boolean }>();
 const emit = defineEmits<{ open: [key: string]; command: [id: string, command: PluginCommand]; update: [id: string, version?: string] }>();
 const { t } = useI18n();
 const pluginsStore = usePluginsStore();
@@ -37,6 +38,7 @@ const actionableUpdate = computed(() => {
   return update?.latest && update.latestStatus === 'approved' ? update : null;
 });
 function rowName(row: Row): string {
+  if (row.kind === 'managed') return row.entry.title;
   if (row.kind === 'local') return localizedText(row.plugin.descriptor.name);
   if (row.kind === 'remote') return row.entry.name;
   return row.plugin ? localizedText(row.plugin.descriptor.name) : row.update.id;
@@ -47,6 +49,7 @@ function sourceLabel(plugin: PluginStatus): string {
 }
 
 function rowSub(row: Row): string {
+  if (row.kind === 'managed') return row.entry.summary;
   if (row.kind === 'remote') {
     return [row.entry.publisher, row.entry.description].filter((part): part is string => Boolean(part)).join(' · ') || row.entry.registry;
   }
@@ -63,9 +66,11 @@ function rowSub(row: Row): string {
     :class="{ 'plugin-catalog__row--off': row.kind === 'local' && row.plugin.installed && !effectiveEnabled }"
     :muted="row.kind === 'local' && row.plugin.installed && !effectiveEnabled"
     :data-plugin-key="row.key"
+    :data-plugin-id="row.kind === 'managed' ? row.key : undefined"
+    :data-locked="row.kind === 'managed' ? String(Boolean(row.entry.unavailable)) : undefined"
     :title="rowName(row)"
     :description="rowSub(row)"
-    openable
+    :openable="row.kind !== 'managed'"
     body-class="plugin-catalog__open"
     title-class="plugin-catalog__name"
     description-class="plugin-catalog__sub"
@@ -143,7 +148,7 @@ function rowSub(row: Row): string {
         </Badge>
       </template>
 
-      <template v-else>
+      <template v-else-if="row.kind === 'update'">
         <Badge
           v-if="row.update.currentStatus !== 'approved'"
           class="plugin-catalog__chip plugin-catalog__chip--warning plugin-catalog__control"
@@ -167,6 +172,14 @@ function rowSub(row: Row): string {
 
     </template>
     <template #actions>
+      <BaseButton
+        v-if="row.kind === 'managed'"
+        size="sm"
+        :variant="row.entry.unavailable ? 'default' : 'primary'"
+        :title="row.entry.unavailable"
+        :disabled="installDisabled || Boolean(row.entry.unavailable)"
+        @click="emit('open', row.key)"
+      >{{ row.entry.installed ? t('plugins.menu.open') : t('plugins.details.install') }}</BaseButton>
       <BaseIconButton
         v-if="row.kind === 'local' && actionableUpdate"
         class="plugin-catalog__control"
@@ -212,7 +225,7 @@ function rowSub(row: Row): string {
         <IconUpload />
       </BaseIconButton>
     </template>
-    <template #trailing>
+    <template v-if="row.kind !== 'managed'" #trailing>
       <IconChevronRight class="plugin-catalog__chevron" />
     </template>
   </CatalogRow>

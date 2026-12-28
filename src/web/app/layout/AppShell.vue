@@ -42,6 +42,7 @@ import AppNavigation from '@/widgets/app-navigation/ui/AppNavigation.vue';
 import CommandPalette from './CommandPalette.vue';
 import AppStatusBar from '@/widgets/app-status-bar/ui/AppStatusBar.vue';
 import { mergePluginNavigationPages } from '../../../automation/plugins/declarative.ts';
+import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
 import { useAppRuntime } from '../model/use-app-runtime.ts';
 import { legacyTwitchPluginId, pluginPageRouteName, tabLocation } from '../router/tab-routes.ts';
 import { screenDirection, type ScreenDirection } from '../model/screen-motion.ts';
@@ -51,9 +52,12 @@ import { useShellNavigation } from '../model/use-shell-navigation.ts';
 import AppNotifications from './AppNotifications.vue';
 
 const guideTaskState = provideGuideTaskState();
-useAppRuntime();
-useDiagnostics();
-void loadResolutionPreference(useControlClient());
+const hosted = useHostedWorkspace();
+if (!hosted) {
+  useAppRuntime();
+  useDiagnostics();
+  void loadResolutionPreference(useControlClient());
+}
 const diagnosticNavigation = useDiagnosticNavigation();
 const commands = useTemplateRef<InstanceType<typeof CommandPalette>>('commands');
 const menuBar = useTemplateRef<InstanceType<typeof AppMenuBar>>('menuBar');
@@ -65,9 +69,10 @@ const { activeTab, sidebarCollapsed } = storeToRefs(navigation);
 const interactions = useShellInteractions(sidebarCollapsed, () => navigation.toggleSidebar());
 const { drawerOpen, sidebarExpanded, sidebarRail, pullDistance, pullArmed, toggleSidebar, closeDrawer } = interactions;
 const connection = useConnectionStore();
-const { status, activeCreator, uniqueId, reconnectAttempt, reconnectDelayMs } = storeToRefs(connection);
+const { activeCreator, uniqueId, reconnectAttempt, reconnectDelayMs } = storeToRefs(connection);
+const status = computed(() => hosted?.busy.value ? 'connecting' : connection.status);
 const providers = provideProviderManager();
-const nativeAvailable = computed(() => !providers.loaded.value || providers.rows.value.some(row => row.id === TIKTOK_PROVIDER_ID));
+const nativeAvailable = computed(() => !!hosted || !providers.loaded.value || providers.rows.value.some(row => row.id === TIKTOK_PROVIDER_ID));
 const providerConnections = computed(() => providers.rows.value.flatMap<LiveConnection>(row => {
   if (row.id === TIKTOK_PROVIDER_ID) return [];
   const platform = row.entry?.manifest?.name ?? providerDisplayName(row.id);
@@ -88,7 +93,7 @@ const { locale } = storeToRefs(localeStore);
 
 const twitchProviderId = 'org.remakelive.twitch';
 const nativeTwitchAvailable = computed(() => providers.canConnect(twitchProviderId));
-const pluginNavigationPages = computed(() => mergePluginNavigationPages(pluginPages.value, pluginUis.value)
+const pluginNavigationPages = computed(() => hosted?.pluginPages.value ?? mergePluginNavigationPages(pluginPages.value, pluginUis.value)
   .filter(page => !nativeTwitchAvailable.value || page.pluginId !== legacyTwitchPluginId));
 const { route, router, routeTab, sections, menuPages, navigate } = useShellNavigation(pluginNavigationPages, {
   activeTab, open: navigation.open,
@@ -129,7 +134,23 @@ function openFeed(session: LiveConnection): void {
   });
 }
 
+function disconnect(): void {
+  if (hosted) hosted.disconnect();
+  else connection.handleDisconnect();
+}
+
+function reconnect(): void {
+  if (!hosted) return connection.handleReconnect();
+  hosted.disconnect();
+  connect();
+}
+
 function connect(): void {
+  if (hosted) {
+    if (hosted.handle.value.trim()) void hosted.connect();
+    else void router.push(tabLocation('connect'));
+    return;
+  }
   const target = uniqueId.value.trim().replace(/^@/, '');
   if (target) {
     connection.handleConnect(target);
@@ -143,7 +164,7 @@ function connect(): void {
 // them through the exact same handlers the in-page menu uses. The in-page bar
 // stays mounted (hidden) so the menu model keeps shipping, but only one of
 // the two is ever visible.
-const desktopShell = typeof window !== 'undefined' && !!window.ipc;
+const desktopShell = !hosted && typeof window !== 'undefined' && !!window.ipc;
 if (desktopShell) {
   useControlClient().onPush('shell-menu-action', (message) => {
     if (message.type !== 'shell-menu-action') return;
@@ -175,7 +196,7 @@ if (desktopShell) {
     @content="interactions.contentRef.value = $event"
   >
     <template #header>
-      <AppNotifications @open-settings="router.push(tabLocation('settings'))" />
+      <AppNotifications v-if="!hosted" @open-settings="router.push(tabLocation('settings'))" />
       <AppMenuBar
         ref="menuBar"
         v-show="!desktopShell"
@@ -185,13 +206,14 @@ if (desktopShell) {
         :sidebar-expanded="sidebarExpanded"
         :guide-task-state="guideTaskState"
         @connect="connect"
-        @disconnect="connection.handleDisconnect()"
-        @reconnect="connection.handleReconnect()"
+        @disconnect="disconnect"
+        @reconnect="reconnect"
         @navigate="navigate"
         @change-locale="localeStore.setLocale"
         @toggle-sidebar="toggleSidebar"
         @commands="commands?.show()"
       />
+      <p v-if="hosted" role="status" class="web-status" :aria-label="hosted.copy.value.title">{{ hosted.status.value }}</p>
     </template>
     <template #navigation>
       <AppNavigation
@@ -226,18 +248,20 @@ if (desktopShell) {
         mode="out-in"
       >
         <KeepAlive :include="cachedTabPages">
-          <component :is="Component" />
+          <component :is="hosted && route.name === pluginPageRouteName ? null : Component" />
         </KeepAlive>
       </Transition>
     </RouterView>
+    <!-- A browser source must stay attached to the DOM while its tab is hidden. -->
+    <slot name="plugin" />
     <template #footer>
       <!-- The one review of Owner library changes (Cloud imports and profile changes), whatever page started them. -->
-      <OwnerLibraryReview />
+      <OwnerLibraryReview v-if="!hosted" />
       <CommandPalette
         ref="commands" :pages="menuPages" @sidebar="toggleSidebar"
         @guides="menuBar?.openGuides()" @diagnostics="diagnosticNavigation.open()"
       />
-      <DiagnosticsPanel v-if="diagnosticsOpen" />
+      <DiagnosticsPanel v-if="!hosted && diagnosticsOpen" />
       <AppStatusBar
         :inert="drawerOpen"
         :status="status"
@@ -249,14 +273,14 @@ if (desktopShell) {
         :reconnect-delay-ms="reconnectDelayMs"
         :max-reconnect-attempts="connection.maxReconnectAttempts"
         @connect="connect"
-        @disconnect="connection.handleDisconnect()"
-        @reconnect="connection.handleReconnect()"
+        @disconnect="disconnect"
+        @reconnect="reconnect"
         @open-feed="openFeed"
       >
-        <ManagerEntry v-if="ManagerEntry" :url="managerUrl" />
+        <ManagerEntry v-if="!hosted && ManagerEntry" :url="managerUrl" />
         <DesignDevtools v-if="DesignDevtools" />
         <BaseButton
-          v-if="route.path !== '/debug'"
+          v-if="!hosted && route.path !== '/debug'"
           class="diagnostic-launcher"
           @click="diagnosticNavigation.open()"
         >

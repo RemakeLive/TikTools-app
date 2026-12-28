@@ -1,0 +1,33 @@
+import { inject, type ComputedRef, type InjectionKey, type Ref } from 'vue';
+import type { PluginNavigationPage } from '@automation/plugins/declarative.ts';
+import type { useWebActivity } from '@/web-app/activity.ts';
+import type { WebAppCopy } from '@/web-app/copy.ts';
+import type { HostedPlugins } from '@/web-app/plugins.ts';
+import type { WebThemePreference } from '@/web-app/theme.ts';
+
+/** The authenticated host owns the session. Pages never receive a bearer or a native bridge. */
+export interface HostedWorkspace {
+  handle: Ref<string>;
+  busy: Ref<boolean>;
+  connected: Ref<boolean>;
+  connect(): Promise<void>;
+  disconnect(): void;
+  status: Ref<string>;
+  copy: ComputedRef<WebAppCopy>;
+  rates: ReturnType<typeof useWebActivity>['rates'];
+  plugins: HostedPlugins;
+  pluginPages: ComputedRef<PluginNavigationPage[]>;
+  overlay: { open(): void; title: ComputedRef<string> };
+  theme: Ref<WebThemePreference>;
+  reducedMotion: Ref<boolean>;
+  saving: Ref<boolean>;
+  savePreferences(): Promise<void>;
+  documents: ComputedRef<{ id: string; revision: number }[]>;
+  signOut(): Promise<void>;
+}
+
+export const hostedWorkspaceKey: InjectionKey<HostedWorkspace> = Symbol('hosted-workspace');
+
+export function useHostedWorkspace() {
+  return inject(hostedWorkspaceKey, undefined);
+}

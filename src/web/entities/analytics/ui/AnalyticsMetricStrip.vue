@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAnalyticsMetrics } from '@/entities/analytics/model/metric-selection.ts';
 import { MetricStrip, type MetricItem } from '@remakelive/ui/charts';
 import { computed, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -10,9 +11,10 @@ import IconHeart from '@/shared/ui/icon/icons/IconHeart.vue';
 import IconDiamond from '@/shared/ui/icon/icons/IconDiamond.vue';
 import IconEye from '@/shared/ui/icon/icons/IconEye.vue';
 import { analyticsDelta } from '../lib/analytics-delta.ts';
-import { analyticsMetrics, fillDaySeries, metricColor, type AnalyticsMetric } from '../lib/analytics-metrics.ts';
+import { fillDaySeries, metricColor, type AnalyticsMetric } from '../lib/analytics-metrics.ts';
 import { formatDayLabel } from '../lib/analytics-range.ts';
 
+const analyticsMetrics = useAnalyticsMetrics();
 const props = defineProps<{
   totals: AnalyticsTotals;
   previousTotals: AnalyticsTotals | null;

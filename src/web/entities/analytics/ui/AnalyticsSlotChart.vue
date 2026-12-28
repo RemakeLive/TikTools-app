@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { useAnalyticsMetrics } from '@/entities/analytics/model/metric-selection.ts';
 import { DailyChart, SlotChart, type ChartSeries } from '@remakelive/ui/charts';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatCount } from '@/shared/lib/intl.ts';
-import { analyticsMetrics, metricColor, type AnalyticsMetricSelection, type MetricSeries } from '../lib/analytics-metrics.ts';
+import { metricColor, type AnalyticsMetricSelection, type MetricSeries } from '../lib/analytics-metrics.ts';
 
+const analyticsMetrics = useAnalyticsMetrics();
 const props = defineProps<{
   series: MetricSeries;
   metric: AnalyticsMetricSelection;

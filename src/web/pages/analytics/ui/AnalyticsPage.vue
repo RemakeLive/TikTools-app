@@ -5,7 +5,9 @@ import { storeToRefs } from 'pinia';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
-import { isAnalyticsMetricSelection, type AnalyticsMetricSelection } from '@/entities/analytics/lib/analytics-metrics.ts';
+import { analyticsMetrics, isAnalyticsMetricSelection, type AnalyticsMetricSelection } from '@/entities/analytics/lib/analytics-metrics.ts';
+import { provideAnalyticsMetrics } from '@/entities/analytics/model/metric-selection.ts';
+import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
 import {
   analyticsRangeKeys,
   dayToIsoDate,
@@ -42,6 +44,9 @@ import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import AnalyticsActivityPanel from '@/widgets/analytics-activity/ui/AnalyticsActivityPanel.vue';
 
 const { t, locale } = useI18n();
+const hosted = useHostedWorkspace();
+// The guest provider supplies gift counts, but never the diamond value.
+if (hosted) provideAnalyticsMetrics(analyticsMetrics.filter(value => value !== 'diamonds'));
 const connection = useConnectionStore();
 const store = useAnalyticsStore();
 const { summary, previous, loading, error } = storeToRefs(store);
@@ -66,6 +71,7 @@ const tabOptions = computed(() => [
 ]);
 
 const audienceLabel = computed(() => {
+  if (hosted) return '';
   const audience = summary.value?.audience;
   if (!audience || audience.activeViewers <= 0) return '';
   return t('analytics.contributors.audience', {
@@ -97,6 +103,7 @@ const hasData = computed(() => {
 });
 
 const emptyDescription = computed(() => {
+  if (hosted) return hosted.connected.value ? hosted.copy.value.liveEventsEmpty : hosted.copy.value.liveEmpty;
   const data = summary.value;
   if (data && isSingleDaySpan(data)) return t('analytics.empty.today', { date: formatDayDate(data.startDay, locale.value) });
   return t('analytics.empty.hint');
@@ -106,7 +113,7 @@ function refresh(): void {
   void store.load(creator.value, span.value);
 }
 
-watch([span, creator], refresh, { immediate: true });
+if (!hosted) watch([span, creator], refresh, { immediate: true });
 
 // The desktop projection deliberately drops analytics.updated events (they
 // fire every few seconds during a stream), so the page resyncs itself on a
@@ -115,6 +122,7 @@ watch([span, creator], refresh, { immediate: true });
 const POLL_MS = 30_000;
 let poll: ReturnType<typeof setInterval> | null = null;
 onMounted(() => {
+  if (hosted) return;
   poll = setInterval(() => {
     if (document.visibilityState === 'visible' && creator.value && !loading.value) refresh();
   }, POLL_MS);
@@ -176,6 +184,7 @@ usePersistentViewState('analytics', () => ({
             {{ t('analytics.title') }}
           </h1>
           <BaseIconButton
+            v-if="!hosted"
             class="analytics-page__refresh"
             :label="t('analytics.refresh')"
             :disabled="loading"
@@ -184,7 +193,7 @@ usePersistentViewState('analytics', () => ({
             <IconRefresh />
           </BaseIconButton>
         </div>
-        <div class="analytics-page__controls">
+        <div v-if="!hosted" class="analytics-page__controls">
           <AnalyticsRangeBar
             data-guide="analytics-range"
             :compact="layout !== 'full'"
@@ -209,6 +218,7 @@ usePersistentViewState('analytics', () => ({
           v-else-if="value === 'overview'"
           class="analytics-page__tab"
         >
+          <p v-if="hosted">{{ hosted.copy.value.sessionHint }}</p>
           <div class="analytics-page__main">
             <AnalyticsActivityPanel
               data-guide="analytics-activity"

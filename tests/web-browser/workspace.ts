@@ -7,11 +7,11 @@ export async function signIn(page: Page) {
   await page.getByLabel('Email').fill('creator@example.test');
   await page.getByLabel('Password').fill('web-test-password');
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByLabel('Creator handle')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Creator', exact: true })).toBeVisible();
 }
 
 export async function openTab(page: Page, name: string) {
-  const menu = page.locator('[data-web-menu]');
+  const menu = page.locator('.app-menu-bar [aria-controls="app-sidebar"]');
   await expect(menu).toBeVisible();
   if (await menu.getAttribute('aria-expanded') === 'false') await menu.click();
   await page.getByRole('link', { name, exact: true }).click();

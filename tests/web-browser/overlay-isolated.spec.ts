@@ -102,10 +102,10 @@ test('a configured follow template reaches the preview and an isolated player on
 
 async function connectLocalLive(page: Page) {
   await openTab(page, 'Connections');
-  await page.getByLabel('Creator handle').fill('local-test');
+  await page.getByRole('textbox', { name: 'Creator', exact: true }).fill('local-test');
   const response = page.waitForResponse(res =>
     res.url() === 'http://127.0.0.1:4180/v1/live/tiktok' && res.request().method() === 'POST');
-  await page.getByRole('button', { name: 'Connect LIVE' }).click();
+  await page.getByRole('button', { name: 'Connect', exact: true }).click();
   const stream = await response;
   expect(stream.status()).toBe(200);
   expect(await stream.headerValue('content-type')).toContain('application/x-ndjson');
@@ -144,9 +144,10 @@ test('only opted-in fresh chat from the account backend reaches Stage', async ({
     await expect(feed).toContainText('hello');
     await openTab(page, 'Points');
     await expect(page.getByText('@ana', { exact: true })).toBeVisible();
-    await expect(page.getByText('7 Points', { exact: true })).toBeVisible();
+    await expect(page.locator('.leaderboard-table__points')).toHaveText('7');
     await openTab(page, 'Analytics');
-    await expect(page.getByRole('meter', { name: 'Chat messages' })).toHaveAttribute('value', '1');
+    const metrics = page.locator('[data-guide="analytics-metrics"]');
+    await expect(metrics.locator('button').filter({ hasText: 'Chats' })).toContainText('1');
     await openTab(page, 'Stage Alerts');
     await expect(listen).not.toBeChecked();
     expect(posts).toHaveLength(0);

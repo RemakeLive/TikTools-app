@@ -2,6 +2,8 @@ import type { InjectionKey } from 'vue';
 
 /** Host-provided catalog constraints/launcher, used by embedded demo workspaces. */
 export interface GuideCatalogContext {
+  /** A session managed outside the desktop account store. */
+  signedIn?: boolean;
   tours?: readonly string[];
   onLaunch?: (id: string, trigger?: HTMLElement) => void;
   previewUrl?: (id: string) => string;
