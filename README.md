@@ -6,44 +6,44 @@ Sign in to use the web app or run Studio locally on Windows and Linux without an
 Desktop includes TikTok LIVE and Twitch. The experimental [Kick provider](https://github.com/RemakeLive/remakelive-studio-provider-kick) requires a local build.
 The command line works with Termux on Android.
 
-[Open the web app](https://remakelive.stream/remakelive-studio/app/) ·
+[Open the web app](https://remakelive.stream/studio/app/) ·
 [Download a release](https://github.com/RemakeLive/remakelive-studio/releases) ·
 [Latest stable](https://github.com/RemakeLive/remakelive-studio/releases/latest) ·
-[Interactive demo](https://remakelive.stream/remakelive-studio/demo/)
+[Interactive demo](https://remakelive.stream/studio/demo/)
 
-[![RemakeLive Studio: connect to a LIVE, watch events, automate reactions and reward viewers](https://remakelive.stream/remakelive-studio/social/remakelive-studio-en.jpg)](https://remakelive.stream/remakelive-studio/demo/)
+[![RemakeLive Studio: connect to a LIVE, watch events, automate reactions and reward viewers](https://remakelive.stream/studio/social/remakelive-studio-en.jpg)](https://remakelive.stream/studio/demo/)
 
 Documentation in your language:
-[English](https://remakelive.stream/remakelive-studio/en/user/) ·
-[Español](https://remakelive.stream/remakelive-studio/es/user/) ·
-[Português](https://remakelive.stream/remakelive-studio/pt/user/) ·
-[Français](https://remakelive.stream/remakelive-studio/fr/user/) ·
-[简体中文](https://remakelive.stream/remakelive-studio/zh/user/) ·
-[日本語](https://remakelive.stream/remakelive-studio/ja/user/)
+[English](https://remakelive.stream/studio/en/user/) ·
+[Español](https://remakelive.stream/studio/es/user/) ·
+[Português](https://remakelive.stream/studio/pt/user/) ·
+[Français](https://remakelive.stream/studio/fr/user/) ·
+[简体中文](https://remakelive.stream/studio/zh/user/) ·
+[日本語](https://remakelive.stream/studio/ja/user/)
 
 <span id="what-it-includes"></span><span id="what-it-includes-"></span>
 <span id="quick-start"></span><span id="quick-start-"></span>
 
 ## For users
 
-**Upgrading from TikTools?** Back up your profile. Once a `RemakeLive-Studio-…` installer appears in Releases, install it manually once and check your profile after restarting. [Update instructions](https://remakelive.stream/remakelive-studio/en/user/updates.html)
+**Upgrading from TikTools?** Back up your profile. Once a `RemakeLive-Studio-…` installer appears in Releases, install it manually once and check your profile after restarting. [Update instructions](https://remakelive.stream/studio/en/user/updates.html)
 
 1. **Install** — pick a release asset for your system and follow the
-   [installation guide](https://remakelive.stream/remakelive-studio/en/user/installation.html).
+   [installation guide](https://remakelive.stream/studio/en/user/installation.html).
 2. **Connect** — enter a creator who is LIVE in
-   [your first LIVE](https://remakelive.stream/remakelive-studio/en/user/first-live.html).
+   [your first LIVE](https://remakelive.stream/studio/en/user/first-live.html).
 3. **Explore** — feed, points, automations and plugins:
 
 | Guide | What it covers |
 | --- | --- |
-| [Live feed](https://remakelive.stream/remakelive-studio/en/user/live/feed.html) | Inspect events, filters and the viewer inspector |
-| [Points](https://remakelive.stream/remakelive-studio/en/user/points/rules.html) | Viewer point rules, rankings and statistics |
-| [Automations](https://remakelive.stream/remakelive-studio/en/user/automations/) | Events, actions, variables and templates |
-| [Plugins](https://remakelive.stream/remakelive-studio/en/user/plugins/) | Install optional integrations |
-| [Cloud](https://remakelive.stream/remakelive-studio/en/user/cloud/account.html) | Account, cloud backups with restore review, plan usage and shared library |
-| [Settings](https://remakelive.stream/remakelive-studio/en/user/preferences/) | Preferences, local backups and restores |
-| [Termux](https://remakelive.stream/remakelive-studio/en/user/termux.html) | Native CLI workflow on Android |
-| [Updates](https://remakelive.stream/remakelive-studio/en/user/updates.html) | Manual updates and their limits |
+| [Live feed](https://remakelive.stream/studio/en/user/live/feed.html) | Inspect events, filters and the viewer inspector |
+| [Points](https://remakelive.stream/studio/en/user/points/rules.html) | Viewer point rules, rankings and statistics |
+| [Automations](https://remakelive.stream/studio/en/user/automations/) | Events, actions, variables and templates |
+| [Plugins](https://remakelive.stream/studio/en/user/plugins/) | Install optional integrations |
+| [Cloud](https://remakelive.stream/studio/en/user/cloud/account.html) | Account, cloud backups with restore review, plan usage and shared library |
+| [Settings](https://remakelive.stream/studio/en/user/preferences/) | Preferences, local backups and restores |
+| [Termux](https://remakelive.stream/studio/en/user/termux.html) | Native CLI workflow on Android |
+| [Updates](https://remakelive.stream/studio/en/user/updates.html) | Manual updates and their limits |
 
 Something broken? In the desktop app, Diagnostics has no sidebar entry: select
 **View logs** on the failing status (LIVE connection, plugin server, account or
@@ -56,7 +56,7 @@ of the matching guide.
 
 The full documentation, landing page and an interactive demo with
 fictional data are published at
-[remakelive.stream/remakelive-studio](https://remakelive.stream/remakelive-studio/).
+[remakelive.stream/remakelive-studio](https://remakelive.stream/studio/).
 Documentation sources live in
 [RemakeLive/remakelive-studio-site](https://github.com/RemakeLive/remakelive-studio-site);
 this repo publishes the demo bundle and the `api/v1/` data contract it
@@ -67,7 +67,7 @@ bun scripts/task.ts demo dev
 ```
 
 Then open the demo at `http://127.0.0.1:4174/remakelive-studio/demo/`. Details:
-[docs and demo development](https://remakelive.stream/remakelive-studio/en/developer/demo.html).
+[docs and demo development](https://remakelive.stream/studio/en/developer/demo.html).
 
 <span id="commands"></span><span id="commands-"></span>
 <span id="development-quality"></span><span id="development--quality"></span><span id="development--quality-"></span>
@@ -78,7 +78,7 @@ Then open the demo at `http://127.0.0.1:4174/remakelive-studio/demo/`. Details:
 ## For developers
 
 Requirements: Bun 1.5.0, Rust 1.95+, platform toolchain per
-[development setup](https://remakelive.stream/remakelive-studio/en/developer/setup.html).
+[development setup](https://remakelive.stream/studio/en/developer/setup.html).
 
 ```sh
 bun ci          # install from the committed lockfile
@@ -87,16 +87,16 @@ bun run start   # desktop host + Vite dev server
 
 | Guide | What it covers |
 | --- | --- |
-| [Developer overview](https://remakelive.stream/remakelive-studio/en/developer/) | Architecture and how to choose your dev loop |
+| [Developer overview](https://remakelive.stream/studio/en/developer/) | Architecture and how to choose your dev loop |
 | [Minimal cloud SDK and CLI](crates/tiktools-minimal-cloud/README.md) | Run the experimental Rust client against a disposable local server |
-| [Setup](https://remakelive.stream/remakelive-studio/en/developer/setup.html) | Platform toolchains and first build |
-| [Testing](https://remakelive.stream/remakelive-studio/en/developer/testing.html) | Unit, contract, E2E and site verification |
-| [Control API](https://remakelive.stream/remakelive-studio/en/developer/control-api.html) | Typed JSON-RPC surface every client uses; [versioned schemas](contracts/README.md) |
-| [Agents & SDK](https://remakelive.stream/remakelive-studio/en/developer/agents.html) | Build scripts/agents against the host |
+| [Setup](https://remakelive.stream/studio/en/developer/setup.html) | Platform toolchains and first build |
+| [Testing](https://remakelive.stream/studio/en/developer/testing.html) | Unit, contract, E2E and site verification |
+| [Control API](https://remakelive.stream/studio/en/developer/control-api.html) | Typed JSON-RPC surface every client uses; [versioned schemas](contracts/README.md) |
+| [Agents & SDK](https://remakelive.stream/studio/en/developer/agents.html) | Build scripts/agents against the host |
 | [LIVE providers](providers/README.md) | Bundle, replace or develop a standalone LIVE provider |
-| [Plugins](https://remakelive.stream/remakelive-studio/en/developer/plugins/quickstart.html) | Author runtime plugin packages |
-| [Frontend](https://remakelive.stream/remakelive-studio/en/developer/frontend.html) | Vue structure, stores and conventions |
-| [Contributing](https://remakelive.stream/remakelive-studio/en/developer/contributing.html) | Checks, CI requirements and release policy |
+| [Plugins](https://remakelive.stream/studio/en/developer/plugins/quickstart.html) | Author runtime plugin packages |
+| [Frontend](https://remakelive.stream/studio/en/developer/frontend.html) | Vue structure, stores and conventions |
+| [Contributing](https://remakelive.stream/studio/en/developer/contributing.html) | Checks, CI requirements and release policy |
 
 Example plugins live in the separate
 [`plugins-example-tiktools`](https://github.com/RemakeLive/remakelive-studio-plugins)

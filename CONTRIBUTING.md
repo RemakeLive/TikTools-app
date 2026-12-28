@@ -6,7 +6,7 @@ This guide is for source contributors. RemakeLive Studio uses Vue/Bun for the fr
 and a Rust Winit/Wry desktop host around AppCore. Keep changes focused and
 preserve the shared typed control surface, runtime boundaries and existing
 owners' work. User installation belongs in the
-[user documentation](https://remakelive.stream/remakelive-studio/en/user/installation.html).
+[user documentation](https://remakelive.stream/studio/en/user/installation.html).
 
 <span id="supported-toolchain-"></span>
 
@@ -28,9 +28,9 @@ owners' work. User installation belongs in the
   MSYS/Cygwin Perl is unsuitable for this MSVC build path.
 - Linux desktop development: GTK 3, WebKitGTK 4.1, ALSA, libxdo
   and `pkg-config` development packages. Use the current CI dependency list
-  and [platform setup](https://remakelive.stream/remakelive-studio/en/developer/setup.html).
+  and [platform setup](https://remakelive.stream/studio/en/developer/setup.html).
 - Android/Termux: use the native Android Rust toolchain and the
-  [platform guide](https://remakelive.stream/remakelive-studio/en/developer/platforms.html). Desktop WebView
+  [platform guide](https://remakelive.stream/studio/en/developer/platforms.html). Desktop WebView
   libraries are not prerequisites for the native CLI.
 
 <span id="setup-and-checks-"></span>
@@ -132,7 +132,7 @@ Do not pass release credentials to these development runs.
 `bun run ci` also checks the signer revision, universal widget contracts,
 native batched-like regression, optional local-browser adapter, sandbox API
 verification and production application build. Browser tests use
-`bun run test e2e`; follow the [testing guide](https://remakelive.stream/remakelive-studio/en/developer/testing.html)
+`bun run test e2e`; follow the [testing guide](https://remakelive.stream/studio/en/developer/testing.html)
 for built assets, Playwright browsers and fixture requirements.
 
 Report what changed, which checks ran, their results and any remaining
@@ -275,7 +275,7 @@ license and README, with separately installed external plugins. Extraction
 checks complement real install, upgrade, shutdown and restart tests.
 
 Follow `.github/workflows/release.yml` and the
-[release engineering guide](https://remakelive.stream/remakelive-studio/en/developer/releases.html):
+[release engineering guide](https://remakelive.stream/studio/en/developer/releases.html):
 
 - Keep historical tags and published assets immutable. Produce and verify
   checksums before exposing a release. Source tags pin [web SDK release assets](contracts/web-sdk.json)
