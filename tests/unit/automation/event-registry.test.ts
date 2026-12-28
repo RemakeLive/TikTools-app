@@ -245,7 +245,7 @@ describe('event registry', () => {
     expect(connected?.sourceInterface).toBe('ConnectionAutomationData');
   });
 
-  test('TikTools-only fields claim no protobuf provenance', () => {
+  test('RemakeLive Studio-only fields claim no protobuf provenance', () => {
     const appOnly = ['event.data.method', 'event.data.msgId', 'event.data.isHistory'];
     for (const type of ALL_TYPES) {
       for (const field of fieldsForEventType(type)) {

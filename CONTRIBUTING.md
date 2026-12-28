@@ -1,12 +1,12 @@
 <span id="contributing-to-tiktools-"></span>
 
-# Contributing to TikTools
+# Contributing to RemakeLive Studio
 
-This guide is for source contributors. TikTools uses Vue/Bun for the frontend
+This guide is for source contributors. RemakeLive Studio uses Vue/Bun for the frontend
 and a Rust Winit/Wry desktop host around AppCore. Keep changes focused and
 preserve the shared typed control surface, runtime boundaries and existing
 owners' work. User installation belongs in the
-[user documentation](https://remakelive.github.io/TikTools-app/en/user/installation.html).
+[user documentation](https://remakelive.stream/remakelive-studio/en/user/installation.html).
 
 <span id="supported-toolchain-"></span>
 
@@ -28,9 +28,9 @@ owners' work. User installation belongs in the
   MSYS/Cygwin Perl is unsuitable for this MSVC build path.
 - Linux desktop development: GTK 3, WebKitGTK 4.1, ALSA, libxdo
   and `pkg-config` development packages. Use the current CI dependency list
-  and [platform setup](https://remakelive.github.io/TikTools-app/en/developer/setup.html).
+  and [platform setup](https://remakelive.stream/remakelive-studio/en/developer/setup.html).
 - Android/Termux: use the native Android Rust toolchain and the
-  [platform guide](https://remakelive.github.io/TikTools-app/en/developer/platforms.html). Desktop WebView
+  [platform guide](https://remakelive.stream/remakelive-studio/en/developer/platforms.html). Desktop WebView
   libraries are not prerequisites for the native CLI.
 
 <span id="setup-and-checks-"></span>
@@ -46,10 +46,10 @@ bun ci
 
 Use `bun install` only for an intentional dependency change. Preserve both
 lockfiles for unrelated work. The docs workspace pins the VizePress release archive in
-TikTools-site `docs/package.json`. Its CLI requires Node.js 22.18 or later.
+remakelive-studio-site `docs/package.json`. Its CLI requires Node.js 22.18 or later.
 Keep the three dev-server prebundle dependencies aligned with VizePress until
 [workspace resolution](https://github.com/RemakeLive/vizepress/issues/11) is
-fixed and [the local smoke check](https://github.com/RemakeLive/TikTools-app/issues/305)
+fixed and [the local smoke check](https://github.com/RemakeLive/remakelive-studio/issues/305)
 passes without them.
 
 Choose the appropriate edit loop:
@@ -132,7 +132,7 @@ Do not pass release credentials to these development runs.
 `bun run ci` also checks the signer revision, universal widget contracts,
 native batched-like regression, optional local-browser adapter, sandbox API
 verification and production application build. Browser tests use
-`bun run test e2e`; follow the [testing guide](https://remakelive.github.io/TikTools-app/en/developer/testing.html)
+`bun run test e2e`; follow the [testing guide](https://remakelive.stream/remakelive-studio/en/developer/testing.html)
 for built assets, Playwright browsers and fixture requirements.
 
 Report what changed, which checks ran, their results and any remaining
@@ -205,11 +205,11 @@ Move lasting instructions into the maintained guides and remove temporary
 reports when their work is finished.
 
 Documentation and the landing page live in
-[RemakeLive/TikTools-site](https://github.com/RemakeLive/TikTools-site).
+[RemakeLive/remakelive-studio-site](https://github.com/RemakeLive/remakelive-studio-site).
 This repo owns the app, the demo (`src/web/demo/`) and the versioned data
 contract the site consumes (`api/v1/`).
 
-- Articles, locales, theme and site checks: TikTools-site `docs/`
+- Articles, locales, theme and site checks: remakelive-studio-site `docs/`
   (`bun run docs:check`, `bun run docs:build`, `bun run site:build` there).
   Article metadata, revision hashes (`record-review.ts`) and translation
   rules are unchanged; they now run in that repo.
@@ -221,7 +221,7 @@ contract the site consumes (`api/v1/`).
 - After changing RPC/CLI commands or contract sources, regenerate here
   (`bun scripts/build/regenerate-control.ts`), then regenerate the site
   snapshot (`bun scripts/build/generate-site-artifacts.ts`) and copy
-  `api/v1/` into TikTools-site `docs/contracts/`.
+  `api/v1/` into remakelive-studio-site `docs/contracts/`.
 - The demo must use fictional fixtures and remain usable without native
   IPC, real accounts, production requests or effectful plugin execution.
   Keep demo behavior behind its explicit transport/bootstrap boundary;
@@ -233,7 +233,7 @@ current head on every attempt, reconstruct only authorized changes, and
 use a normal fast-forward push. App publication requires the manual
 publish input on `remake`; the feed writer reauthenticates and selects
 channels from current signed heads on every retry and never restores an
-old snapshot. The release and feed workflows run in `RemakeLive/TikTools-app`
+old snapshot. The release and feed workflows run in `RemakeLive/remakelive-studio`
 with the repository workflow token. Each owner
 publishes only paths listed in its own manifest; first publication over
 a legacy site requires an explicit reviewed ownership seed with hashes
@@ -275,7 +275,7 @@ license and README, with separately installed external plugins. Extraction
 checks complement real install, upgrade, shutdown and restart tests.
 
 Follow `.github/workflows/release.yml` and the
-[release engineering guide](https://remakelive.github.io/TikTools-app/en/developer/releases.html):
+[release engineering guide](https://remakelive.stream/remakelive-studio/en/developer/releases.html):
 
 - Keep historical tags and published assets immutable. Produce and verify
   checksums before exposing a release. Source tags pin [web SDK release assets](contracts/web-sdk.json)
@@ -307,8 +307,8 @@ applicable status checks and an up-to-date branch; keep force pushes and branch
 deletion disabled. Preserve other owners' changes and document any checks
 that the local environment cannot run.
 
-The [exact original contributor guide](https://github.com/RemakeLive/TikTools-site/blob/main/docs/internal/archive/CONTRIBUTING.md)
-is retained with its hashes in the [migration map](https://github.com/RemakeLive/TikTools-site/blob/main/docs/migration-map.json).
+The [exact original contributor guide](https://github.com/RemakeLive/remakelive-studio-site/blob/main/docs/internal/archive/CONTRIBUTING.md)
+is retained with its hashes in the [migration map](https://github.com/RemakeLive/remakelive-studio-site/blob/main/docs/migration-map.json).
 
 ## Preparing Dependabot Cargo updates
 
@@ -337,7 +337,7 @@ Set overrides before starting the indicated process. Unless specified, paths
 come from the active profile or packaged layout. Crash fixtures, benchmark
 controls, internal CI selectors, plugin protocol fields and subprocess test
 hooks are internal implementation details. The site preview server and its
-port configuration live in TikTools-site.
+port configuration live in remakelive-studio-site.
 
 | Audience and reader | Variables | Effect and default |
 | --- | --- | --- |
@@ -369,9 +369,9 @@ port configuration live in TikTools-site.
 | Release, providers | `TIKTOOLS_BUNDLED_PROVIDERS`, `TIKTOOLS_NO_BUNDLED_PROVIDERS` | Defaults to `defaultBundle` in `providers.lock`. Select comma-separated IDs or set the second flag to 1 for an empty bundle. |
 | Release, providers | `TIKTOOLS_BUILD_PROVIDERS_FROM_SOURCE`, `TIKTOOLS_TIKTOK_PROVIDER_SOURCE` | Opt into source builds or specify a local TikTok checkout instead of downloading locked binaries. |
 | Release, trust configuration | `TIKTOOLS_OFFICIAL_REGISTRY_ROOT_KEYS`, `TIKTOOLS_UPDATE_PUBLIC_KEY`, `TIKTOOLS_TIKTOK_BUNDLE_SHA256` | Registry trust roots, updater verification key and expected provider bundle digest. |
-| Release, cut and watch | `TIKTOOLS_RELEASE_REMOTE` | The default remote is `origin`. Both fetch and push must point to `RemakeLive/TikTools-app`. |
+| Release, cut and watch | `TIKTOOLS_RELEASE_REMOTE` | The default remote is `origin`. Both fetch and push must point to `RemakeLive/remakelive-studio`. |
 | Web developers | `TIKTOOLS_DEMO_RELAY_ORIGIN` | Opt into a guest LIVE relay for a development demo build. Leave it unset for fictional events. The `web-app local` task clears this override and uses only the local channel for the signed-in workspace. |
 | Web developers | `REMAKE_BACKEND_DIR` | Select a trusted RemakeBackend source checkout for local tests. See [the local workspace guide](scripts/README.md#run-the-web-app-stage-and-remakebackend-locally). |
-| Release, site assembly | `TIKTOOLS_SITE_BASE`, `TIKTOOLS_SITE_ORIGIN`, `TIKTOOLS_SITE_ALLOW_DIRTY` | Defaults to /TikTools-app/ on https://remakelive.github.io. Set the last flag to 1 only for a local preview with pending changes. |
+| Release, site assembly | `TIKTOOLS_SITE_BASE`, `TIKTOOLS_SITE_ORIGIN`, `TIKTOOLS_SITE_ALLOW_DIRTY` | Defaults to /remakelive-studio/ on https://remakelive.github.io. Set the last flag to 1 only for a local preview with pending changes. |
 | Release, update generator | `TIKTOOLS_RELEASE_MANIFESTS` | Read versions from a recovered checkout. Defaults to the current tree. |
 | CI, Forge pilot | `TIKTOOLS_FORGE_STORE`, `TIKTOOLS_FORGE_STORE_PROBE` | Opt into the store or its diagnostic probe with 1. |

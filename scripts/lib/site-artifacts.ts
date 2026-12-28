@@ -115,7 +115,7 @@ export async function parseComponentApi(root: string, name: string): Promise<Com
 }
 
 /**
- * The versioned data contract consumed by the TikTools-site repo.
+ * The versioned data contract consumed by the remakelive-studio-site repo.
  * Everything the docs theme/checks need from the app source, as data:
  * demo routes and scenarios, tour catalog, showcase script and the
  * public API of every documented component family.

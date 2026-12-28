@@ -34,7 +34,7 @@ impl SourceTransform {
     }
 }
 
-/// One TikTools field's projection from its protobuf source.
+/// One RemakeLive Studio field's projection from its protobuf source.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Projection {
     /// `$defs` entry the field belongs to, e.g. `GiftAutomationData`.
@@ -50,9 +50,9 @@ pub(super) struct Projection {
     pub(super) json_type: &'static str,
 }
 
-/// The full TikTools-field <- protobuf-source projection table.
+/// The full RemakeLive Studio-field <- protobuf-source projection table.
 ///
-/// TikTools-only fields (`method`, `msgId`, `isHistory`, `streakable`,
+/// RemakeLive Studio-only fields (`method`, `msgId`, `isHistory`, `streakable`,
 /// `giftIconUrl`) are deliberately absent: they must never claim provenance.
 pub(super) const PROJECTIONS: &[Projection] = &[
     // ChatAutomationData <- WebcastChatMessage

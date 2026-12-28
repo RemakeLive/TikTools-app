@@ -19,7 +19,7 @@ For ordinary offline development with cached dependencies, run `cargo test --loc
 
 ## Choose a backend
 
-The SDK reuses [TikTools’ official origin and normalizer](../tiktools-cloud-auth/src/origin.rs). The app keeps its existing build and debug overrides. The experimental client reads no environment overrides, keychain, cookies or saved session. Do not point experiments at production.
+The SDK reuses [RemakeLive Studio’ official origin and normalizer](../tiktools-cloud-auth/src/origin.rs). The app keeps its existing build and debug overrides. The experimental client reads no environment overrides, keychain, cookies or saved session. Do not point experiments at production.
 
 Initialize the process TLS provider once as in [the native example](examples/preferences.rs). Choose one target explicitly.
 
@@ -135,7 +135,7 @@ jq -nc --arg origin "$origin" --arg id "$id" \
 
 Build Stage Engine at commit
 [`7abe6188`](https://github.com/RemakeLive/stage-engine/tree/7abe6188a722ac8b12c7ef1ed3c670b1dbe628b6)
-with `npm ci && npm run build`. From the TikTools root run `bun ci`,
+with `npm ci && npm run build`. From the RemakeLive Studio root run `bun ci`,
 install Chromium with `bun x playwright install chromium`, and build the
 native example (`cargo build --locked -p tiktools-minimal-cloud --example
 minimal-cloud-cli`). Use the SQLite backend built by `tests/local.sh` above.
@@ -151,13 +151,13 @@ The test creates a disposable profile and two loopback listeners. Chromium
 renders a self-contained Stage Engine export before and after a confirmed
 Cloud restore. The example operates independently of the desktop package
 lifecycle. The native editor, snapshot adapter and asset integration are
-tracked in [TikTools #541](https://github.com/RemakeLive/TikTools-app/issues/541).
+tracked in [RemakeLive Studio #541](https://github.com/RemakeLive/remakelive-studio/issues/541).
 
 ### Republish an existing widget URL
 
 The optional widget publisher uses the existing standalone widget server and
 atomic publication helper from
-[Plugins #34](https://github.com/RemakeLive/plugins-example-tiktools/pull/34).
+[Plugins #34](https://github.com/RemakeLive/remakelive-studio-plugins/pull/34).
 It preserves the local widget ID and its ranking or competition binding. The
 selected Cloud stage supplies reviewed headlines, and the publisher installs
 the example presentation in place of the old compiled presentation. Back up
@@ -175,7 +175,7 @@ jq -nc --arg origin "$origin" --arg id "$id" \
     "$plugins_checkout" "$widget_owner_dir" "$id" "$local_id" --confirm
 ```
 
-Use a trusted absolute checkout of `RemakeLive/plugins-example-tiktools` at
+Use a trusted absolute checkout of `RemakeLive/remakelive-studio-plugins` at
 `5b9ac870fae7eaaf462e8a209d10dd5c1175c23f` or a reviewed compatible revision.
 Build that checkout with `bun ci && bun run widgets`. To run the same browser
 acceptance test against the original widget route, pass the checkout path as
@@ -185,4 +185,4 @@ Pass `ranking` as the fifth argument to verify a ranking widget.
 The widget test supplies scoped ranking or competition fixtures using the existing
 WebView event contract. A desktop host still needs to provide those snapshots
 to an installed editor or renderer. Native clipboard and editor packaging
-remain part of the desktop integration tracked in [TikTools #541](https://github.com/RemakeLive/TikTools-app/issues/541).
+remain part of the desktop integration tracked in [RemakeLive Studio #541](https://github.com/RemakeLive/remakelive-studio/issues/541).

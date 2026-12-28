@@ -159,7 +159,7 @@ impl DesktopApp {
                     .as_ref()
                     .is_some_and(crate::tray::TrayController::is_available)
                 {
-                    tracing::debug!("window close requested; hiding TikTools in the tray");
+                    tracing::debug!("window close requested; hiding RemakeLive Studio in the tray");
                     self.set_window_visible(false);
                 } else {
                     tracing::debug!("window close requested without a tray; shutting down");

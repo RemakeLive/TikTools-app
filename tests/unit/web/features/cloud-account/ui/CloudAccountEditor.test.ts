@@ -56,7 +56,7 @@ describe('CloudAccountEditor', () => {
       error: 'cloud login failed: error sending request for url',
     });
     await flushPromises();
-    expect(wrapper.text()).toContain("Couldn't reach TikTools Cloud");
+    expect(wrapper.text()).toContain("Couldn't reach RemakeLive Studio Cloud");
     expect(wrapper.text()).not.toContain('error sending request');
   });
 

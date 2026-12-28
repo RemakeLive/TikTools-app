@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-const repository = 'https://github.com/RemakeLive/tiktools-plugin-sdk';
+const repository = 'https://github.com/RemakeLive/remakelive-studio-plugin-sdk';
+const historicalRepository = 'https://github.com/RemakeLive/tiktools-plugin-sdk';
 const names = ['@tiktools/plugin-sdk', '@tiktools/plugin-ui'] as const;
 type Archive = { tag: string; revision: string; file: string; sha256: string };
 type Release = {
@@ -12,7 +13,9 @@ type Release = {
 
 export async function webSdkRelease(source: string) {
   const release: Release = JSON.parse(await readFile(join(source, 'contracts/web-sdk.json'), 'utf8'));
-  if (release.repository !== repository || Object.keys(release.packages).sort().join(',') !== names.join(',')) {
+  // Recovery reads archived pins but always fetches from the current project.
+  if ((release.repository !== repository && release.repository !== historicalRepository)
+    || Object.keys(release.packages).sort().join(',') !== names.join(',')) {
     throw new Error('Unexpected pinned plugin SDK release');
   }
   return names.map(name => {

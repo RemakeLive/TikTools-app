@@ -93,7 +93,7 @@ function emit(value: unknown): string {
 
 /**
  * Protobuf provenance stamped by `tiktools_contracts::tiktok` as
- * `x-native-source`. Absent for TikTools-only fields (`method`, `msgId`,
+ * `x-native-source`. Absent for RemakeLive Studio-only fields (`method`, `msgId`,
  * `isHistory`, `streakable`, `giftIconUrl`), which must never claim a source.
  */
 function nativeSourceFor(

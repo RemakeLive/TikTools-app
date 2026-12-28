@@ -128,7 +128,7 @@ export const diagnosticView = {
   open: ref(false), request: ref(0), selectedId: ref(''), source: ref(''), entityId: ref(''),
 };
 export function formatDiagnostics(entries: readonly DiagnosticEntry[]): string {
-  return ['TikTools diagnostics — current UI session — sensitive fields redacted', ...entries.map((e) =>
+  return ['RemakeLive Studio diagnostics — current UI session — sensitive fields redacted', ...entries.map((e) =>
     `${new Date(e.firstSeenAt).toISOString()} [${e.level}] ${e.source}${e.entityId ? `/${e.entityId}` : ''} ${e.code}${e.requestId ? ` request=${e.requestId}` : ''}\n${e.message}${e.fields.length ? `\n${e.fields.map((f) => `${f.label}: ${f.value}`).join('\n')}` : ''}${e.details ? `\n${e.details}` : ''}\nRepeated: ${e.repeatCount}; last: ${new Date(e.lastSeenAt).toISOString()}`,
   )].join('\n\n');
 }

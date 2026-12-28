@@ -509,7 +509,11 @@ jobs:
           # Older packagers included the linux- prefix. Rename only the
           # generated file, without repacking or changing the verified bytes.
           legacy="release/TikTools-${version}-linux-x86_64-installer.AppImage"
-          current="release/TikTools-${version}-x86_64-installer.AppImage"
+          current="release/RemakeLive-Studio-${version}-x86_64-installer.AppImage"
+          if [ -f "$legacy" ] || [ -f "release/TikTools-${version}-x86_64-installer.AppImage" ]; then
+            test ! -e "$current"
+            current="release/TikTools-${version}-x86_64-installer.AppImage"
+          fi
           if [ -f "$legacy" ]; then
             test ! -e "$current"
             mv "$legacy" "$current"
@@ -526,7 +530,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: diagnostic-appimage-${{ github.run_id }}
-          path: release/TikTools-*-x86_64-installer.AppImage
+          path: |
+            release/RemakeLive-Studio-*-x86_64-installer.AppImage
+            release/TikTools-*-x86_64-installer.AppImage
           if-no-files-found: ignore
           compression-level: 0
           retention-days: 3
@@ -535,7 +541,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-${{ matrix.platform }}
-          path: release/TikTools-*
+          path: |
+            release/RemakeLive-Studio-*
+            release/TikTools-*
           if-no-files-found: error
           retention-days: 7
 
@@ -570,8 +578,8 @@ jobs:
     steps:
       - name: Check publication configuration
         run: |
-          if [ "$GITHUB_REPOSITORY" != "RemakeLive/TikTools-app" ]; then
-            echo "::error::Publication is restricted to RemakeLive/TikTools-app"
+          if [ "$GITHUB_REPOSITORY" != "RemakeLive/remakelive-studio" ]; then
+            echo "::error::Publication is restricted to RemakeLive/remakelive-studio"
             exit 1
           fi
 
@@ -652,11 +660,7 @@ jobs:
           CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
           CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD }}
         run: |
-          version="${RELEASE_TAG#v}"
-          mkdir update-candidate
-          cp "release-assets/TikTools-${version}-x86_64-installer.AppImage" \
-             "release-assets/TikTools-${version}-windows-x86_64-installer.exe" update-candidate/
-          bun scripts/release/generate-update-manifest.ts --sign update-candidate
+          bun scripts/release/generate-update-manifest.ts --sign update-candidate release-assets
 
       - name: Create draft release with immutable assets
         env:

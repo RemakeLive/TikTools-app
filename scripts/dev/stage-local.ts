@@ -15,7 +15,7 @@ interface LocalGateway {
 }
 
 const page = `<!doctype html><html><head><meta charset="utf-8">
-<title>TikTools · Stage Alerts</title><link rel="stylesheet" href="/stage-local-player.css">
+<title>RemakeLive Studio · Stage Alerts</title><link rel="stylesheet" href="/stage-local-player.css">
 <style>body{margin:0;overflow:hidden}main{position:absolute;left:12px;bottom:12px;width:min(640px,calc(100% - 24px));font:14px system-ui}</style>
 </head><body><main></main><script type="module" src="/stage-local-player.js"></script></body></html>`;
 

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const demo = '/TikTools-app/demo/?locale=es&scenario=connection';
+const demo = '/remakelive-studio/demo/?locale=es&scenario=connection';
 
 test('sign-in expands the same frame and reload restores it until logout', async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 740 });
@@ -62,7 +62,7 @@ for (const { width, height, scheme } of [
     const download = form.getByRole('link', { name: 'Descargar la app de escritorio' });
     await expect(form).toContainText('Necesitas una cuenta');
     await expect(form).toContainText('sin iniciar sesión');
-    await expect(download).toHaveAttribute('href', 'https://github.com/RemakeLive/TikTools-app/releases');
+    await expect(download).toHaveAttribute('href', 'https://github.com/RemakeLive/remakelive-studio/releases');
     await expect(download).toHaveAttribute('target', '_blank');
     await expect(download).toBeInViewport({ ratio: 1 });
     await expect(access.locator('html')).toHaveAttribute('data-theme', scheme);
@@ -129,12 +129,12 @@ test('a workspace outage keeps the login in the demo and a retry opens the app',
   await password.fill('web-test-password');
   await submit.click();
   await expect(access.locator('[data-live-empty]')).toBeVisible();
-  await expect(page).toHaveURL(/\/TikTools-app\/demo\//);
+  await expect(page).toHaveURL(/\/remakelive-studio\/demo\//);
 });
 
 test('registration from the welcome starts a real session without copying demo state', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 700 });
-  await page.goto('/TikTools-app/demo/?locale=es');
+  await page.goto('/remakelive-studio/demo/?locale=es');
   await page.getByRole('button', { name: 'Iniciar sesión o crear cuenta' }).click();
   const auth = page.frameLocator('iframe.demo-app-access');
   await auth.getByRole('button', { name: 'Crear cuenta' }).click();
@@ -153,7 +153,7 @@ test('registration from the welcome starts a real session without copying demo s
   await submit.click();
   expect((await registered).status()).toBe(200);
   await expect(auth.locator('[data-live-empty]')).toBeVisible();
-  await expect(page).toHaveURL(/\/TikTools-app\/demo\//);
+  await expect(page).toHaveURL(/\/remakelive-studio\/demo\//);
   await expect(page.locator('#demo-controls')).toHaveCount(0);
   const creator = auth.getByRole('textbox', { name: 'Creador', exact: true });
   await expect(creator).toHaveValue('');
@@ -172,16 +172,16 @@ test('registration from the welcome starts a real session without copying demo s
 });
 
 test('the permanent login link and the workspace share one authenticated session', async ({ page }) => {
-  await page.goto('/TikTools-app/app/login.html?locale=es');
+  await page.goto('/remakelive-studio/app/login.html?locale=es');
   await page.locator('input[type=email]').fill('creator@example.test');
   await page.locator('input[type=password]').fill('web-test-password');
   await page.locator('button[type=submit]').click();
-  const home = page.getByRole('link', { name: 'Inicio de TikTools' });
-  await expect(home).toHaveAttribute('href', /\/TikTools-app\/landing\/es\/$/);
+  const home = page.getByRole('link', { name: 'Inicio de RemakeLive Studio' });
+  await expect(home).toHaveAttribute('href', /\/remakelive-studio\/landing\/es\/$/);
   await expect(page).toHaveURL(/\/app\/\?locale=es/);
   await page.goto(demo);
   await expect(page.getByRole('button', { name: 'Ir a la app' })).toBeVisible();
-  await page.goto('/TikTools-app/app/login.html?locale=es');
+  await page.goto('/remakelive-studio/app/login.html?locale=es');
   await expect(home).toBeVisible();
 });
 

@@ -10,7 +10,7 @@ const frontendDirectory = existsSync(join(frontendE2eOutput, 'index.html'))
   ? frontendE2eOutput
   : resolve(root, 'dist/web');
 
-// Moved from the documentation suite (now in RemakeLive/TikTools-site): this
+// Moved from the documentation suite (now in RemakeLive/remakelive-studio-site): this
 // regression needs the real frontend bundle, so it stays with the app E2E.
 test('existing frontend without native IPC fails explicitly and never falls back to the demo', async ({ page, baseURL }) => {
   test.skip(!existsSync(join(frontendDirectory, 'index.html')), 'frontend bundle not built (run the built-app e2e mode)');

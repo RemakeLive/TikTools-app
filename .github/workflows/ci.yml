@@ -58,7 +58,7 @@ env:
 jobs:
   changes:
     name: Select relevant checks
-    # Maintainers can opt in with run-ci (RemakeLive/TikTools-app#268).
+    # Maintainers can opt in with run-ci (RemakeLive/remakelive-studio#268).
     if: >-
       (github.event_name != 'workflow_dispatch' || inputs.suite != 'forge-pilot') &&
       (!github.event.label.name ||
@@ -123,7 +123,7 @@ jobs:
 
   docs:
     # The `docs` scope output now gates the contracts/site-artifact checks;
-    # documentation content itself is checked in RemakeLive/TikTools-site.
+    # documentation content itself is checked in RemakeLive/remakelive-studio-site.
     name: Contracts and site artifacts
     needs: changes
     if: needs.changes.outputs.docs == 'true'

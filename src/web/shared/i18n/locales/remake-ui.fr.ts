@@ -111,7 +111,7 @@ export default {
     }
   },
   schemaRenderer: {
-    unsupported: 'Cette partie de la page du plugin n’est pas prise en charge par cette version de TikTools.',
+    unsupported: 'Cette partie de la page du plugin n’est pas prise en charge par cette version de RemakeLive Studio.',
     empty: 'Rien n’a encore été signalé.',
   },
   codeEditor: {

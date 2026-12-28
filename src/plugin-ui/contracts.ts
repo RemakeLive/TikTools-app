@@ -1,7 +1,7 @@
 /**
  * Canonical declarative plugin UI contract (uiVersion 1).
  *
- * Plugins describe UI as data; the TikTools frontend renders trusted host
+ * Plugins describe UI as data; the RemakeLive Studio frontend renders trusted host
  * components. Manifests never inject HTML, JavaScript, components, or CSS
  * into the main document — the main WebView holds the privileged IPC
  * bridge, so arbitrary plugin script must never execute there.

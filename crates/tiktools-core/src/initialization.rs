@@ -464,7 +464,7 @@ fn integrated_toolchain_manifest(entry_name: &str) -> serde_json::Value {
     serde_json::json!({
         "schemaVersion": 2,
         "id": tiktools_toolchain_contract::TOOLCHAIN_PLUGIN_ID,
-        "name": "TikTools Toolchain",
+        "name": "RemakeLive Studio Toolchain",
         "version": env!("CARGO_PKG_VERSION"),
         "publisher": "tiktools",
         "license": "MIT",

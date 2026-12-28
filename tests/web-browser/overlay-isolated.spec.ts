@@ -68,7 +68,7 @@ test('a revoked or invalid overlay token renders nothing and exposes no data', a
   await signInAndInstall(page);
   const overlayUrl = await page.locator('[data-overlay-url] input').inputValue();
   await page.locator('[data-overlay-revoke]').getByRole('button').click();
-  await expect(page.getByRole('status', { name: 'TikTools web' })).toHaveText('Overlay token revoked.');
+  await expect(page.getByRole('status', { name: 'RemakeLive Studio web' })).toHaveText('Overlay token revoked.');
 
   const isolated = await browser.newContext();
   const overlay = await isolated.newPage();
@@ -82,7 +82,7 @@ test('a revoked or invalid overlay token renders nothing and exposes no data', a
   await expect(overlay.locator('body')).not.toContainText('creator@example.test');
 
   const invalid = await isolated.newPage();
-  await invalid.goto('/TikTools-app/app/overlay.html#token=deadbeef&relay=http://127.0.0.1:4180');
+  await invalid.goto('/remakelive-studio/app/overlay.html#token=deadbeef&relay=http://127.0.0.1:4180');
   await expect(invalid.locator('[data-overlay-alert]')).toHaveCount(0);
   await expect(invalid.locator('body')).not.toContainText('preferences');
   await isolated.close();

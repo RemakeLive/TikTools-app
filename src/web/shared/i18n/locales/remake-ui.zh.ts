@@ -111,7 +111,7 @@ export default {
     }
   },
   schemaRenderer: {
-    unsupported: '当前 TikTools 版本不支持插件页面的此部分。',
+    unsupported: '当前 RemakeLive Studio 版本不支持插件页面的此部分。',
     empty: '暂无报告。',
   },
   codeEditor: {

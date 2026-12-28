@@ -1,6 +1,7 @@
 /** Prepare a version branch, or tag the reviewed release on the official remake branch. */
 import { resolve } from 'node:path';
 import { parseGitHubRepository } from '../lib/git-tools.ts';
+import { releaseRepository as CANONICAL_RELEASE_REPOSITORY } from '../lib/release-assets.ts';
 
 const repositoryRoot = resolve(import.meta.dir, '../..');
 
@@ -32,9 +33,6 @@ if (!version || !/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(version)) {
   fail('expected exactly one semver argument, e.g. `bun scripts/task.ts release cut 4.5.3`');
 }
 const tag = `v${version}`;
-
-/** Repository shipped clients read their update feed and assets from. */
-const CANONICAL_RELEASE_REPOSITORY = 'RemakeLive/TikTools-app';
 
 function parseRemoteRepo(remote: string, url: string): string {
   return parseGitHubRepository(url) ?? fail(`cannot parse owner/repo from ${remote} url`);

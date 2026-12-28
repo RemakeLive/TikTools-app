@@ -148,7 +148,10 @@ impl fmt::Display for FrontendSourceError {
                 expected_web_directory,
                 expected_index,
             } => {
-                writeln!(formatter, "TikTools frontend assets were not found.")?;
+                writeln!(
+                    formatter,
+                    "RemakeLive Studio frontend assets were not found."
+                )?;
                 if let Some(directory) = executable_directory {
                     writeln!(
                         formatter,
@@ -164,7 +167,7 @@ impl fmt::Display for FrontendSourceError {
                 )?;
                 write!(
                     formatter,
-                    "Keep tiktools-desktop.exe inside the extracted TikTools folder."
+                    "Keep tiktools-desktop.exe inside the extracted RemakeLive Studio folder."
                 )
             }
         }
@@ -246,7 +249,7 @@ impl FrontendSource {
         match self {
             Self::DevelopmentServer(url) => url.clone(),
             Self::EmbeddedAssets { .. } => Url::parse("tiktools://app/index.html")
-                .expect("static TikTools asset URL should be valid"),
+                .expect("static RemakeLive Studio asset URL should be valid"),
         }
     }
 

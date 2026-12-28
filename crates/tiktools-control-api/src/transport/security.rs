@@ -223,7 +223,7 @@ pub async fn claim_pipe_instance(name: &str) -> io::Result<NamedPipeServer> {
     if probe_live_pipe_server(name).await {
         return Err(io::Error::new(
             io::ErrorKind::AddrInUse,
-            "a TikTools control host already owns the local IPC endpoint",
+            "a RemakeLive Studio control host already owns the local IPC endpoint",
         ));
     }
     tracing::warn!(
@@ -236,7 +236,7 @@ pub async fn claim_pipe_instance(name: &str) -> io::Result<NamedPipeServer> {
         CreationAttempt::Claimed(server) => Ok(server),
         CreationAttempt::NameExists => Err(io::Error::new(
             io::ErrorKind::AddrInUse,
-            "a TikTools control host already owns the local IPC endpoint",
+            "a RemakeLive Studio control host already owns the local IPC endpoint",
         )),
         CreationAttempt::Failed(error) => Err(error),
     }

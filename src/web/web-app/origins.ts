@@ -1,7 +1,6 @@
 /** Official hosted origins and the loopback overrides used by E2E mocks. */
 
 export const DEFAULT_WEB_BACKEND_ORIGIN = 'https://tiktools-web-api-production.up.railway.app';
-export const DESKTOP_DOWNLOAD_URL = 'https://github.com/RemakeLive/TikTools-app/releases';
 
 export function allowedServiceOrigin(value: string, official: string): string {
   const url = new URL(value);

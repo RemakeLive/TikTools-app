@@ -240,7 +240,7 @@ impl DesktopApp {
             WindowIcon::from_rgba(crate::icon::rgba(), crate::icon::SIZE, crate::icon::SIZE)
                 .map_err(|error| format!("could not create window icon: {error}"))?;
         let attributes = Window::default_attributes()
-            .with_title("TikTools")
+            .with_title("RemakeLive Studio")
             .with_inner_size(LogicalSize::new(900_u32, 680_u32))
             .with_resizable(true)
             .with_window_icon(Some(window_icon))
@@ -264,8 +264,12 @@ impl DesktopApp {
     #[cfg(target_os = "linux")]
     pub(super) fn create_window(&mut self, _event_loop: &ActiveEventLoop) -> Result<(), String> {
         tracing::debug!("creating desktop window (native GTK shell)");
-        let (window, content, menubar) =
-            crate::shell::create_gtk_shell_window("TikTools", 900, 680, self.emitter.clone());
+        let (window, content, menubar) = crate::shell::create_gtk_shell_window(
+            "RemakeLive Studio",
+            900,
+            680,
+            self.emitter.clone(),
+        );
         // Close button replicates the native loop CloseRequested policy through
         // the command channel: hide to tray when available, shut down else.
         {
@@ -304,7 +308,7 @@ impl DesktopApp {
         let reason = reason.into();
         self.startup_state = StartupState::Failed;
         self.startup_deadline = None;
-        tracing::error!(%reason, "TikTools frontend did not become ready");
+        tracing::error!(%reason, "RemakeLive Studio frontend did not become ready");
         crate::show_startup_failure(&reason, &self.log_path);
         event_loop.exit();
     }

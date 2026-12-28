@@ -111,7 +111,7 @@ export default {
     }
   },
   schemaRenderer: {
-    unsupported: 'Esta parte de la página del plugin no es compatible con esta versión de TikTools.',
+    unsupported: 'Esta parte de la página del plugin no es compatible con esta versión de RemakeLive Studio.',
     empty: 'Todavía no hay nada que mostrar.',
   },
   codeEditor: {

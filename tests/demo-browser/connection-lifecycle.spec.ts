@@ -9,7 +9,7 @@ declare global {
   }
 }
 
-// Regression coverage for TikTools-app#524 PR 1: a visitor connects a simulated
+// Regression coverage for remakelive-studio#524 PR 1: a visitor connects a simulated
 // channel, synthetic events follow the connection lifecycle, and reconnecting
 // never replays stale events as new ones. The framed demo hides its playback
 // toolbar by design, so playback runs through the documented frame commands
@@ -22,7 +22,7 @@ test.describe('simulated connection lifecycle', () => {
     await page.route('**/lifecycle-parent.html', route => route.fulfill({
       contentType: 'text/html',
       body: '<!doctype html><iframe title="Demo" style="position:fixed;inset:0;width:100%;height:100%;border:0"' +
-        ' src="/TikTools-app/demo/?locale=en&framed=1"></iframe>',
+        ' src="/remakelive-studio/demo/?locale=en&framed=1"></iframe>',
     }));
     await page.addInitScript(({ stateType, commandType }) => {
       if (window.parent !== window) return;

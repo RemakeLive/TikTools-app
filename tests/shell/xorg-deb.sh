@@ -17,7 +17,7 @@ elif [[ $# == 2 && -f $1 && -x $1 && -f $2/index.html ]]; then
   echo TikTools > "$work/.dockerignore"
   mounts=(--mount "type=bind,src=$work/TikTools,dst=/opt/TikTools,readonly")
 else
-  echo 'Supply a TikTools .deb or a desktop executable and built web directory' >&2
+  echo 'Supply a RemakeLive Studio .deb or a desktop executable and built web directory' >&2
   exit 2
 fi
 docker build --target "$stage" --iidfile "$work/image" "$work"

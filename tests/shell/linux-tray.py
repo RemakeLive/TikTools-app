@@ -65,10 +65,10 @@ def exercise(bus, watcher, app):
 
     def visible():
         search = subprocess.run(["xdotool", "search", "--onlyvisible", "--all", "--pid",
-                                 str(app.pid), "--name", "TikTools"], capture_output=True, text=True)
+                                 str(app.pid), "--name", "RemakeLive Studio"], capture_output=True, text=True)
         return search.stdout.splitlines()[:1]
 
-    for restore in (lambda: dbus.Interface(item, ITEM).Activate(0, 0), lambda: click("Show TikTools")):
+    for restore in (lambda: dbus.Interface(item, ITEM).Activate(0, 0), lambda: click("Show RemakeLive Studio")):
         window = wait_for(visible, app, "visible window")[0]
         subprocess.run(["xdotool", "windowactivate", "--sync", window, "key", "alt+F4"],
                        timeout=5, check=True)

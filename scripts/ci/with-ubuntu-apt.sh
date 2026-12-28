@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Only the signed Ubuntu archives supply these build and browser dependencies.
 # Keep third-party indexes out of apt-get update, including Playwright's sudo
-# subprocess (RemakeLive/TikTools-app#211). Restore the runner on exit.
+# subprocess (RemakeLive/remakelive-studio#211). Restore the runner on exit.
 set -euo pipefail
 sources=/etc/apt/sources.list.d/ubuntu.sources
 if [[ ! -s "$sources" ]]; then

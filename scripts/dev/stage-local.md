@@ -7,8 +7,8 @@ renders the same 3D card or caption as the web player without a cloud session.
    download from **Settings → Account & Cloud** works too. Keep it outside
    the checkout. The limit is 64 KiB. Omit local artwork, which needs the
    desktop asset store.
-2. Run `bun ci` in this checkout and connect TikTools desktop to a LIVE. With
-   the TikTools CLI on your PATH, start **one** of the following commands in a
+2. Run `bun ci` in this checkout and connect RemakeLive Studio desktop to a LIVE. With
+   the RemakeLive Studio CLI on your PATH, start **one** of the following commands in a
    private terminal.
 
    **Desktop automations** — Install Stage Alerts and link **Show alert** to an

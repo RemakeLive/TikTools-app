@@ -1,4 +1,4 @@
-//! Deterministic, offline sample of the TikTools LIVE provider protocol.
+//! Deterministic, offline sample of the RemakeLive Studio LIVE provider protocol.
 
 use std::io;
 

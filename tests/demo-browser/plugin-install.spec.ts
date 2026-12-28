@@ -6,7 +6,7 @@ test.describe('Stage Alerts package installation', () => {
 
   async function installStage(page: Page) {
     // Arrange: open the demo plugins workspace in standalone mode.
-    await page.goto('/TikTools-app/demo/?locale=en&scenario=plugins#/plugins');
+    await page.goto('/remakelive-studio/demo/?locale=en&scenario=plugins#/plugins');
     const heading = page.getByRole('heading', { name: 'Plugins', exact: true }).first();
     await expect(heading).toBeVisible({ timeout: 15000 });
 
@@ -182,7 +182,7 @@ test.describe('Stage Alerts package installation', () => {
 });
 
 test('quick templates run only on request inside Automations', async ({ page }) => {
-  await page.goto('/TikTools-app/demo/?locale=en#/automations');
+  await page.goto('/remakelive-studio/demo/?locale=en#/automations');
   await page.getByRole('button', { name: 'Quick template' }).click();
   const dialog = page.locator('.demo-template-studio');
   await expect(dialog.locator('textarea')).toHaveCount(1);
@@ -215,7 +215,7 @@ test('quick templates run only on request inside Automations', async ({ page }) 
 
 test('the editable starter stays inert until Run once, including at phone width', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 760 });
-  await page.goto('/TikTools-app/demo/?locale=en&scenario=automation#/automations');
+  await page.goto('/remakelive-studio/demo/?locale=en&scenario=automation#/automations');
   await page.getByRole('button', { name: 'Quick template' }).click();
   const studio = page.locator('.demo-template-studio');
   const source = studio.getByRole('textbox', { name: 'Alert.vue' });

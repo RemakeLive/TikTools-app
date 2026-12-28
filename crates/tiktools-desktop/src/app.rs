@@ -54,9 +54,9 @@ pub fn run(log_path: std::path::PathBuf) -> Result<(), Box<dyn std::error::Error
         Ok(update) => update,
         Err(spanish) => {
             let (title, message) = if spanish {
-                ("Actualización cancelada", "TikTools no pudo cerrar todos los procesos o guardar todos los datos de forma segura. No se instaló la actualización; abre TikTools de nuevo y revisa el registro.")
+                ("Actualización cancelada", "RemakeLive Studio no pudo cerrar todos los procesos o guardar todos los datos de forma segura. No se instaló la actualización; abre RemakeLive Studio de nuevo y revisa el registro.")
             } else {
-                ("Update canceled", "TikTools could not safely stop all processes or save all data. The update was not installed; reopen TikTools and check the log.")
+                ("Update canceled", "RemakeLive Studio could not safely stop all processes or save all data. The update was not installed; reopen RemakeLive Studio and check the log.")
             };
             let _ = rfd::MessageDialog::new()
                 .set_title(title)
@@ -75,9 +75,9 @@ pub fn run(log_path: std::path::PathBuf) -> Result<(), Box<dyn std::error::Error
         if let Err(error) = outcome {
             tracing::error!(%error, "application update failed after shutdown");
             let (title, message) = if spanish {
-                ("Error al actualizar TikTools", "No se pudo instalar o reiniciar la aplicación. Descarga e instala TikTools desde https://github.com/RemakeLive/TikTools-app/releases. Los datos de la aplicación se guardan por separado.")
+                ("Error al actualizar RemakeLive Studio", "No se pudo instalar o reiniciar la aplicación. Descarga e instala RemakeLive Studio desde https://github.com/RemakeLive/remakelive-studio/releases. Los datos de la aplicación se guardan por separado.")
             } else {
-                ("TikTools update failed", "The application could not be installed or restarted. Download and reinstall TikTools from https://github.com/RemakeLive/TikTools-app/releases. Your application data is stored separately.")
+                ("RemakeLive Studio update failed", "The application could not be installed or restarted. Download and reinstall RemakeLive Studio from https://github.com/RemakeLive/remakelive-studio/releases. Your application data is stored separately.")
             };
             let _ = rfd::MessageDialog::new()
                 .set_title(title)
@@ -106,7 +106,7 @@ pub fn run(log_path: std::path::PathBuf) -> Result<(), Box<dyn std::error::Error
     Ok(())
 }
 
-/// Spawn a fresh TikTools process after the current one has fully shut down.
+/// Spawn a fresh RemakeLive Studio process after the current one has fully shut down.
 /// AppImages must be relaunched from the mounted image path, not from the
 /// `current_exe()` inside the old mount, so prefer `APPIMAGE` when present.
 fn relaunch_application() -> Result<(), String> {
@@ -114,7 +114,7 @@ fn relaunch_application() -> Result<(), String> {
     let executable = appimage
         .clone()
         .or_else(|| std::env::current_exe().ok())
-        .ok_or_else(|| "could not locate the TikTools executable".to_owned())?;
+        .ok_or_else(|| "could not locate the RemakeLive Studio executable".to_owned())?;
     let mut command = std::process::Command::new(executable);
     if appimage.is_some() {
         // Mount-relative paths from the old image would leak into the new

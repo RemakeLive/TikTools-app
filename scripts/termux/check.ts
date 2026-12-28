@@ -33,7 +33,7 @@ const minimum = [1, 95, 0];
 // Lexicographic comparison of major, minor and patch.
 const atLeast195 = numbers.length === 3 && compareVersions(numbers, minimum) >= 0;
 if (!atLeast195) {
-  console.error('TikTools requires Rust >= 1.95; update the Termux rust package');
+  console.error('RemakeLive Studio requires Rust >= 1.95; update the Termux rust package');
   process.exit(1);
 }
 

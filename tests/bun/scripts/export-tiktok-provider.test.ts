@@ -79,7 +79,7 @@ test('rejects export into an existing checkout and preserves its files', async (
 test.skipIf(process.platform === 'win32')('kills stalled direct children and removes partial exports', async () => {
   const work = await mkdtemp(join(tmpdir(), 'tiktools-hung-checkout-'));
   try {
-    const pin = 'git+https://github.com/RemakeLive/tiktools-provider-tiktok?rev=' + 'a'.repeat(40);
+    const pin = 'git+https://github.com/RemakeLive/remakelive-studio-provider-tiktok?rev=' + 'a'.repeat(40);
     const metadata = { packages: [{ dependencies: [{ name: 'tiktools-tiktok', source: pin }] }] };
     const stall = `echo "$$" > "$PID_FILE"
   trap "" TERM

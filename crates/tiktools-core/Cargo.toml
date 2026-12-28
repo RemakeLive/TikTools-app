@@ -7,7 +7,7 @@ license.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 homepage.workspace = true
-description = "Framework-independent TikTools application core"
+description = "Framework-independent RemakeLive Studio application core"
 
 [features]
 # Exposes `control::test_support` (fixtures for tests in other crates). Never enabled by an application build.

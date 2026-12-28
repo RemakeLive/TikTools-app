@@ -1,10 +1,10 @@
 # LIVE providers
 
-The desktop and headless CLI can ship with any subset of the locked providers. The `defaultBundle` list in `providers.lock` selects TikTok and Twitch for default builds. Additional signed catalog entries stay available through Connections without being installed automatically. Leave an opt-in provider out of this list. Each stream or discovery query runs in its own executable. TikTools can start without that executable, and adding or replacing a provider does not require relinking the host. The **Connections** page switches between installed platforms. Choose **+** to add another platform. The existing TikTok controls continue to use the selected TikTok package.
+The desktop and headless CLI can ship with any subset of the locked providers. The `defaultBundle` list in `providers.lock` selects TikTok and Twitch for default builds. Additional signed catalog entries stay available through Connections without being installed automatically. Leave an opt-in provider out of this list. Each stream or discovery query runs in its own executable. RemakeLive Studio can start without that executable, and adding or replacing a provider does not require relinking the host. The **Connections** page switches between installed platforms. Choose **+** to add another platform. The existing TikTok controls continue to use the selected TikTok package.
 
 ## Select a build
 
-| Goal | Command from the TikTools checkout |
+| Goal | Command from the RemakeLive Studio checkout |
 | --- | --- |
 | Build only the host | `cargo build --locked -p tiktools-cli` |
 | Stage the default providers next to a debug host | `bun scripts/release/stage-bundled-providers.ts` |
@@ -18,9 +18,9 @@ Staging replaces the entire generated `providers` directory in the selected prof
 
 Set `TIKTOOLS_BUNDLED_PROVIDERS` to comma-separated IDs for release packaging or development. Unknown IDs and duplicate selections fail before compilation. Installed providers remain available independently of the build selection.
 
-The [Twitch provider](https://github.com/RemakeLive/tiktools-provider-twitch) uses guest IRC over WebSockets. In Connections, select Twitch and choose a channel from the TwitchTracker directory. Search filters the current snapshot of public channels. You can also enter a name directly, even when the directory is unavailable. Press **Connect** to start chat. On disconnect, Twitch finishes accepted messages and confirms the session end.
+The [Twitch provider](https://github.com/RemakeLive/remakelive-studio-provider-twitch) uses guest IRC over WebSockets. In Connections, select Twitch and choose a channel from the TwitchTracker directory. Search filters the current snapshot of public channels. You can also enter a name directly, even when the directory is unavailable. Press **Connect** to start chat. On disconnect, Twitch finishes accepted messages and confirms the session end.
 
-The old app-local plugin reference is retired and installed legacy plugin data is preserved. TikTok, Twitch, the host and the offline example share a [LIVE SDK](https://github.com/RemakeLive/tiktools-provider-sdk) revision. Pin the SDK in each provider and update the app workspace dependencies together when changing the protocol.
+The old app-local plugin reference is retired and installed legacy plugin data is preserved. TikTok, Twitch, the host and the offline example share a [LIVE SDK](https://github.com/RemakeLive/remakelive-studio-provider-sdk) revision. Pin the SDK in each provider and update the app workspace dependencies together when changing the protocol.
 
 ## Signed binary distribution
 
@@ -37,7 +37,7 @@ Linux and Windows x86-64 builds are published by the provider repositories. The 
 
 ## Export the pinned standalone TikTok provider
 
-The [packaging workspace](tiktok/Cargo.toml) pins the [standalone provider](https://github.com/RemakeLive/tiktools-provider-tiktok) by commit. The provider owns its Signer dependencies. The export requires Git and network access. The source export pins the external SDK. Start with an empty output directory.
+The [packaging workspace](tiktok/Cargo.toml) pins the [standalone provider](https://github.com/RemakeLive/remakelive-studio-provider-tiktok) by commit. The provider owns its Signer dependencies. The export requires Git and network access. The source export pins the external SDK. Start with an empty output directory.
 
 ```sh
 bun scripts/release/export-tiktok-provider.ts ../my-provider
@@ -62,9 +62,9 @@ The release lock in [providers.lock](../providers.lock) records the available pa
 
 ## Implement another provider
 
-- [API](https://github.com/RemakeLive/tiktools-provider-sdk/blob/main/tiktools-provider-api/src/frame.rs) defines protocol v1. Standard input and output carry UTF-8 JSON frames with a big-endian unsigned 32-bit length, limited to 4 MiB and 127 nested JSON containers including the envelope. Reserve standard output for the protocol.
-- [SDK](https://github.com/RemakeLive/tiktools-provider-sdk/blob/main/tiktools-provider-sdk/src/lib.rs) sends the manifest ID and protocol in `Hello`, reads one request and writes responses. Declare `live.ingest` plus the event capabilities you implement. Use [the mock manifest](mock/provider.json) and [example program](mock/src/main.rs) as a starting point.
-- For `Subscribe`, send a `SessionStart` with the requested stream and channel ID, then events or gap/state notifications, followed by one `SessionEnd`. A batch carries 1–96 messages. Use `Session::subscribe_cooperative` and listen for `Session::closed()` to stop your reader, drain queued events and report outstanding losses before sending `SessionEnd`. The default `Session::subscribe` cancels the handler immediately on host EOF. The [testkit](https://github.com/RemakeLive/tiktools-provider-sdk/blob/ab00a48c420ff8dd180ccb7439a48d9add266afa/tiktools-provider-testkit/src/lib.rs) runs an executable without a desktop.
+- [API](https://github.com/RemakeLive/remakelive-studio-provider-sdk/blob/main/tiktools-provider-api/src/frame.rs) defines protocol v1. Standard input and output carry UTF-8 JSON frames with a big-endian unsigned 32-bit length, limited to 4 MiB and 127 nested JSON containers including the envelope. Reserve standard output for the protocol.
+- [SDK](https://github.com/RemakeLive/remakelive-studio-provider-sdk/blob/main/tiktools-provider-sdk/src/lib.rs) sends the manifest ID and protocol in `Hello`, reads one request and writes responses. Declare `live.ingest` plus the event capabilities you implement. Use [the mock manifest](mock/provider.json) and [example program](mock/src/main.rs) as a starting point.
+- For `Subscribe`, send a `SessionStart` with the requested stream and channel ID, then events or gap/state notifications, followed by one `SessionEnd`. A batch carries 1–96 messages. Use `Session::subscribe_cooperative` and listen for `Session::closed()` to stop your reader, drain queued events and report outstanding losses before sending `SessionEnd`. The default `Session::subscribe` cancels the handler immediately on host EOF. The [testkit](https://github.com/RemakeLive/remakelive-studio-provider-sdk/blob/ab00a48c420ff8dd180ccb7439a48d9add266afa/tiktools-provider-testkit/src/lib.rs) runs an executable without a desktop.
 - The [host](../crates/tiktools-provider-host/src/lib.rs) checks identity before sending a request, owns process lifetimes, and terminates unresponsive children. The [core](../crates/tiktools-core/src/live_platforms/sidecar.rs) assigns the platform identity, validates transitions and capabilities, and owns feed, points and automation effects. The limit is 32 streams per provider and 128 across providers.
 - With a running host use `tiktools provider connect <id> <stream> <channel>`, `tiktools provider sessions` and `tiktools provider disconnect <id> <stream>`. The equivalent local control methods are `live.provider.list`, `live.provider.sessions`, `live.provider.connect` and `live.provider.disconnect`.
 

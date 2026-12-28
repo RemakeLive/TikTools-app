@@ -7,7 +7,7 @@ license.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 homepage.workspace = true
-description = "Installs the single process-wide rustls crypto provider for TikTools binaries"
+description = "Installs the single process-wide rustls crypto provider for RemakeLive Studio binaries"
 
 [features]
 # Applications opt into Ring; provider-free library builds remain available.

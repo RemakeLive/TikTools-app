@@ -26,14 +26,14 @@ export async function ensureNoStaleHost(options: { includeDesktopOwners?: boolea
     ? async () => (await isControlHostRunning()) || findDesktopOwners().length > 0
     : isControlHostRunning;
   if (await probe()) {
-    console.log(`A TikTools desktop/control host is still stopping; waiting up to ${DEV_HOST_STOP_TIMEOUT_MS / 1000}s...`);
+    console.log(`A RemakeLive Studio desktop/control host is still stopping; waiting up to ${DEV_HOST_STOP_TIMEOUT_MS / 1000}s...`);
     if (!await waitForControlHostToStop(DEV_HOST_STOP_TIMEOUT_MS, probe)) {
-      throw new Error('a TikTools desktop/control host is still running after the shutdown wait');
+      throw new Error('a RemakeLive Studio desktop/control host is still running after the shutdown wait');
     }
   }
   if (options.includeDesktopOwners) {
     const owners = findDesktopOwners();
-    if (owners.length > 0) throw new Error(`a TikTools desktop is already running (PID ${owners.join(', ')})`);
+    if (owners.length > 0) throw new Error(`a RemakeLive Studio desktop is already running (PID ${owners.join(', ')})`);
   }
 }
 

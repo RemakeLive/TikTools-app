@@ -12,7 +12,7 @@ import {
 const source = (path) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
 const sha = 'a'.repeat(40);
 const identity = {
-  actionsRepository: 'RemakeLive/TikTools-app', releaseRepository: 'RemakeLive/TikTools-app',
+  actionsRepository: 'RemakeLive/remakelive-studio', releaseRepository: 'RemakeLive/remakelive-studio',
   runId: '100', runAttempt: 2, tag: 'v4.7.1', sha,
 };
 const receipt = {
@@ -84,7 +84,7 @@ test('the app release never deploys documentation or requests cross-repository p
   const release = source('.github/workflows/release.yml');
   const step = release.split('      - name: Report manual documentation publication\n')[1]?.split('\n  publish-crates:')[0];
   assert.ok(step);
-  assert.match(step, /TikTools-site\/actions\/workflows\/site\.yml/u);
+  assert.match(step, /remakelive-studio-site\/actions\/workflows\/site\.yml/u);
   assert.doesNotMatch(release, /Dispatch documentation deploy|\/actions\/workflows\/site\.yml\/dispatches|SITE_DISPATCH_TOKEN|release-site-dispatch-/u);
   assert.doesNotMatch(step, /gh api|gh workflow|curl|secrets\./u);
 });
@@ -119,7 +119,7 @@ function checkWatcherMode(mode) {
   try {
     writeFileSync(preload, `
       globalThis.fetch = async (url) => {
-        if (url !== 'https://RemakeLive.github.io/TikTools-app/updates/stable.json') {
+        if (url !== 'https://remakelive.stream/remakelive-studio/updates/stable.json') {
           throw new Error('Unexpected URL: ' + url);
         }
         return Response.json({version: '4.7.1'});
@@ -247,7 +247,7 @@ test('app artifact publication notifies the standalone site for validation only'
   try {
     const stub = `gh() {
       test "$1" = api && test "$2" = --method && test "$3" = POST &&
-      test "$4" = repos/RemakeLive/TikTools-site/dispatches &&
+      test "$4" = repos/RemakeLive/remakelive-studio-site/dispatches &&
       test "$5" = --input && test "$6" = "$RUNNER_TEMP/dispatch.json" || return 2
     }`;
     const run = (token) => spawnSync('bash', ['-c', `${stub}\n${script}`], {
@@ -274,7 +274,7 @@ test('app artifact publication notifies the standalone site for validation only'
 test('release and recovery publish from the official repository with its workflow token', () => {
   for (const workflow of ['release', 'release-recover', 'feed', 'demo-publish']) {
     const text = source(`.github/workflows/${workflow}.yml`);
-    assert.ok(text.includes('if [ "$GITHUB_REPOSITORY" != "RemakeLive/TikTools-app" ]'));
+    assert.ok(text.includes('if [ "$GITHUB_REPOSITORY" != "RemakeLive/remakelive-studio" ]'));
     assert.ok(text.includes('RELEASE_REPO: ${{ github.repository }}'));
     assert.ok(text.includes('GH_TOKEN: ${{ github.token }}'));
     assert.doesNotMatch(text, /vars\.RELEASE_REPO/u);

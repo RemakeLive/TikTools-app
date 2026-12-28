@@ -14,9 +14,9 @@ fn main() {
         let mut resource = winresource::WindowsResource::new();
         resource
             .set_icon("../../assets/tiktools-icon.ico")
-            .set("ProductName", "TikTools")
-            .set("FileDescription", "TikTools")
-            .set("CompanyName", "TikTools")
+            .set("ProductName", "RemakeLive Studio")
+            .set("FileDescription", "RemakeLive Studio")
+            .set("CompanyName", "RemakeLive Studio")
             .set("LegalCopyright", "MIT License");
         if let Err(error) = resource.compile() {
             // Fail loudly: a release without the icon is the bug this fixes.

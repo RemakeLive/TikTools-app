@@ -17,7 +17,7 @@ This opt-in check uses live public traffic. Use a channel you are permitted to t
 
 The following CLI scripts require the earlier Cloud authentication and workspace sync API. The current minimal document server has a different protocol.
 
-Goal: an agent (or a person) creates its own TikTools workspace on this machine,
+Goal: an agent (or a person) creates its own RemakeLive Studio workspace on this machine,
 signs it in to Cloud, changes data, syncs, and checks that a second workspace
 receives the change. Everything below is reachable from the CLI, so no UI is
 needed. Both scripts are Bun TypeScript and run on Linux, macOS and Windows.

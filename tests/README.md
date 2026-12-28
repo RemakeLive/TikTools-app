@@ -13,7 +13,7 @@ tests/
   unit/web/entities/ranking/...           # Host ranking adapter. OBS runtime tests live in plugins-example-tiktools.
   unit/demo|automation|plugin-ui|shared|pairing/...  # Vitest, converted from bun:test
   bun/scripts|packages/  # `bun test` suites needing Bun-only APIs
-  site/                      # moved to RemakeLive/TikTools-site (Playwright site specs)
+  site/                      # moved to RemakeLive/remakelive-studio-site (Playwright site specs)
   backend-e2e/               # local RemakeBackend and pinned Manager
   e2e/                       # Playwright e2e specs (playwright.config.ts)
   fixtures/ helpers/         # shared spec helpers
@@ -37,10 +37,10 @@ it uses the crate's public API. Anything touching private fields/functions (or
 so its in-src tests cannot move at all.
 
 The extracted plugin runtime (loader, package, registry and installer) owns
-its crate tests in [tiktools-plugin-runtime](https://github.com/RemakeLive/tiktools-plugin-runtime).
-The independent [plugin SDK](https://github.com/RemakeLive/tiktools-plugin-sdk)
+its crate tests in [tiktools-plugin-runtime](https://github.com/RemakeLive/remakelive-studio-plugin-runtime).
+The independent [plugin SDK](https://github.com/RemakeLive/remakelive-studio-plugin-sdk)
 owns Rust SDK and TypeScript SDK/UI package tests, while
-[tiktools-toolchain](https://github.com/RemakeLive/tiktools-toolchain) owns
+[tiktools-toolchain](https://github.com/RemakeLive/remakelive-studio-toolchain) owns
 compiler, devkit and widget template coverage. App-specific integration and
 host UI behavior remain covered in this repository.
 
@@ -89,7 +89,7 @@ bun scripts/task.ts rust-test-sharded   # full Rust suite via the local sharded 
 bun run lint                  # project frontend lint, Vize typecheck, Rust fmt and clippy
 bun scripts/task.ts frontend-typecheck:vize # native TypeScript 7.1 and Vue mapper
 bun run check:remake-ui        # Remake UI type and resource fixtures
-# Documentation/site browser suite lives in RemakeLive/TikTools-site (tests/site/).
+# Documentation/site browser suite lives in RemakeLive/remakelive-studio-site (tests/site/).
 bun x --no-install playwright test tests/e2e/native-entry.spec.ts  # built-app mode only
 ```
 

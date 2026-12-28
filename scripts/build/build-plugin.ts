@@ -238,7 +238,7 @@ type DiscoveredExample = { directory: string; manifestPath: string; manifest: Ex
 
 const pluginsRepository = await resolvePluginsRepository(repositoryRoot);
 if (!pluginsRepository) {
-  fail(`no plugin sources: clone ${PLUGINS_REPO_NAME} beside TikTools or set ${PLUGINS_REPO_ENV}`);
+  fail(`no plugin sources: clone ${PLUGINS_REPO_NAME} beside RemakeLive Studio or set ${PLUGINS_REPO_ENV}`);
 }
 const discovered: DiscoveredExample[] = [];
 for (const directory of await externalPluginDirectories(pluginsRepository)) {

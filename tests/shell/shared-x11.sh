@@ -32,7 +32,7 @@ for run in 1 2 3; do
   "$1" >"$log" 2>&1 &
   app=$!
   visible() {
-    kill -0 "$app" && xdotool search --onlyvisible --all --pid "$app" --name TikTools >/dev/null 2>&1
+    kill -0 "$app" && xdotool search --onlyvisible --all --pid "$app" --name RemakeLive Studio >/dev/null 2>&1
   }
   for _ in {1..100}; do
     if ! kill -0 "$app" 2>/dev/null || (visible && grep -q 'frontend-ready: page Ready' "$log"); then break; fi

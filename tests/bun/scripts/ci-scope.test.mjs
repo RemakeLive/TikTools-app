@@ -81,7 +81,7 @@ test('demo browser changes run the built demo and preserve other selected domain
 });
 
 test('site publication workflows select only their dedicated checks', () => {
-  // Site specs and their configuration now live in RemakeLive/TikTools-site.
+  // Site specs and their configuration now live in RemakeLive/remakelive-studio-site.
   assert.deepEqual(scopeForPaths(['.github/workflows/demo-publish.yml']), { ...scopeForPaths([]), docs: true });
   assert.deepEqual(scopeForPaths(['.github/workflows/forge.yml']), scopeForPaths([]));
   assert.deepEqual(scopeForPaths(['.github/workflows/demo-publish.yml', 'tests/e2e/demo.spec.ts']), {

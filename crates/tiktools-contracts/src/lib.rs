@@ -1,7 +1,7 @@
 //! The application-owned automation contract layer.
 //!
 //! The native TikTok crate owns the wire-normalized live-event values. These
-//! types describe the JSON envelope that TikTools sends to automation and the
+//! types describe the JSON envelope that RemakeLive Studio sends to automation and the
 //! frontend. The checked-in TypeScript contracts and event registry are
 //! generated from this module; consumers should import those generated types
 //! instead of recreating them.

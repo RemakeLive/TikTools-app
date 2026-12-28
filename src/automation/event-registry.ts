@@ -39,7 +39,7 @@ export interface RegistryField {
   label: Localized;
   hint?: Localized;
   sourceField?: string;
-  /** Protobuf provenance (`x-native-source`); absent on TikTools-only fields. */
+  /** Protobuf provenance (`x-native-source`); absent on RemakeLive Studio-only fields. */
   sourceMethod?: string;
   sourcePath?: string;
   sourceJsonPath?: string;

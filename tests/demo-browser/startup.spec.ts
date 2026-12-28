@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { loginCopy } from '../../src/web/demo/login-copy.ts';
 
-const entry = '/TikTools-app/demo/?locale=en';
+const entry = '/remakelive-studio/demo/?locale=en';
 const copy = loginCopy.en;
 
 test('the welcome opens a single workspace menu without asking for credentials', async ({ page }) => {

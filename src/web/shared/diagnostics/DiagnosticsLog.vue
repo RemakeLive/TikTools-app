@@ -110,8 +110,8 @@ async function exportText(filtered: readonly DiagnosticEntry[]): Promise<void> {
   const revision = exportRevision;
   const content = formatDiagnostics(filtered);
   try {
-    if (window.ipc && client) await client.call('system.saveFile', { filename: 'tiktools-diagnostics.txt', content });
-    else downloadTextFile('tiktools-diagnostics.txt', content, 'text/plain;charset=utf-8');
+    if (window.ipc && client) await client.call('system.saveFile', { filename: 'remakelive-studio-diagnostics.txt', content });
+    else downloadTextFile('remakelive-studio-diagnostics.txt', content, 'text/plain;charset=utf-8');
     if (revision === exportRevision) notice.value = t('diagnostics.exported');
   } catch {
     if (revision !== exportRevision) return;

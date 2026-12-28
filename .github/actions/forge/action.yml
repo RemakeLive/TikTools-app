@@ -36,6 +36,6 @@ runs:
         [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$asset" == x86_64-unknown-linux-gnu-libtiktools_js.so && "$digest" =~ ^[0-9a-f]{64}$ ]]
         cache=$(mktemp -d "$RUNNER_TEMP/tiktools-js.XXXXXXXX")
         curl -q -fsSL --proto '=https' --retry 2 --max-time 60 --retry-max-time 120 --max-filesize 67108864 \
-          "https://github.com/RemakeLive/tiktools-js-runtime/releases/download/$tag/$asset" -o "$cache/$digest"
+          "https://github.com/RemakeLive/remakelive-studio-js-runtime/releases/download/$tag/$asset" -o "$cache/$digest"
         echo "$digest  $cache/$digest" | sha256sum --check
         echo "TIKTOOLS_JS_CACHE_DIR=$cache" >> "$GITHUB_ENV"

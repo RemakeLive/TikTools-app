@@ -8,7 +8,7 @@ if (!$BaselineOnly -and $env:GITHUB_REF_NAME -ne "v$version") { throw 'Unexpecte
 $work = Join-Path $env:RUNNER_TEMP 'installer-smoke'
 New-Item $work -ItemType Directory | Out-Null
 $previous = Join-Path $work 'previous.exe'
-$base = 'https://github.com/RemakeLive/TikTools-app/releases/download/v4.8.0-alpha.6'
+$base = 'https://github.com/RemakeLive/remakelive-studio/releases/download/v4.8.0-alpha.6'
 Invoke-WebRequest "$base/TikTools-4.8.0-alpha.6-windows-x86_64-installer.exe" -OutFile $previous
 if ((Get-FileHash $previous -Algorithm SHA256).Hash -ne '65844e37a581e35cd87deacbeeca10ae99291351bdd93f21fd7ff51b0bc0c5c8') {
     throw 'Unexpected alpha.6 installer digest'
@@ -37,6 +37,9 @@ if (!(Test-WebViewRuntime)) {
 function Install-Desktop([string]$installer, [string]$path, [string]$expected) {
     $result = Start-Process $installer -ArgumentList "/S /NS /D=$path" -Wait -PassThru
     if ($result.ExitCode -ne 0) { throw "NSIS failed with exit code $($result.ExitCode)" }
+    $entry = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TikTools'
+    if ($entry.InstallLocation.Trim('"') -ne $path) { throw 'Wrong NSIS install directory' }
+    if ($expected -eq $version -and $entry.DisplayName -ne 'RemakeLive Studio') { throw 'Wrong product name' }
     $exe = Join-Path $path 'tiktools-desktop.exe'
     $reported = & $exe --version | Out-String
     if ($LASTEXITCODE -ne 0 -or $reported.Trim() -ne $expected) { throw "Incorrect version after installing $expected" }
@@ -53,7 +56,7 @@ function Install-Desktop([string]$installer, [string]$path, [string]$expected) {
 # The release fixture is an unsigned local plugin. Only install the exact
 # reviewed archive, and use a separate data directory per installation.
 $plugin = Join-Path $work 'stage-alerts.plugin'
-$pluginBase = 'https://github.com/RemakeLive/plugins-example-tiktools/releases/download/stage-alerts-v0.7.2'
+$pluginBase = 'https://github.com/RemakeLive/remakelive-studio-plugins/releases/download/stage-alerts-v0.7.2'
 Invoke-WebRequest "$pluginBase/tiktools.stage-alerts-0.7.2.plugin" -OutFile $plugin
 if ((Get-FileHash $plugin).Hash -ne 'f93656247ca0e832ae1ba7840a09161c10477eae4571569d6316ece90a9acef3') {
     throw 'Unexpected Stage Alerts digest'
@@ -79,7 +82,7 @@ Install-Desktop $previous $upgrade '4.8.0-alpha.6'
 Test-StageAlerts $upgrade
 if ($BaselineOnly) { return }
 
-$candidate = (Resolve-Path "release\TikTools-$version-windows-x86_64-installer.exe").Path
+$candidate = (Resolve-Path "release\RemakeLive-Studio-$version-windows-x86_64-installer.exe").Path
 Install-Desktop $candidate $upgrade $version
 Test-StageAlerts $upgrade -Existing
 $fresh = Join-Path $work 'fresh'

@@ -1,5 +1,5 @@
 {
-  "repository": "https://github.com/RemakeLive/tiktools-plugin-sdk",
+  "repository": "https://github.com/RemakeLive/remakelive-studio-plugin-sdk",
   "packages": {
     "@tiktools/plugin-sdk": {
       "file": "tiktools-plugin-sdk-4.1.0.tgz",

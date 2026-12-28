@@ -9,7 +9,7 @@ fn manifest(format: &str, url: &str) -> String {
 #[test]
 fn validates_upstream_shape_and_rejects_untrusted_metadata() {
     let current = Version::parse("4.0.0").unwrap();
-    let url = "https://github.com/RemakeLive/TikTools-app/releases/download/v4.1.0/TikTools-4.1.0-windows-x86_64-installer.exe";
+    let url = "https://github.com/RemakeLive/remakelive-studio/releases/download/v4.1.0/RemakeLive-Studio-4.1.0-windows-x86_64-installer.exe";
     assert!(validate_manifest(
         manifest("nsis", url).as_bytes(),
         "windows-x86_64",
@@ -42,7 +42,7 @@ fn validates_upstream_shape_and_rejects_untrusted_metadata() {
     assert!(validate_manifest(
         manifest(
             "nsis",
-            "https://github.com/RemakeLive/TikTools-app/releases/download/v4.0.0/TikTools-4.1.0-windows-x86_64-installer.exe"
+            "https://github.com/RemakeLive/remakelive-studio/releases/download/v4.0.0/RemakeLive-Studio-4.1.0-windows-x86_64-installer.exe"
         )
         .as_bytes(),
         "windows-x86_64",
@@ -53,7 +53,7 @@ fn validates_upstream_shape_and_rejects_untrusted_metadata() {
     assert!(validate_manifest(
         manifest(
             "nsis",
-            "http://github.com/RemakeLive/TikTools-app/releases/download/a"
+            "http://github.com/RemakeLive/remakelive-studio/releases/download/a"
         )
         .as_bytes(),
         "windows-x86_64",
@@ -69,6 +69,24 @@ fn validates_upstream_shape_and_rejects_untrusted_metadata() {
         &current
     )
     .is_err());
+}
+
+#[test]
+fn accepts_only_the_signed_repository_and_product_pairs() {
+    let current = Version::parse("4.0.0").unwrap();
+    let old = "https://github.com/RemakeLive/TikTools-app/releases/download/v4.1.0/TikTools-4.1.0-windows-x86_64-installer.exe";
+    let valid = |url: &str| {
+        validate_manifest(
+            manifest("nsis", url).as_bytes(),
+            "windows-x86_64",
+            Channel::Stable,
+            &current,
+        )
+        .is_ok()
+    };
+    assert!(valid(old));
+    assert!(!valid(&old.replace("TikTools-app", "remakelive-studio")));
+    assert!(!valid(&old.replace("/TikTools-4", "/RemakeLive-Studio-4")));
 }
 
 #[test]
@@ -111,7 +129,7 @@ fn accepts_legacy_appimage_asset_name_for_published_feed_heads() {
 
 #[test]
 fn accepts_encoded_semver_build_metadata_in_release_urls() {
-    let json = br#"{"version":"4.1.0+build.1","platforms":{"linux-x86_64":{"url":"https://github.com/RemakeLive/TikTools-app/releases/download/v4.1.0%2Bbuild.1/TikTools-4.1.0%2Bbuild.1-x86_64-installer.AppImage","signature":"signed","format":"appimage"}}}"#;
+    let json = br#"{"version":"4.1.0+build.1","platforms":{"linux-x86_64":{"url":"https://github.com/RemakeLive/remakelive-studio/releases/download/v4.1.0%2Bbuild.1/RemakeLive-Studio-4.1.0%2Bbuild.1-x86_64-installer.AppImage","signature":"signed","format":"appimage"}}}"#;
     assert!(validate_manifest(
         json,
         "linux-x86_64",

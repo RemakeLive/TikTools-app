@@ -1,15 +1,15 @@
 import { expect, test } from '@playwright/test';
 import { frameMessageType } from '../../src/web/demo/contract.ts';
 
-const demo = '/TikTools-app/demo/';
+const demo = '/remakelive-studio/demo/';
 
-test('the fresh demo follows the OS with the TikTools palette and embedded brand font', async ({ page }) => {
+test('the fresh demo follows the OS with the RemakeLive Studio palette and embedded brand font', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto(`${demo}?scenario=settings&locale=en`);
   const root = page.locator('html');
   const theme = page.getByRole('combobox', { name: 'Theme', exact: true });
   await expect(root).toHaveAttribute('data-appearance', 'tiktoolsDark');
-  await expect(theme).toContainText('TikTools dark');
+  await expect(theme).toContainText('RemakeLive Studio dark');
   expect(await page.evaluate(async () => {
     const faces = await document.fonts.load('500 13px "Public Sans"');
     return faces.some(face => face.status === 'loaded');
@@ -17,7 +17,7 @@ test('the fresh demo follows the OS with the TikTools palette and embedded brand
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(root).toHaveAttribute('data-appearance', 'tiktoolsLight');
   await expect(root).toHaveAttribute('data-theme', 'light');
-  await expect(theme).toContainText('TikTools light');
+  await expect(theme).toContainText('RemakeLive Studio light');
 });
 
 test('standalone settings persist a chosen theme and an explicit System choice follows the OS', async ({ page }) => {
@@ -26,7 +26,7 @@ test('standalone settings persist a chosen theme and an explicit System choice f
   const root = page.locator('html');
   const theme = page.getByRole('combobox', { name: 'Theme', exact: true });
   await theme.click();
-  await page.getByRole('option', { name: 'TikTools dark', exact: true }).click();
+  await page.getByRole('option', { name: 'RemakeLive Studio dark', exact: true }).click();
   await page.reload();
   await expect(root).toHaveAttribute('data-appearance', 'tiktoolsDark');
   await theme.click();

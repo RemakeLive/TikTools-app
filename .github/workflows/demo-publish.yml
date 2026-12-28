@@ -3,7 +3,7 @@ name: Demo and site artifacts
 # App-owned slice of the published site: the real web app under app/, the
 # fictional demo under demo/, and the versioned data contract under api/v1/.
 # Documentation and the landing
-# page live in RemakeLive/TikTools-site and publish under their own
+# page live in RemakeLive/remakelive-studio-site and publish under their own
 # manifest (site) to the same gh-pages branch; neither writer touches the
 # other's paths (multi-owner manifests in scripts/release/publish-site.ts).
 
@@ -37,7 +37,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: 'Publish app/, demo/ and api/ to gh-pages (optionally notify TikTools-site for validation)'
+        description: 'Publish app/, demo/ and api/ to gh-pages (optionally notify remakelive-studio-site for validation)'
         type: boolean
         default: false
 
@@ -46,8 +46,8 @@ permissions:
 
 env:
   BUN_VERSION: 1.5.0
-  TIKTOOLS_SITE_BASE: /TikTools-app/
-  TIKTOOLS_SITE_ORIGIN: https://remakelive.github.io
+  TIKTOOLS_SITE_BASE: /remakelive-studio/
+  TIKTOOLS_SITE_ORIGIN: https://remakelive.stream
 
 jobs:
   build:
@@ -109,8 +109,8 @@ jobs:
     steps:
       - name: Check publication repository
         run: |
-          if [ "$GITHUB_REPOSITORY" != "RemakeLive/TikTools-app" ]; then
-            echo "::error::Publication is restricted to RemakeLive/TikTools-app"
+          if [ "$GITHUB_REPOSITORY" != "RemakeLive/remakelive-studio" ]; then
+            echo "::error::Publication is restricted to RemakeLive/remakelive-studio"
             exit 1
           fi
 
@@ -137,7 +137,7 @@ jobs:
         id: pages
         run: |
           set -euo pipefail
-          expected_url="$(bun -e 'import { siteConfig } from "./scripts/lib/site-config.ts"; console.log(siteConfig().url)')"
+          expected_url="$(bun -e 'import { siteConfig } from "./scripts/lib/site-config.ts"; console.log(siteConfig().pagesUrl)')"
           gh api "repos/$RELEASE_REPO/pages" > "$RUNNER_TEMP/tiktools-pages-settings.json"
           if ! jq -e --arg expected "$expected_url" '
             .build_type == "legacy"
@@ -217,7 +217,7 @@ jobs:
           exit 1
 
   notify-site:
-    name: Notify TikTools-site to validate new api artifacts
+    name: Notify remakelive-studio-site to validate new api artifacts
     needs: publish
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -228,7 +228,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$GH_TOKEN" ]; then
-            echo "::warning::SITE_DISPATCH_TOKEN is not configured; TikTools-site validation was not requested. Refresh its pinned api/v1 snapshot and publish separately when ready."
+            echo "::warning::SITE_DISPATCH_TOKEN is not configured; remakelive-studio-site validation was not requested. Refresh its pinned api/v1 snapshot and publish separately when ready."
             exit 0
           fi
           # This is a validation notification only; the site has its own
@@ -236,5 +236,5 @@ jobs:
           jq -n --arg source "$GITHUB_SHA" \
             '{event_type: "site-api-updated", client_payload: {source: $source}}' \
             > "$RUNNER_TEMP/dispatch.json"
-          gh api --method POST repos/RemakeLive/TikTools-site/dispatches --input "$RUNNER_TEMP/dispatch.json"
-          echo "Dispatched site-api-updated to validate RemakeLive/TikTools-site without publication."
+          gh api --method POST repos/RemakeLive/remakelive-studio-site/dispatches --input "$RUNNER_TEMP/dispatch.json"
+          echo "Dispatched site-api-updated to validate RemakeLive/remakelive-studio-site without publication."

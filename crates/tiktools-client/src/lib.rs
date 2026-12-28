@@ -1,4 +1,4 @@
-//! Typed Rust SDK over the TikTools control API.
+//! Typed Rust SDK over the RemakeLive Studio control API.
 //!
 //! Every client speaks the same surface:
 //!

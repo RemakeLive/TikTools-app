@@ -384,7 +384,7 @@ export async function runTargetedTests(rawArgs: string[], deps: TestDeps = {}): 
   if (request.area === 'plugin') {
     const pluginsRepository = deps.pluginsRepository ?? (await resolvePluginsRepository(root));
     if (!pluginsRepository) {
-      fail('`test plugin` needs the external plugin checkout: clone plugins-example-tiktools beside TikTools or set TIKTOOLS_PLUGINS_REPO');
+      fail('`test plugin` needs the external plugin checkout: clone plugins-example-tiktools beside RemakeLive Studio or set TIKTOOLS_PLUGINS_REPO');
     }
     resolvedPluginsRepository = pluginsRepository;
     const candidates = pluginTestRoots(request.plugin);

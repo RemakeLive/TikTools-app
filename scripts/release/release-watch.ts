@@ -9,13 +9,14 @@
  * reports job-level transitions as they happen, waits for the live update
  * feed, follows the documentation deploy recorded by that release attempt,
  * (for historical releases) and extracts error lines when anything goes red.
- * New releases publish documentation separately from TikTools-site. Ctrl+C is always
+ * New releases publish documentation separately from remakelive-studio-site. Ctrl+C is always
  * safe: the pipeline lives in CI, this only detaches the terminal.
  */
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { matchesWorkflowRun, releaseSiteReceiptName, sitePublicationVerified, siteRunFromReceipt } from '../lib/release-site-run.mjs';
+import { releaseRepository } from '../lib/release-assets.ts';
 
 const repositoryRoot = resolve(import.meta.dir, '../..');
 
@@ -146,7 +147,7 @@ async function readSiteReceipt(run: Run, actionsRepo: string, releaseRepo: strin
 }
 
 const startGlobal = Date.now();
-const actionsRepo = 'RemakeLive/TikTools-app';
+const actionsRepo = releaseRepository;
 const releaseRepo = actionsRepo;
 
 async function main(): Promise<void> {
@@ -212,7 +213,7 @@ async function main(): Promise<void> {
   // Check the live feed independently of the workflow's own check.
   console.log('\n== update feed (timeout 10m)');
   const channel = version.includes('-') ? 'beta' : 'stable';
-  const feedUrl = `https://${releaseRepo.split('/')[0]}.github.io/${releaseRepo.split('/')[1]}/updates/${channel}.json`;
+  const feedUrl = `https://remakelive.stream/remakelive-studio/updates/${channel}.json`;
   const feedDeadline = Date.now() + 10 * 60_000;
   for (;;) {
     const signal = AbortSignal.timeout(Math.max(1, Math.min(15_000, feedDeadline - Date.now())));
@@ -235,7 +236,7 @@ async function main(): Promise<void> {
       throw new Error('--site-run and --replacement-site-run apply only to historical app-local documentation runs');
     }
     console.log('\nrelease ' + meta.head_branch + ': assets and feed verified; documentation publishes separately.');
-    console.log('  Site workflow: https://github.com/RemakeLive/TikTools-site/actions/workflows/site.yml');
+    console.log('  Site workflow: https://github.com/RemakeLive/remakelive-studio-site/actions/workflows/site.yml');
     return;
   }
 

@@ -166,9 +166,9 @@ describe('public demo host', () => {
     host.step();
     await flushPromises();
     await vi.waitFor(() => {
-      expect(feed.events.value.some((event) => event.text === 'Hello TikTools!')).toBe(true);
+      expect(feed.events.value.some((event) => event.text === 'Hello RemakeLive Studio!')).toBe(true);
     });
-    expect(feed.events.value.some((event) => event.text === 'Hello TikTools!')).toBe(true);
+    expect(feed.events.value.some((event) => event.text === 'Hello RemakeLive Studio!')).toBe(true);
     expect(feed.diagnostics()).toMatchObject({ received: 1, cursor: 1 });
     feed.dispose();
     dispose();

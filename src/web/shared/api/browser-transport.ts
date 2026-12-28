@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from '../lib/product.ts';
 import { createWebSocketTransport, type LocalSessionState } from '@remakelive/host';
 import { controlRequestLimit, MAX_CONTROL_REQUEST_BYTES, MAX_LIBRARY_REQUEST_BYTES } from './control-wire.ts';
 export { LocalSessionError, type LocalSessionState } from '@remakelive/host';
@@ -26,7 +27,7 @@ export async function touchLocalSession(): Promise<LocalSessionState> {
 export function createBrowserTransport(options: Omit<Parameters<typeof createWebSocketTransport>[0], 'name' | 'requestLimit'>) {
   return createWebSocketTransport({
     ...options,
-    name: 'TikTools',
+    name: PRODUCT_NAME,
     requestLimit(message, bytes) {
       let limit = MAX_CONTROL_REQUEST_BYTES;
       if (bytes > MAX_CONTROL_REQUEST_BYTES && bytes <= MAX_LIBRARY_REQUEST_BYTES) {

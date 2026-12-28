@@ -1,14 +1,14 @@
 name = "tiktools-desktop"
-product-name = "TikTools"
+product-name = "RemakeLive Studio"
 # Keep the original installed identity across repository transfers (#182).
 # Changing it can break upgrades, OS registration and existing data paths.
 # The MIT notice retains the original copyright holder for attribution.
 identifier = "com.nglmercer.tiktools"
 version = "4.8.0-rc.1"
-publisher = "TikTools"
-description = "TikTools desktop application"
-homepage = "https://github.com/RemakeLive/TikTools-app"
-authors = ["TikTools contributors"]
+publisher = "RemakeLive"
+description = "RemakeLive Studio desktop application"
+homepage = "https://remakelive.stream/remakelive-studio/"
+authors = ["RemakeLive Studio contributors"]
 category = "Utility"
 license-file = "LICENSE"
 icons = ["assets/tiktools-icon.png"]
@@ -31,6 +31,8 @@ path = "tiktools-toolchain"
 main = false
 
 [deb]
+# Preserve upgrades and /var/lib/dpkg/info/tik-tools.list across the rename.
+package-name = "tik-tools"
 depends = [
   "libgtk-3-0 | libgtk-3-0t64",
   "libwebkit2gtk-4.1-0 | libwebkit2gtk-4.1-0t64",
@@ -45,12 +47,16 @@ depends = [
 # so the Ubuntu-built AppImage also starts on Arch, Fedora, etc.
 # scripts/release/package-installers.ts installs the in-repo copy of this plugin into
 # cargo-packager's tool cache before packaging, so the URL is only a fallback.
-linuxdeploy-plugins = { "tiktoolswebkit" = "https://raw.githubusercontent.com/RemakeLive/TikTools-app/remake/scripts/appimage/linuxdeploy-plugin-tiktoolswebkit.sh" }
+linuxdeploy-plugins = { "tiktoolswebkit" = "https://raw.githubusercontent.com/RemakeLive/remakelive-studio/remake/scripts/appimage/linuxdeploy-plugin-tiktoolswebkit.sh" }
 
 [nsis]
 installMode = "currentUser"
 installer-icon = "assets/tiktools-icon.ico"
 preinstall-section = '''
+; package-installers.ts preserves the original registry and directory identity.
+; Switch the visible name for Add/Remove Programs and shortcuts after detection.
+!define /redef PRODUCTNAME "RemakeLive Studio"
+!define /redef MANUFACTURER "RemakeLive"
 Section -CheckWebView2
   ReadRegStr $0 HKLM "SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" "pv"
   StrCmp $0 "" check_user
@@ -60,7 +66,7 @@ check_user:
   StrCmp $0 "" webview_missing
   StrCmp $0 "0.0.0.0" webview_missing webview_ready
 webview_missing:
-  MessageBox MB_OK|MB_ICONSTOP "TikTools requires the Microsoft Edge WebView2 Runtime. Install it from https://developer.microsoft.com/microsoft-edge/webview2/ and run this installer again."
+  MessageBox MB_OK|MB_ICONSTOP "RemakeLive Studio requires the Microsoft Edge WebView2 Runtime. Install it from https://developer.microsoft.com/microsoft-edge/webview2/ and run this installer again."
   SetErrorLevel 1
   Abort
 webview_ready:

@@ -54,7 +54,7 @@ impl PluginUiWindows {
         let window = event_loop
             .create_window(
                 Window::default_attributes()
-                    .with_title(format!("TikTools — {}", target.name))
+                    .with_title(format!("RemakeLive Studio — {}", target.name))
                     .with_inner_size(remakelive_webview::windowing::dpi::LogicalSize::new(
                         960_u32, 720_u32,
                     ))

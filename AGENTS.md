@@ -65,7 +65,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md), [tests/README.md](tests/README.md) and
 - Contracts: `contracts --check` (or the `bun run check` shortcut). This checks
   generated automation-contract drift; it is not the whole verification suite.
 - Rust: `rust-lint`, or `rust <cargo args>` for the wrapped Cargo passthrough.
-- Docs/site: lives in [RemakeLive/TikTools-site](https://github.com/RemakeLive/TikTools-site) (`docs:check`, `site:build` there). This repo: `demo build` plus `scripts/build/generate-site-artifacts.ts` for the published `api/v1/` snapshot.
+- Docs/site: lives in [RemakeLive/remakelive-studio-site](https://github.com/RemakeLive/remakelive-studio-site) (`docs:check`, `site:build` there). This repo: `demo build` plus `scripts/build/generate-site-artifacts.ts` for the published `api/v1/` snapshot.
 
 - Start with focused checks, then run the gates relevant to the changed area.
   A filter that matches zero tests is not evidence. Report the commands run,
@@ -110,9 +110,9 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md), [tests/README.md](tests/README.md) and
 ## CI maintenance and upstream reporting
 
 - CI/toolkit maintenance is tracked in
-  [RemakeLive/TikTools-app#159](https://github.com/RemakeLive/TikTools-app/issues/159);
+  [RemakeLive/remakelive-studio#159](https://github.com/RemakeLive/remakelive-studio/issues/159);
   Rust test-suite and CI optimization in
-  [#161](https://github.com/RemakeLive/TikTools-app/issues/161). Prefer one
+  [#161](https://github.com/RemakeLive/remakelive-studio/issues/161). Prefer one
   workflow per pull request so measurements stay attributable, and record
   before/after durations. A slower or equal replacement is not an optimization
   merely because it is newer. Forge is the separate Rust codegen backend, not
@@ -136,7 +136,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md), [tests/README.md](tests/README.md) and
   `package.json` and the lockfile as the source of truth. When the pinned
   artifact is 0.924.0-15027.1, it is a backport carrying
   [vize#15027](https://github.com/ubugeeei-prod/vize/pull/15027) for the
-  development inspector (TikTools #425); return to a normal upstream release
+  development inspector (RemakeLive Studio #425); return to a normal upstream release
   only when it contains that fix and the inspector browser tests pass. Report
   [Vize mapper regressions](https://github.com/ubugeeei-prod/vize/issues) and
   [native TypeScript regressions](https://github.com/microsoft/typescript-go/issues)
@@ -146,7 +146,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md), [tests/README.md](tests/README.md) and
   repository paths, including Vite glob patterns. Node/Bun tests can use
   `repositoryPath` from `@tests/shared/repository-path.ts`.
 - Documentation, its VizePress includes/snippets and generated references
-  live in RemakeLive/TikTools-site. Component references there render from
+  live in RemakeLive/remakelive-studio-site. Component references there render from
   the pinned `api/v1/site-api.json` snapshot this repo publishes; refresh
   it with `bun scripts/build/generate-site-artifacts.ts` after changing
   demo tours, showcase steps or documented component APIs.
@@ -192,7 +192,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md), [tests/README.md](tests/README.md) and
 ## Showcase, tours and duplication
 
 - The intro video records the real demo through `?showcase=1`: in
-  TikTools-site, build the site, stage the published demo, then run
+  remakelive-studio-site, build the site, stage the published demo, then run
   `bun scripts/record-intro.ts` (Playwright Chromium and
   `ffmpeg` required). Do not reintroduce `document.startViewTransition`: it
   crashed headless Chromium inside the scaled docs iframe and is missing from

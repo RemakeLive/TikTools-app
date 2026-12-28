@@ -13,7 +13,7 @@ test.skipIf(process.platform !== 'linux' || process.arch !== 'x64')('stages only
       'Cargo.toml', 'package.json', 'Packager.toml', 'LICENSE', 'README.md',
       'scripts/release/package-release.ts', 'scripts/release/bump-version.ts', 'scripts/release/check-version.ts',
       'scripts/lib/provider-packaging.ts',
-      'scripts/lib/provider-release.ts',
+      'scripts/lib/provider-release.ts', 'scripts/lib/release-assets.ts',
       'scripts/lib/standalone-tools.ts', 'scripts/tools.lock.json',
     ];
     await mkdir(join(work, 'scripts/lib'), { recursive: true });
@@ -27,7 +27,7 @@ test.skipIf(process.platform !== 'linux' || process.arch !== 'x64')('stages only
     await mkdir(join(work, 'dist/web'), { recursive: true });
     await writeFile(join(work, 'dist/web/index.html'), '<p>desktop fixture</p>');
     await mkdir(join(work, 'release'));
-    const archive = join(work, 'release', `TikTools-${version}-linux-x86_64.tar.gz`);
+    const archive = join(work, 'release', `RemakeLive-Studio-${version}-linux-x86_64.tar.gz`);
     await writeFile(archive, 'keep original package');
 
     const result = Bun.spawnSync([process.execPath, 'scripts/release/package-release.ts', '--stage-only'], {

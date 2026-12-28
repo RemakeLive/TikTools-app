@@ -7,7 +7,7 @@ license.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 homepage.workspace = true
-description = "Native GTK/WebKitGTK and Win32/WebView2 desktop host for TikTools"
+description = "Native GTK/WebKitGTK and Win32/WebView2 desktop host for RemakeLive Studio"
 
 [package.metadata.cargo-machete]
 # 0.10.1 misses build.rs, which embeds the Windows icon. Remove once the pin includes

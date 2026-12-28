@@ -1,15 +1,15 @@
 # LIVE provider registry
 
 `tiktools help provider` lists the available commands. Registry operations
-share the TikTools application profile and run without starting the host.
-Use the session commands with your normal TikTools host running.
+share the RemakeLive Studio application profile and run without starting the host.
+Use the session commands with your normal RemakeLive Studio host running.
 
 The registry selects a provider in this order.
 
 1. The development directory selected by `tiktools provider link <directory>`.
 2. The selected release stored in the application profile. This can be an
    installed package or a verified copy of a formerly bundled release.
-3. The copy shipped with TikTools, when available.
+3. The copy shipped with RemakeLive Studio, when available.
 
 `tiktools provider unlink <id>` removes the local override. After `disable`
 returns, new processes stay disabled until `enable` is called. Stop a running
@@ -26,7 +26,7 @@ A platform package directory contains these files.
   `provider.json` bytes.
 
 The public key is configured separately by the operator. Put the raw 32-byte
-Ed25519 public key in `providers/trusted-keys/<key-id>.pub` within the TikTools
+Ed25519 public key in `providers/trusted-keys/<key-id>.pub` within the RemakeLive Studio
 application data directory. Obtain it independently from the package publisher
 and verify it before adding it to the profile.
 

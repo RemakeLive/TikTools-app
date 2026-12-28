@@ -2,7 +2,7 @@
 //!
 //! Every TikTok automation-data field is normalized from one protobuf field of
 //! the vendor message that carried the event. This module records that
-//! projection (TikTools field <- source path + transform) and stamps it onto
+//! projection (RemakeLive Studio field <- source path + transform) and stamps it onto
 //! the generated JSON Schema as `x-native-method` / `x-native-source`, so the
 //! TypeScript registry and autocomplete can show where each value comes from.
 //!
@@ -10,7 +10,7 @@
 //! protobuf names, JSON names, logical types, and cardinality are read
 //! from [`FieldSchema`]. See `providers/tiktok/contract-export` to refresh the snapshot. This table owns only
 //! what the descriptors cannot know — the normalization semantics (which
-//! source path feeds which TikTools field, and through which [`SourceTransform`]).
+//! source path feeds which RemakeLive Studio field, and through which [`SourceTransform`]).
 //! Generation fails loudly when a transform disagrees with the descriptor
 //! (see `validate_projection`), so protobuf drift surfaces here instead of
 //! shipping stale provenance.

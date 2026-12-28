@@ -111,7 +111,7 @@ export default {
     }
   },
   schemaRenderer: {
-    unsupported: 'プラグインページのこの部分は、現在のTikToolsのバージョンでは対応していません。',
+    unsupported: 'プラグインページのこの部分は、現在のRemakeLive Studioのバージョンでは対応していません。',
     empty: '報告はまだありません。',
   },
   codeEditor: {

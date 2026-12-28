@@ -27,7 +27,7 @@ const documentsLoading = ref(false);
 const documentsFailed = ref(false);
 
 // A previously authenticated backup account, or an operator-provisioned
-// server, may have its own tools. Never re-use TikTools credentials there.
+// server, may have its own tools. Never re-use RemakeLive Studio credentials there.
 const sync = useSlots().default ? useAccountStore() : null;
 const hasTools = computed(() => Boolean(sync && (
   window.__tiktoolsCustomSyncAvailable === true || sync.status?.state === 'signed-in'

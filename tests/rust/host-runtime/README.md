@@ -29,4 +29,4 @@ directories, two jobs, cached sources, dev profile, debug symbols and
 incremental compilation disabled, and no compiler wrapper. The runner strips
 Cargo's repeated-node markers before counting unique package descriptions.
 Build times are observations on one machine. The headless graph check fails
-if GTK, Wry, WebKitGTK, the desktop adapter or TikTools core appears.
+if GTK, Wry, WebKitGTK, the desktop adapter or RemakeLive Studio core appears.

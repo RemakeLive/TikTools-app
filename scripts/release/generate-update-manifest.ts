@@ -1,14 +1,15 @@
 /** Create or verify a signed upstream-format manifest from release artifacts. */
-import { lstat, readFile, readdir, writeFile } from 'node:fs/promises';
+import { copyFile, lstat, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { normalizeVersion } from './bump-version.ts';
 import { verifyUpdateCommand } from '../lib/verify-update-command.ts';
 import { publicationRepository } from './publish-site.ts';
+import { releaseRepository as currentRepository, taggedAssetPrefix } from '../lib/release-assets.ts';
 
 const root = resolve(import.meta.dir, '../..');
-const [mode, directoryArg, ...rest] = process.argv.slice(2);
-if ((mode !== '--sign' && mode !== '--verify') || !directoryArg || rest.length) {
-  throw new Error('usage: bun scripts/release/generate-update-manifest.ts <--sign|--verify> <release-assets-directory>');
+const [mode, directoryArg, inputArg, ...rest] = process.argv.slice(2);
+if ((mode !== '--sign' && mode !== '--verify') || !directoryArg || (inputArg && mode !== '--sign') || rest.length) {
+  throw new Error('usage: bun scripts/release/generate-update-manifest.ts <--sign|--verify> <candidate-directory> [release-assets-to-copy]');
 }
 const tag = process.env.RELEASE_TAG;
 if (!tag?.startsWith('v')) throw new Error('RELEASE_TAG must be a v-prefixed SemVer tag');
@@ -32,7 +33,14 @@ const safeEnv = { ...process.env, CARGO_PACKAGER_SIGN_PRIVATE_KEY: undefined, CA
 const source = process.env.TIKTOOLS_RELEASE_MANIFESTS;
 await run([process.execPath, 'scripts/release/check-version.ts', ...(source ? ['--source', source] : [])], safeEnv);
 const directory = resolve(directoryArg);
-const names = await readdir(directory);
+const input = inputArg ? resolve(inputArg) : directory;
+const names = await readdir(input);
+const product = await taggedAssetPrefix(source);
+// Older clients trust only the repository and asset names used when they shipped.
+// GitHub retains redirects for these signed release URLs after a rename.
+const requested = publicationRepository(process.env, process.env.RELEASE_REPO ?? currentRepository);
+const releaseRepository = product === 'TikTools' && requested === currentRepository
+  ? 'RemakeLive/TikTools-app' : requested;
 const specs = [
   { target: 'windows-x86_64', asset: 'windows-x86_64', extension: '.exe', format: 'nsis' },
   // The AppImage asset omits "linux" (all AppImages target Linux); the update
@@ -40,24 +48,29 @@ const specs = [
   { target: 'linux-x86_64', asset: 'x86_64', extension: '.AppImage', format: 'appimage' },
 ] as const;
 const selected = await Promise.all(specs.map(async (spec) => {
-  const prefix = `TikTools-${version}-${spec.asset}-installer`;
-  const matches = names.filter((name) => name === `${prefix}${spec.extension}`);
-  if (matches.length !== 1) throw new Error(`missing or ambiguous ${spec.target} update artifact`);
-  const path = join(directory, matches[0] as string);
+  const expected = `${product}-${version}-${spec.asset}-installer${spec.extension}`;
+  const legacy = product === 'TikTools' && spec.format === 'appimage'
+    ? `TikTools-${version}-linux-x86_64-installer.AppImage` : undefined;
+  const matches = names.filter((name) => name === expected || name === legacy);
+  const [match] = matches;
+  if (!match || matches.length !== 1) throw new Error(`missing or ambiguous ${spec.target} update artifact`);
+  const path = join(input, match);
   const info = await lstat(path);
   if (!info.isFile() || info.size === 0 || info.size > 512 * 1024 * 1024) throw new Error(`invalid ${spec.target} update artifact`);
   return { ...spec, path };
 }));
 
 if (mode === '--sign') {
+  if (inputArg) await mkdir(directory);
   for (const artifact of selected) {
+    if (inputArg) {
+      const destination = join(directory, basename(artifact.path));
+      await copyFile(artifact.path, destination);
+      artifact.path = destination;
+    }
     await run(['cargo', 'packager', 'signer', 'sign', artifact.path], process.env);
   }
 }
-// Signed asset URLs must resolve to the repository the app trusts.
-const CANONICAL_RELEASE_REPOSITORY = 'RemakeLive/TikTools-app';
-const releaseRepository = publicationRepository(process.env,
-  process.env.RELEASE_REPO ?? CANONICAL_RELEASE_REPOSITORY);
 const platforms: Record<string, { url: string; signature: string; format: string }> = {};
 for (const artifact of selected) {
   const signature = (await readFile(`${artifact.path}.sig`, 'utf8')).trim();

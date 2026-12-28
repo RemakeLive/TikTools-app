@@ -63,7 +63,7 @@ async fn read_limited(
     Ok(bytes)
 }
 
-/// The proposed GitHub Pages endpoints are intentionally not called at startup
+/// The update endpoints are intentionally not called at startup
 /// until publication and an embedded application trust anchor are configured.
 /// The sidecar signature authenticates version and asset mapping as well as
 /// the payload signature in the unmodified upstream JSON schema.
@@ -77,13 +77,13 @@ pub async fn check_for_update(
         Channel::Stable => "stable",
         Channel::Beta => "beta",
     };
-    let url = format!("https://remakelive.github.io/TikTools-app/updates/{name}.json");
+    let url = format!("https://remakelive.stream/remakelive-studio/updates/{name}.json");
     let client = reqwest::Client::builder()
         .https_only(true)
         .redirect(reqwest::redirect::Policy::none())
         .connect_timeout(Duration::from_secs(10))
         .timeout(Duration::from_secs(30))
-        .user_agent("TikTools-app-updater")
+        .user_agent("RemakeLive-Studio-updater")
         .build()
         .map_err(|_| CheckError::Network)?;
     let manifest = read_limited(&client, &url, MAX_MANIFEST_BYTES).await?;

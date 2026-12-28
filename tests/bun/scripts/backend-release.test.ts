@@ -1,26 +1,41 @@
 import { expect, test } from 'bun:test';
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { repositoryPath } from '@tests/shared/repository-path.ts';
 import { createHash } from 'node:crypto';
 import { webSdkRelease, downloadWebSdk } from '@repo/scripts/lib/web-sdk-release.ts';
 import { stageSdk } from '@repo/scripts/release/package-backend-release.ts';
-import { releaseAssetNames, sha256Artifact, writeReleaseChecksums } from '@repo/scripts/lib/release-assets.ts';
+import { releaseAssetNames, sha256Artifact, taggedAssetPrefix, writeReleaseChecksums } from '@repo/scripts/lib/release-assets.ts';
 
 const version = '4.7.0';
 const sourceCommit = 'a'.repeat(40);
+
+test('recovery uses the tagged installer names and rejects unrecognized products', async () => {
+  const source = await mkdtemp(join(tmpdir(), 'release-tag-'));
+  try {
+    expect(await taggedAssetPrefix(repositoryPath('.'))).toBe('RemakeLive-Studio');
+    const config = join(source, 'Packager.toml');
+    await writeFile(config, 'product-name = "TikTools"\n');
+    const prefix = await taggedAssetPrefix(source);
+    expect(releaseAssetNames(version, false, prefix)).toContain('TikTools-4.7.0-x86_64-installer.AppImage');
+    await writeFile(config, 'product-name = "Different"\n');
+    await expect(taggedAssetPrefix(source)).rejects.toThrow('Unrecognized tagged product name');
+  } finally {
+    await rm(source, { recursive: true, force: true });
+  }
+});
 
 test.each([true, false])('checksums cover exactly the release asset inventory (backend=%s)', async backend => {
   const directory = await mkdtemp(join(tmpdir(), 'release-assets-'));
   try {
     const assets = releaseAssetNames(version, backend);
     const expectedAssets = [
-      'TikTools-4.7.0-linux-x86_64-installer.deb',
-      'TikTools-4.7.0-linux-x86_64.tar.gz',
-      'TikTools-4.7.0-windows-x86_64-installer.exe',
-      'TikTools-4.7.0-windows-x86_64.zip',
-      'TikTools-4.7.0-x86_64-installer.AppImage',
+      'RemakeLive-Studio-4.7.0-linux-x86_64-installer.deb',
+      'RemakeLive-Studio-4.7.0-linux-x86_64.tar.gz',
+      'RemakeLive-Studio-4.7.0-windows-x86_64-installer.exe',
+      'RemakeLive-Studio-4.7.0-windows-x86_64.zip',
+      'RemakeLive-Studio-4.7.0-x86_64-installer.AppImage',
     ];
     if (backend) expectedAssets.push(
       'tiktools-aggregation-4.7.0.crate',
@@ -104,6 +119,25 @@ test('staged SDK includes byte-exact pinned plugin distributions and generated c
   }
 });
 
+test('historical SDK pins resolve to the current release assets without trusting other owners', async () => {
+  const source = await mkdtemp(join(tmpdir(), 'release-sdk-history-'));
+  try {
+    await mkdir(join(source, 'contracts'));
+    const path = join(source, 'contracts/web-sdk.json');
+    const pins = JSON.parse(await readFile(repositoryPath('contracts/web-sdk.json'), 'utf8'));
+    expect(pins.repository).toBe('https://github.com/RemakeLive/remakelive-studio-plugin-sdk');
+    const previous = 'https://github.com/RemakeLive/tiktools-plugin-sdk';
+    await writeFile(path, JSON.stringify({ ...pins, repository: previous }));
+    const published = await webSdkRelease(repositoryPath('.'));
+    expect(await webSdkRelease(source)).toEqual(published);
+    for (const asset of published) expect(asset.url.startsWith(pins.repository + '/releases/download/')).toBe(true);
+    await writeFile(path, JSON.stringify({ ...pins, repository: previous.replace('RemakeLive', 'other') }));
+    await expect(webSdkRelease(source)).rejects.toThrow('Unexpected pinned plugin SDK release');
+  } finally {
+    await rm(source, { recursive: true, force: true });
+  }
+});
+
 test('SDK rejects a pinned package archive with the wrong bytes before staging', async () => {
   const source = await mkdtemp(join(tmpdir(), 'release-sdk-source-'));
   try {
@@ -165,7 +199,7 @@ test('registry job opts in from the release repository destination and recovers 
   const job = workflow.split('\n  publish-crates:\n')[1];
   if (!job) throw new Error('Missing registry publication job');
   expect(job).toContain("vars.PUBLISH_RUST_CRATES == 'true'");
-  expect(job).toContain("github.repository == 'RemakeLive/TikTools-app'");
+  expect(job).toContain("github.repository == 'RemakeLive/remakelive-studio'");
   expect(job).toContain('!cancelled()');
   expect(job).toContain("needs.version.result == 'success'");
   expect(job).toContain("needs.publish.outputs.release_promoted == 'true'");

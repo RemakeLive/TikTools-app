@@ -10,11 +10,13 @@ if [[ "$HAS_RELEASE_TOKEN" == false ]]; then
     echo "::warning::Could not request a Pages build. Checking the live feed anyway."
 fi
 
-base="$(gh api "repos/$RELEASE_REPO/pages" --jq .html_url)"
+# Probe the same public endpoint as the desktop client. GitHub Pages can
+# already be up to date while the public domain still serves a cached head.
+base="https://remakelive.stream/remakelive-studio"
 version="${RELEASE_TAG#v}"
 channel=stable
 if [[ "$version" == *-* ]]; then channel=beta; fi
-url="${base%/}/updates/$channel.json"
+url="$base/updates/$channel.json"
 for _ in {1..60}; do
   if curl -fsS --max-time 10 "$url" 2>/dev/null | jq -e --arg version "$version" '.version == $version' >/dev/null; then
     echo "Live $channel feed serves $version"

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { commandPath, exitWith, repoRoot, run } from './common.ts';
 
-console.log('TikTools Termux Doctor');
+console.log('RemakeLive Studio Termux Doctor');
 console.log(`${run('uname', ['-s']).stdout?.trim()} ${run('uname', ['-m']).stdout?.trim()}`);
 for (const tool of ['rustc', 'cargo', 'clang', 'cmake', 'pkg-config', 'protoc']) {
   const found = commandPath(tool);

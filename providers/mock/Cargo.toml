@@ -7,7 +7,7 @@ license.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 homepage.workspace = true
-description = "Offline demonstration provider for TikTools LIVE"
+description = "Offline demonstration provider for RemakeLive Studio LIVE"
 
 [dependencies]
 serde.workspace = true

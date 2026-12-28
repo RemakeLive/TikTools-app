@@ -2,17 +2,17 @@ import { readdir, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
 /**
- * Optional external plugin checkout (`RemakeLive/plugins-example-tiktools`).
+ * Optional external plugin checkout (`RemakeLive/remakelive-studio-plugins`).
  *
- * TikTools never requires it: builds, tests and startup work without it.
+ * RemakeLive Studio never requires it: builds, tests and startup work without it.
  * Explicit staging and manual catalog commands can discover a sibling.
  * Normal startup requires an opt-in before staging examples. Resolution order:
  *
  * 1. `TIKTOOLS_PLUGINS_REPO` (an explicit path; empty or `off` disables).
- * 2. A sibling checkout `../plugins-example-tiktools`.
+ * 2. The adjacent Studio plugins repository, including existing checkouts.
  */
 export const PLUGINS_REPO_ENV = 'TIKTOOLS_PLUGINS_REPO';
-export const PLUGINS_REPO_NAME = 'plugins-example-tiktools';
+export const PLUGINS_REPO_NAME = 'remakelive-studio-plugins';
 
 async function isDirectory(path: string): Promise<boolean> {
   try {
@@ -35,8 +35,11 @@ export async function resolvePluginsRepository(
     console.warn(`${PLUGINS_REPO_ENV}=${value} has no plugins/ directory; skipping external plugins.`);
     return null;
   }
-  const sibling = resolve(repositoryRoot, '..', PLUGINS_REPO_NAME);
-  return (await isDirectory(join(sibling, 'plugins'))) ? sibling : null;
+  for (const name of [PLUGINS_REPO_NAME, 'plugins-example-tiktools']) {
+    const sibling = resolve(repositoryRoot, '..', name);
+    if (await isDirectory(join(sibling, 'plugins'))) return sibling;
+  }
+  return null;
 }
 
 /** Package directories (`<repo>/plugins/<name>/plugin.json`), sorted. */

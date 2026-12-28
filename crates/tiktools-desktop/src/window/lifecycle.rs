@@ -83,7 +83,7 @@ impl ApplicationHandler<DesktopEvent> for DesktopApp {
                     self.fail_startup(
                         event_loop,
                         format!(
-                            "The control IPC endpoint is already owned ({message}). Close the other TikTools host and restart."
+                            "The control IPC endpoint is already owned ({message}). Close the other RemakeLive Studio host and restart."
                         ),
                     );
                 } else {
@@ -100,7 +100,7 @@ impl ApplicationHandler<DesktopEvent> for DesktopApp {
             DesktopEvent::Command(DesktopCommand::ShowWindow) => {
                 if self.window.is_none() {
                     if let Err(error) = self.create_window(event_loop) {
-                        tracing::error!(%error, "could not recreate TikTools window from tray");
+                        tracing::error!(%error, "could not recreate RemakeLive Studio window from tray");
                         return;
                     }
                     // A failed transport recreates with a fresh page: drop
@@ -179,7 +179,7 @@ impl ApplicationHandler<DesktopEvent> for DesktopApp {
                     .as_ref()
                     .is_some_and(crate::tray::TrayController::is_available);
                 if tray_available {
-                    tracing::debug!("window close requested; hiding TikTools in the tray");
+                    tracing::debug!("window close requested; hiding RemakeLive Studio in the tray");
                     self.set_window_visible(false);
                 } else {
                     tracing::debug!("window close requested without a tray; shutting down");

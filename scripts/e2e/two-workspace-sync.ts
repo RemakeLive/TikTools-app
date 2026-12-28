@@ -1,7 +1,7 @@
 // Two-workspace sync E2E, cross-platform (Linux, macOS, Windows) with Bun.
 //
 // Creates a temporary email/password account on the local backend, starts two
-// headless TikTools hosts with separate homes and IPC names, signs both in over
+// headless RemakeLive Studio hosts with separate homes and IPC names, signs both in over
 // HTTP (no browser), enables sync, changes a plugin selection in A, syncs both,
 // and reports the transport and the apply result separately.
 //
@@ -127,7 +127,7 @@ try {
   console.log(`apply on B: applicationDeferred=${nowB.applicationDeferred}, ${pluginId} enabled on B=${enabledOnB} (expected false)`);
   if (!transportOk) fail('the change did not travel from A to B');
   if (enabledOnB === false) console.log('PASS: the change reached B and was applied');
-  else console.log('OPEN: transport passed; B has not applied the change yet (see RemakeLive/TikTools-site docs/internal/E2E-SYNC.md)');
+  else console.log('OPEN: transport passed; B has not applied the change yet (see RemakeLive/remakelive-studio-site docs/internal/E2E-SYNC.md)');
 } finally {
   cleanup();
 }

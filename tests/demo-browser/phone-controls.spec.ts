@@ -4,7 +4,7 @@ import { demoTestId } from '../../src/web/demo/test-ids.ts';
 test.use({ viewport: { width: 390, height: 740 }, isMobile: true, hasTouch: true });
 
 test('leaving the demo controls by keyboard reveals the focused workspace button', async ({ page }) => {
-  await page.goto('/TikTools-app/demo/?scenario=feed&locale=en');
+  await page.goto('/remakelive-studio/demo/?scenario=feed&locale=en');
   const trigger = page.getByTestId(demoTestId.openControls);
   const dock = page.getByTestId(demoTestId.controlsPanel);
   await trigger.click();
@@ -23,7 +23,7 @@ test('resizing from desktop keeps the phone controls interactive', async ({ page
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/TikTools-app/demo/?scenario=feed&locale=en');
+  await page.goto('/remakelive-studio/demo/?scenario=feed&locale=en');
   const more = page.getByTestId(demoTestId.more);
   await expect(more).toBeVisible();
   await expect(page.getByRole('button', { name: /^Diagnostics/ })).toBeInViewport();
@@ -39,7 +39,7 @@ test('resizing from desktop keeps the phone controls interactive', async ({ page
 
 test('the integrated menu fits the longer French labels on a narrow phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  await page.goto('/TikTools-app/demo/?scenario=connection&locale=fr');
+  await page.goto('/remakelive-studio/demo/?scenario=connection&locale=fr');
   const header = page.locator('.app-menu-bar');
   await expect(header.getByTestId(demoTestId.openControls)).toBeInViewport({ ratio: 1 });
   await expect(header.locator('.demo-toolbar__open-app')).toBeInViewport({ ratio: 1 });

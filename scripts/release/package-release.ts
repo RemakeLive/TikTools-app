@@ -2,6 +2,7 @@ import { checkToolchainTarget, pluginCompiler, usePrebuilt } from '../lib/standa
 import { cp, mkdir, rm, stat } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { buildProviderPackages, stageProviderPackages } from '../lib/provider-packaging.ts';
+import { desktopAssetPrefix } from '../lib/release-assets.ts';
 
 const repositoryRoot = resolve(import.meta.dir, '../..');
 const supportedPlatforms = {
@@ -121,7 +122,7 @@ const releaseDirectory = resolve(repositoryRoot, 'release');
 const stagingDirectory = join(releaseDirectory, 'staging');
 const bundleName = 'TikTools';
 const bundleDirectory = join(stagingDirectory, bundleName);
-const archiveName = `TikTools-${version}-${platformValue}${platform.archiveExtension}`;
+const archiveName = `${desktopAssetPrefix}-${version}-${platformValue}${platform.archiveExtension}`;
 const archivePath = join(releaseDirectory, archiveName);
 
 await rm(bundleDirectory, { recursive: true, force: true });

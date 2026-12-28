@@ -19,7 +19,7 @@ test('web plugins install in an opaque sandbox and desktop plugins stay locked',
   await expect(hotkeys.getByRole('button')).toHaveAttribute('title', 'This plugin needs the desktop app.');
   await expect(page.getByRole('list', { name: 'Desktop only' })).toContainText('Hotkeys');
   await expect(download).toHaveCount(1);
-  await expect(download).toHaveAttribute('href', 'https://github.com/RemakeLive/TikTools-app/releases');
+  await expect(download).toHaveAttribute('href', 'https://github.com/RemakeLive/remakelive-studio/releases');
   await expect(hotkeys.getByRole('button', { name: 'Install' })).toBeDisabled();
 
   for (const id of ['minecraft', 'peak', 'repo.game', 'sonora', 'local-actions']) {
