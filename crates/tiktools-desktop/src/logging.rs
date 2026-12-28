@@ -120,7 +120,7 @@ impl Write for LogGuard {
         let mut state = self
             .state
             .lock()
-            .map_err(|_| io::Error::other("TikTools log writer lock poisoned"))?;
+            .map_err(|_| io::Error::other("RemakeLive Studio log writer lock poisoned"))?;
         state.write(bytes)
     }
 
@@ -130,7 +130,7 @@ impl Write for LogGuard {
         let mut state = self
             .state
             .lock()
-            .map_err(|_| io::Error::other("TikTools log writer lock poisoned"))?;
+            .map_err(|_| io::Error::other("RemakeLive Studio log writer lock poisoned"))?;
         state.file_mut()?.flush()
     }
 }
@@ -160,7 +160,7 @@ impl LogFile {
     fn file_mut(&mut self) -> io::Result<&mut File> {
         self.file
             .as_mut()
-            .ok_or_else(|| io::Error::other("TikTools log file is closed"))
+            .ok_or_else(|| io::Error::other("RemakeLive Studio log file is closed"))
     }
 
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {

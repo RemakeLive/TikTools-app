@@ -20,7 +20,7 @@ affects kebab-case bindings.
 
 ## Reviewing styles (#375)
 
-Compare the host recipes with the new UI package before accepting changes to the manifest. TikTools uses root-scoped tokens, a shared popup surface with component-specific stacking, and its own danger-button foreground. Retain host layout selectors and avoid loading a global package reset. Run `bun scripts/task.ts utility-css:check` and the development Playwright specs `design-devtools` and `runtime-variables` to check component source attribution, localization and keyboard interaction.
+Compare the host recipes with the new UI package before accepting changes to the manifest. RemakeLive Studio uses root-scoped tokens, a shared popup surface with component-specific stacking, and its own danger-button foreground. Retain host layout selectors and avoid loading a global package reset. Run `bun scripts/task.ts utility-css:check` and the development Playwright specs `design-devtools` and `runtime-variables` to check component source attribution, localization and keyboard interaction.
 
 ## Repeating the compiler comparison (#374)
 

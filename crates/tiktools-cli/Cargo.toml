@@ -7,7 +7,7 @@ license.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 homepage.workspace = true
-description = "Thin headless CLI over the TikTools control API"
+description = "Thin headless CLI over the RemakeLive Studio control API"
 
 [[bin]]
 name = "tiktools"

@@ -62,9 +62,9 @@ impl DesktopApp {
             .map(|c| if c.is_control() { '�' } else { c })
             .collect::<String>();
         let (title, description) = if spanish {
-            ("Instalar actualización de TikTools", format!("¿Instalar TikTools {version} y reiniciar? Las sesiones LIVE y automatizaciones activas se detendrán.\n\nUbicación: {location}"))
+            ("Instalar actualización de RemakeLive Studio", format!("¿Instalar RemakeLive Studio {version} y reiniciar? Las sesiones LIVE y automatizaciones activas se detendrán.\n\nUbicación: {location}"))
         } else {
-            ("Install TikTools update", format!("Install TikTools {version} and restart? Active LIVE sessions and automations will stop.\n\nLocation: {location}"))
+            ("Install RemakeLive Studio update", format!("Install RemakeLive Studio {version} and restart? Active LIVE sessions and automations will stop.\n\nLocation: {location}"))
         };
         // Linux gets a GTK-native dialog transient for the shell window:
         // the rfd xdg-portal backend cannot be parented through the shell
@@ -125,9 +125,9 @@ impl DesktopApp {
                 };
                 let _ = rfd::MessageDialog::new()
                     .set_title(if spanish {
-                        "Actualización de TikTools"
+                        "Actualización de RemakeLive Studio"
                     } else {
-                        "TikTools update"
+                        "RemakeLive Studio update"
                     })
                     .set_description(message)
                     .set_level(rfd::MessageLevel::Error)

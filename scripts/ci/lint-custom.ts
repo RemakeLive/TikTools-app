@@ -24,7 +24,7 @@
  *    app-bundle override is baselined below and may only shrink.
  * 7. Imports spanning four or more parent directories use the shared aliases.
  * 8. Historical LIVE identifiers belong to versioned migration code and fixtures
- *    only (TikTools-app#276). Their per-file counts may shrink but never grow.
+ *    only (remakelive-studio#276). Their per-file counts may shrink but never grow.
  *    New files must use the canonical vocabulary — host-stamped provider identity
  *    (`org.remakelive.tiktok`) replaces source-specific event types.
 
@@ -512,7 +512,7 @@ for (const relative of legacySources) {
   const count = [...readFileSync(file, 'utf8').matchAll(LEGACY_EVENT_IDENTIFIER)].length;
   const allowed = relative.includes('/migrations/v1/') ? LEGACY_EVENT_BASELINE[relative] ?? 0 : 0;
   if (count > allowed) {
-    problems.push(`${relative} has ${count} legacy tiktok.* event identifiers (baseline ${allowed}); use the canonical live.* vocabulary (TikTools-app#276)`);
+    problems.push(`${relative} has ${count} legacy tiktok.* event identifiers (baseline ${allowed}); use the canonical live.* vocabulary (remakelive-studio#276)`);
   }
 }
 

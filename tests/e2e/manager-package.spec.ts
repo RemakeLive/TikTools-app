@@ -21,7 +21,7 @@ test('the pinned Manager bundle browses the demo using only loopback services', 
   });
   page.on('pageerror', error => browserErrors.push(error.message));
 
-  await page.goto('/TikTools-app/demo/?scenario=automation&locale=en');
+  await page.goto('/remakelive-studio/demo/?scenario=automation&locale=en');
   const launch = page.getByRole('button', { name: title, exact: true });
   const dialog = page.getByRole('dialog', { name: title });
   const frame = page.frameLocator(`iframe[title="${title}"]`);

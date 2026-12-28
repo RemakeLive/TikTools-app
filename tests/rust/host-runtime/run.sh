@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run from TikTools-app on Linux. Never edit the original Cargo checkout.
+# Run from remakelive-studio on Linux. Never edit the original Cargo checkout.
 set -euo pipefail
 repo=${1:?Pass a local host-runtime Git checkout containing the pinned revision}
 rev=$(sed -n 's/^remakelive-host = .*rev = "\([a-f0-9]*\)".*/\1/p' Cargo.toml)

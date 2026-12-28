@@ -8,7 +8,7 @@ test('cloud documents only replace preferences after review and keep the saved r
   await openTab(page, 'Settings');
   await page.getByRole('radio', { name: 'Dark' }).click();
   await page.getByRole('button', { name: 'Save preferences' }).click();
-  await expect(page.getByRole('status', { name: 'TikTools web' })).toContainText('Preferences saved');
+  await expect(page.getByRole('status', { name: 'RemakeLive Studio web' })).toContainText('Preferences saved');
   await page.getByRole('tab', { name: 'Account & Cloud' }).click();
 
   await test.step('search, reset and inspect a saved version without editing it', async () => {

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
@@ -10,6 +10,8 @@ export function studioAssets(root: string) {
   process.once('exit', () => rmSync(assets, { recursive: true, force: true }));
   cpSync(resolve(root, '../../../node_modules/@remakelive/stage-studio'), resolve(assets, 'studio'),
     { recursive: true, dereference: true });
+  const page = resolve(assets, 'studio/index.html');
+  writeFileSync(page, readFileSync(page, 'utf8').replace('<head>', '<head><meta name="robots" content="noindex">'));
   return assets;
 }
 

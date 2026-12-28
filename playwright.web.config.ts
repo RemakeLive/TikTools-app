@@ -26,7 +26,7 @@ export default defineConfig({
         '&&',
         'bun scripts/e2e/web-app-site.ts',
       ].join(' '),
-      url: 'http://127.0.0.1:4175/TikTools-app/app/',
+      url: 'http://127.0.0.1:4175/remakelive-studio/app/',
       reuseExistingServer: false,
     },
   ],

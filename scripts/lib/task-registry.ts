@@ -47,7 +47,7 @@ function pluginRoots(): string[] {
 
 /// Discover `cliCommands` from installed plugin manifests. This is purely
 /// local file reads: no host or credentials required, so `task.ts --help`
-/// works even when TikTools is not running.
+/// works even when RemakeLive Studio is not running.
 export function registerPluginTasks(): void {
   for (const root of pluginRoots()) {
     let entries: string[];

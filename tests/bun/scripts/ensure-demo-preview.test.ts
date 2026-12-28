@@ -6,7 +6,7 @@ const clean = {
   kind: 'demo',
   sourceCommit: 'abc123',
   dirty: false,
-  base: '/TikTools-app/',
+  base: '/remakelive-studio/',
 };
 
 test('ensure-demo-preview reuses a clean matching demo bundle', () => {

@@ -144,7 +144,7 @@ impl AppCore {
 
 /// Message shown whenever audio is requested and no provider can play it.
 pub(crate) const NO_AUDIO_PROVIDER: &str =
-    "No audio provider is installed. Install an audio provider plugin, such as the TikTools audio plugin.";
+    "No audio provider is installed. Install an audio provider plugin, such as the RemakeLive Studio audio plugin.";
 
 /// Human summary of a playback outcome.
 fn audio_outcome_summary(name: &str, result: &tiktools_plugin_api::AudioPlaybackResult) -> String {

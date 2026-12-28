@@ -67,12 +67,12 @@ export function firstActivityData(type: string, locale: DemoLocale): JsonObject 
   return index < 0 ? undefined : demoActivity(index + 1, locale).data;
 }
 const comments: Record<DemoLocale, readonly string[]> = {
-  en: ['Hello TikTools!', '!hello', 'Hello from Lima 👋', 'How do I set up audience points?', 'Great stream ✨', 'Let’s reach the goal!', 'Thanks for joining us 🌹'],
-  es: ['Hello TikTools!', '!hello', 'Saludos desde Lima 👋', '¿Cómo configuro los puntos?', 'Qué buen directo ✨', '¡Vamos por la meta!', 'Gracias por acompañarnos 🌹'],
-  pt: ['Hello TikTools!', '!hello', 'Olá de Lima 👋', 'Como configuro os pontos?', 'Que ótima live ✨', 'Vamos alcançar a meta!', 'Obrigado por estar aqui 🌹'],
-  fr: ['Hello TikTools!', '!hello', 'Bonjour de Lima 👋', 'Comment configurer les points ?', 'Super direct ✨', 'Atteignons l’objectif !', 'Merci d’être là 🌹'],
-  zh: ['Hello TikTools!', '!hello', '来自利马的问候 👋', '如何设置观众积分？', '直播真精彩 ✨', '一起达成目标！', '感谢大家的陪伴 🌹'],
-  ja: ['Hello TikTools!', '!hello', 'リマからこんにちは 👋', 'ポイントはどう設定しますか？', '楽しい配信です ✨', '目標を達成しましょう！', 'ご参加ありがとうございます 🌹'],
+  en: ['Hello RemakeLive Studio!', '!hello', 'Hello from Lima 👋', 'How do I set up audience points?', 'Great stream ✨', 'Let’s reach the goal!', 'Thanks for joining us 🌹'],
+  es: ['Hello RemakeLive Studio!', '!hello', 'Saludos desde Lima 👋', '¿Cómo configuro los puntos?', 'Qué buen directo ✨', '¡Vamos por la meta!', 'Gracias por acompañarnos 🌹'],
+  pt: ['Hello RemakeLive Studio!', '!hello', 'Olá de Lima 👋', 'Como configuro os pontos?', 'Que ótima live ✨', 'Vamos alcançar a meta!', 'Obrigado por estar aqui 🌹'],
+  fr: ['Hello RemakeLive Studio!', '!hello', 'Bonjour de Lima 👋', 'Comment configurer les points ?', 'Super direct ✨', 'Atteignons l’objectif !', 'Merci d’être là 🌹'],
+  zh: ['Hello RemakeLive Studio!', '!hello', '来自利马的问候 👋', '如何设置观众积分？', '直播真精彩 ✨', '一起达成目标！', '感谢大家的陪伴 🌹'],
+  ja: ['Hello RemakeLive Studio!', '!hello', 'リマからこんにちは 👋', 'ポイントはどう設定しますか？', '楽しい配信です ✨', '目標を達成しましょう！', 'ご参加ありがとうございます 🌹'],
 };
 
 export function demoActivity(tick: number, locale: DemoLocale): { event: UiEvent; data: JsonObject; type: AutomationEventType } {

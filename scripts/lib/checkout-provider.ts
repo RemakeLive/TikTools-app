@@ -38,9 +38,11 @@ function checkoutPinned(wrapper: string, destination: string, name: string, repo
     run('cargo', ['metadata', '--format-version', '1', '--locked', '--no-deps', '--manifest-path', wrapper]),
   );
   const pin = metadata.packages.flatMap(pkg => pkg.dependencies).find(dep => dep.name === name)?.source;
-  const url = `https://github.com/RemakeLive/${repo}`;
-  const prefix = `git+${url}?rev=`;
-  const rev = pin?.startsWith(prefix) ? pin.slice(prefix.length) : '';
+  // Pinned Cargo sources retain their original identity across the repository move.
+  const legacy = 'https://github.com/RemakeLive/' + repo;
+  const url = legacy.replace('/tiktools-', '/remakelive-studio-');
+  const prefix = [url, legacy].map(source => 'git+' + source + '?rev=').find(value => pin?.startsWith(value));
+  const rev = prefix && pin ? pin.slice(prefix.length) : '';
   if (!/^[a-f0-9]{40}$/.test(rev)) throw new Error(`expected a pinned ${repo} commit`);
 
   // Keep the app's LF checkout for byte-for-byte fixture parity on Windows.

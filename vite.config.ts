@@ -45,7 +45,7 @@ function localBrowserDevelopment(): Plugin {
           if (!meta) { response.end(html); return; }
           const index = await readFile(resolve(root, 'index.html'), 'utf8');
           response.end(await server.transformIndexHtml(request.url ?? '/', index.replace('<head>', `<head>${meta}`)));
-        } catch { response.statusCode = 502; response.end('TikTools browser adapter unavailable'); }
+        } catch { response.statusCode = 502; response.end('RemakeLive Studio browser adapter unavailable'); }
       });
     },
   };

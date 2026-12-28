@@ -1,9 +1,9 @@
-# TikTools Rust library distribution
+# RemakeLive Studio Rust library distribution
 
 The GitHub application release includes the Cargo packages, SDK/contract
 archive and public Rust documentation for that application version. Download
 the assets and SHA256SUMS.txt from the matching
-[application release](https://github.com/RemakeLive/TikTools-app/releases),
+[application release](https://github.com/RemakeLive/remakelive-studio/releases),
 then verify their hashes:
 
 ```sh
@@ -67,7 +67,7 @@ and provision the registry token in the local environment before running:
 ```sh
 export RELEASE_TAG=v4.7.0
 test -n "$CARGO_REGISTRY_TOKEN"
-repo=RemakeLive/TikTools-app
+repo=RemakeLive/remakelive-studio
 version="${RELEASE_TAG#v}"
 test "$(gh api "repos/$repo/commits/$RELEASE_TAG" -q .sha)" = "$(git rev-parse HEAD)"
 gh release view "$RELEASE_TAG" -R "$repo" --json isDraft,isPrerelease \
@@ -92,7 +92,7 @@ The initial 4.7.0 distribution has the following version mapping. For subsequent
 The first two columns share `workspace.package.version` (the version bump
 script updates all inheriting local crates). The external packages keep the
 versions and hashes recorded in
-[`contracts/web-sdk.json`](https://github.com/RemakeLive/TikTools-app/blob/remake/contracts/web-sdk.json).
+[`contracts/web-sdk.json`](https://github.com/RemakeLive/remakelive-studio/blob/remake/contracts/web-sdk.json).
 
 The application releases ship the following assets in addition to installers.
 
@@ -117,8 +117,8 @@ revision. Replace the example revision with that commit in your Cargo manifest.
 
 ```toml
 [dependencies]
-tiktools-contracts = { git = "https://github.com/RemakeLive/TikTools-app", rev = "<application-commit>" }
-tiktools-control-api = { git = "https://github.com/RemakeLive/TikTools-app", rev = "<application-commit>" }
+tiktools-contracts = { git = "https://github.com/RemakeLive/remakelive-studio", rev = "<application-commit>" }
+tiktools-control-api = { git = "https://github.com/RemakeLive/remakelive-studio", rev = "<application-commit>" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 serde_json = "1"
 ```

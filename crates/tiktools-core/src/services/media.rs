@@ -89,7 +89,7 @@ impl MediaHost for NoopMediaHost {
 }
 
 /// Validates a file selected by the user and builds fresh metadata from the
-/// filesystem. Only the path is retained; file bytes never enter TikTools.
+/// filesystem. Only the path is retained; file bytes never enter RemakeLive Studio.
 pub fn media_file_ref(path: &Path, kind: MediaKind) -> Result<MediaFileRef, MediaError> {
     let canonical = canonical_file(path)?;
     let metadata = std::fs::metadata(&canonical)?;

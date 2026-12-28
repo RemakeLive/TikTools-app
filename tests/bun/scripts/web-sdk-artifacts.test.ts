@@ -14,7 +14,7 @@ test('the manifest and lockfile pin the GitHub release assets with integrity has
     JSON.stringify(Bun.JSONC.parse(readFileSync(resolve(root, 'bun.lock'), 'utf8'))),
   );
   const ui = JSON.parse(readFileSync(resolve(root, 'node_modules/@tiktools/plugin-ui/package.json'), 'utf8'));
-  const base = 'https://github.com/RemakeLive/tiktools-plugin-sdk/releases/download/';
+  const base = 'https://github.com/RemakeLive/remakelive-studio-plugin-sdk/releases/download/';
   const host = {
     name: '@tiktools/plugin-ui-host',
     url: base + 'web-host-v' + ui.version + '/tiktools-plugin-ui-host-' + ui.version + '.tgz',

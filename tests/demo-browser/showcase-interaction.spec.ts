@@ -14,7 +14,7 @@ async function openShowcase(page: Page, pace = 1, query = '') {
     contentType: 'text/html',
     body: '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">' +
       '<iframe sandbox="allow-scripts allow-downloads" title="Demo" style="position:fixed;inset:0;width:100%;height:100%;border:0"' +
-      ` src="/TikTools-app/demo/?locale=en&showcase=1&framed=1&instance=showcase&theme=dark&pace=${pace}${query}"></iframe>`,
+      ` src="/remakelive-studio/demo/?locale=en&showcase=1&framed=1&instance=showcase&theme=dark&pace=${pace}${query}"></iframe>`,
   }));
   await page.addInitScript(({ stateType, commandType }) => {
     if (window.parent !== window) return;
@@ -68,7 +68,7 @@ for (const mobile of [false, true]) {
         });
         observer.observe(document, { childList: true, subtree: true });
       });
-      await page.goto('/TikTools-app/demo/?locale=en&showcase=1&pace=2');
+      await page.goto('/remakelive-studio/demo/?locale=en&showcase=1&pace=2');
       const root = page.locator('html');
       await expect(root).toHaveAttribute('data-showcase-viewer', /^@.+/, { timeout: 12000 });
       const handle = await root.getAttribute('data-showcase-viewer');

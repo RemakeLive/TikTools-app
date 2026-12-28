@@ -54,7 +54,10 @@ impl ClientError {
     }
 
     pub fn host_unavailable() -> Self {
-        Self::new("host_unavailable", "TikTools control host is not running.")
+        Self::new(
+            "host_unavailable",
+            "RemakeLive Studio control host is not running.",
+        )
     }
 
     fn transport(message: impl Into<String>) -> Self {

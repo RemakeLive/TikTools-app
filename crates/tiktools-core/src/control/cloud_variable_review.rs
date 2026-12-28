@@ -79,7 +79,7 @@ mod native {
 
     // Share one Tokio blocking task per result type. Keeping the captured review
     // out of Tokio's generic poll/drop glue avoids the MSVC unwind expansion
-    // observed with optimized Forge builds (TikTools #322).
+    // observed with optimized Forge builds (RemakeLive Studio #322).
     async fn run_review_task<R: Send + 'static>(
         task: impl FnOnce() -> Result<R, OperationError> + Send + 'static,
     ) -> Result<R, OperationError> {

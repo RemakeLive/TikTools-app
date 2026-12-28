@@ -39,10 +39,10 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.check_signer
         run: |
           test "$GITHUB_REF" = refs/heads/remake
-          test "$GITHUB_REPOSITORY" = RemakeLive/TikTools-app
+          test "$GITHUB_REPOSITORY" = RemakeLive/remakelive-studio
           node scripts/release/ensure-cargo-packager.mjs
       - name: Prove possession without creating a release signature
-        if: github.event_name == 'workflow_dispatch' && inputs.check_signer && github.ref == 'refs/heads/remake' && github.repository == 'RemakeLive/TikTools-app'
+        if: github.event_name == 'workflow_dispatch' && inputs.check_signer && github.ref == 'refs/heads/remake' && github.repository == 'RemakeLive/remakelive-studio'
         env:
           CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
           CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD }}
@@ -51,7 +51,7 @@ jobs:
           test -n "$CARGO_PACKAGER_SIGN_PRIVATE_KEY" && test -n "$CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD" || exit 1
           probe=$(mktemp)
           trap 'rm -f -- "$probe" "$probe.sig"' EXIT
-          printf 'TikTools updater preflight %s %s\n' "$GITHUB_RUN_ID" "$RANDOM" > "$probe"
+          printf 'RemakeLive Studio updater preflight %s %s\n' "$GITHUB_RUN_ID" "$RANDOM" > "$probe"
           cargo packager signer sign "$probe" >/dev/null 2>&1
           unset CARGO_PACKAGER_SIGN_PRIVATE_KEY CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD
           target/debug/verify-update package "$probe" "$probe.sig"

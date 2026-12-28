@@ -65,7 +65,7 @@ fn main() {
 
     let result = app::run(log_path.clone());
     if let Err(error) = result {
-        tracing::error!(%error, "TikTools Rust host terminated during startup");
+        tracing::error!(%error, "RemakeLive Studio Rust host terminated during startup");
         show_startup_failure(&error.to_string(), &log_path);
         std::process::exit(1);
     }
@@ -73,11 +73,11 @@ fn main() {
 
 pub(crate) fn show_startup_failure(error: &str, log_path: &std::path::Path) {
     let message = format!(
-        "TikTools could not start.\n\n{error}\n\nSee log:\n{}",
+        "RemakeLive Studio could not start.\n\n{error}\n\nSee log:\n{}",
         log_path.display()
     );
     let _ = rfd::MessageDialog::new()
-        .set_title("TikTools could not start")
+        .set_title("RemakeLive Studio could not start")
         .set_description(message)
         .set_level(rfd::MessageLevel::Error)
         .set_buttons(rfd::MessageButtons::Ok)

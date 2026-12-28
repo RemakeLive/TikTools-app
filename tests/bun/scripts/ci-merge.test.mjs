@@ -6,7 +6,7 @@ import { fullScope, scopeForPaths } from '../../../scripts/ci/ci-scope.mjs';
 const selection = { ...fullScope(), checkLiveFeed: true, checkDemo: true, checkNativeDevBroker: false };
 
 function fixture() {
-  const repo = { full_name: 'RemakeLive/TikTools-app' };
+  const repo = { full_name: 'RemakeLive/remakelive-studio' };
   const sha = 'a'.repeat(40);
   const merge = { base: 'b'.repeat(40), head: 'c'.repeat(40), tree: 'd'.repeat(40) };
   const event = { repository: repo, ref: 'refs/heads/remake', before: merge.base, after: sha, forced: false };

@@ -34,7 +34,7 @@ function isOperator(value: string): value is FilterOperator {
   return Object.hasOwn(OPERATOR_CODE, value);
 }
 
-/** Translate edits without replacing TikTools capture aliases or a custom path with the picker sentinel. */
+/** Translate edits without replacing Studio capture aliases or a custom path with the picker sentinel. */
 export function editedFilter(trigger: string, filter: EventFilter, rule: ConditionRule, previous: ConditionRule): EventFilter {
   if (rule.field !== previous.field) return withField(trigger, filter, rule.field === CUSTOM ? null : rule.field);
   if (!isOperator(rule.operator)) return filter;

@@ -34,7 +34,7 @@ try {
   close = await setup();
   site = await startWebAppSite(directory);
   const root = origin + siteConfig().base;
-  console.log('Temporary TikTools web workspace', root + 'app/?locale=es');
+  console.log('Temporary RemakeLive Studio web workspace', root + 'app/?locale=es');
   console.log('Demo', root + 'demo/?locale=es&scenario=connection');
   console.log('Synthetic channel local-test only. See scripts/README.md for the test account. Ctrl+C to stop.');
   await stopped.promise;

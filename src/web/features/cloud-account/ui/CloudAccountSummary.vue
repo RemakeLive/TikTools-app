@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PRODUCT_NAME } from '@/shared/lib/product.ts';
 import BaseStatus from '@/shared/ui/status/BaseStatus.vue';
 import { Badge } from '@remakelive/ui';
 import { computed } from 'vue';
@@ -18,7 +19,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ signOut: [] }>();
 
-const name = computed(() => props.name || props.email || props.accountId || 'TikTools');
+const name = computed(() => props.name || props.email || props.accountId || PRODUCT_NAME);
 /** Secondary line: the email, unless it is already the primary name. */
 const handle = computed(() => {
   const email = props.email;

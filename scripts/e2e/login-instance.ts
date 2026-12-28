@@ -1,4 +1,4 @@
-// Sign a TikTools instance in to the local backend without a browser.
+// Sign a RemakeLive Studio instance in to the local backend without a browser.
 // Works for the desktop app (its default control IPC) and for a headless host.
 //
 //   bun scripts/e2e/login-instance.ts --target desktop [--email E --password P]

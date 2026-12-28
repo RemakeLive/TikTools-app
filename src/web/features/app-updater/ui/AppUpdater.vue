@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DESKTOP_DOWNLOAD_URL } from '@/shared/lib/product.ts';
 import { ownerIpc } from '@/shared/api/owner-ipc.ts';
 import { TaskProgress, SettingsSection } from '@remakelive/ui';
 import DiagnosticStatusAction from "@/shared/diagnostics/DiagnosticStatusAction.vue";
@@ -194,8 +195,8 @@ function requestInstall(): void {
       >
         {{ t(status?.state === 'failed' && status.installSupported ? 'appUpdater.manualRecovery' : 'appUpdater.manual') }} <a
           class="app-updater__url"
-          href="https://github.com/RemakeLive/TikTools-app/releases"
-        >https://github.com/RemakeLive/TikTools-app/releases</a>
+          :href="DESKTOP_DOWNLOAD_URL"
+        >{{ DESKTOP_DOWNLOAD_URL }}</a>
       </p>
     </template>
   </SettingsSection>

@@ -27,7 +27,7 @@ export default defineConfig({
       '&&',
       'bun x --no-install vite preview --config src/web/demo/vite.config.ts --host 127.0.0.1 --port 4174 --strictPort',
     ].join(' '),
-    url: 'http://127.0.0.1:4174/TikTools-app/demo/',
+    url: 'http://127.0.0.1:4174/remakelive-studio/demo/',
     reuseExistingServer: false,
     timeout: 120_000,
   },

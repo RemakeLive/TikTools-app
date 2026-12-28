@@ -75,7 +75,7 @@ export function siblingSourceDirectory(repositoryRoot: string, packageName: stri
   return join(repositoryRoot, '..', packageName);
 }
 
-/** Argv (after `node`) for compiling the guest with the repository `tsc`. Types resolve from TikTools when the plugin checkout has no `node_modules`. */
+/** Argv (after `node`) for compiling the guest with the repository `tsc`. Types resolve from RemakeLive Studio when the plugin checkout has no `node_modules`. */
 export function typescriptCompilerArgs(repositoryRoot: string, tsconfigPath: string): string[] {
   return [
     join(repositoryRoot, 'node_modules', 'typescript', 'bin', 'tsc'),

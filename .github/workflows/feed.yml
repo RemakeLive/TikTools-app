@@ -56,8 +56,8 @@ jobs:
             echo "::error::TIKTOOLS_UPDATE_PUBLIC_KEY is required"
             exit 1
           fi
-          if [ "$GITHUB_REPOSITORY" != "RemakeLive/TikTools-app" ]; then
-            echo "::error::Publication is restricted to RemakeLive/TikTools-app"
+          if [ "$GITHUB_REPOSITORY" != "RemakeLive/remakelive-studio" ]; then
+            echo "::error::Publication is restricted to RemakeLive/remakelive-studio"
             exit 1
           fi
 
@@ -115,11 +115,7 @@ jobs:
           CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          version="${RELEASE_TAG#v}"
-          mkdir update-candidate
-          cp "release-assets/TikTools-${version}-x86_64-installer.AppImage" \
-             "release-assets/TikTools-${version}-windows-x86_64-installer.exe" update-candidate/
-          bun scripts/release/generate-update-manifest.ts --sign update-candidate
+          bun scripts/release/generate-update-manifest.ts --sign update-candidate release-assets
 
       - name: Publish signed channels
         run: |

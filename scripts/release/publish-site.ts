@@ -87,14 +87,16 @@ function filePaths(files: Record<string, string>): void {
   }
 }
 
-export function parseSiteManifest(bytes: Uint8Array, expectedBase: string, expectedCommit?: string, expectedOwner?: string): SiteManifest {
+export function parseSiteManifest(bytes: Uint8Array, expectedBase: string, expectedCommit?: string, expectedOwner?: string, previous = false): SiteManifest {
   if (bytes.byteLength > MAX_MANIFEST_BYTES) throw new Error('Site manifest is too large.');
   const value: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid site manifest.');
   const data = value as Record<string, unknown>;
   if (data.version !== 1 || data.dirty !== false || typeof data.sourceCommit !== 'string'
       || !/^[a-f0-9]{40}$/.test(data.sourceCommit) || typeof data.base !== 'string'
-      || normalizeSiteBase(data.base) !== data.base || data.base !== expectedBase
+      || normalizeSiteBase(data.base) !== data.base || (data.base !== expectedBase
+        // Incoming artifacts and seeds must match exactly. Only migrate a previous owner manifest.
+        && !(previous && expectedOwner && expectedBase === '/remakelive-studio/' && data.base === '/TikTools-app/'))
       || !data.files || typeof data.files !== 'object' || Array.isArray(data.files)
       || Object.values(data.files).some((digest) => typeof digest !== 'string')) {
     throw new Error('Expected a clean version-1 site manifest with the configured base and SHA-256 file hashes.');
@@ -157,7 +159,7 @@ export async function planSiteUpdate(current: ExistingTree, artifact: SiteArtifa
   const previousFile = current.get(manifestPath);
   if (previousFile && ownershipSeed) throw new Error('An ownership seed cannot replace an existing site manifest.');
   const previous = previousFile
-    ? parseSiteManifest(await regularBytes(previousFile, manifestPath), artifact.manifest.base, undefined, options.owner)
+    ? parseSiteManifest(await regularBytes(previousFile, manifestPath), artifact.manifest.base, undefined, options.owner, true)
     : ownershipSeed;
   if (ownershipSeed) parseSiteManifest(new TextEncoder().encode(JSON.stringify(ownershipSeed)), artifact.manifest.base, undefined, options.owner ?? ownershipSeed.owner);
   const owned = new Set(Object.keys(previous?.files ?? {}));
@@ -437,7 +439,7 @@ export async function publishUpdateFeed(options: PublishFeedOptions) {
 
 export function publicationRepository(environment: Record<string, string | undefined>, explicit?: string): string {
   // The caller selects the publication target independently of the checkout.
-  const repository = explicit ?? environment.RELEASE_REPO ?? 'RemakeLive/TikTools-app';
+  const repository = explicit ?? environment.RELEASE_REPO ?? 'RemakeLive/remakelive-studio';
   if (!/^[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9_.-]+$/.test(repository)
       || repository.endsWith('/.') || repository.endsWith('/..')) throw new Error('Use an explicit owner/repository or RELEASE_REPO.');
   return repository;

@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import type { Locale } from '@/shared/i18n/supported-locales.ts';
 import IconArrowUpRight from '@/shared/ui/icon/icons/IconArrowUpRight.vue';
 import IconDownload from '@/shared/ui/icon/icons/IconDownload.vue';
-import { DESKTOP_DOWNLOAD_URL } from './origins.ts';
+import { DESKTOP_DOWNLOAD_URL } from '@/shared/lib/product.ts';
 
 const props = defineProps<{
   resource: 'download' | 'handbook' | 'home' | 'reference';

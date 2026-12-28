@@ -108,7 +108,7 @@ pub async fn download_verified<F: FnMut(u64, Option<u64>), V: FnOnce()>(
         .redirect(redirect)
         .connect_timeout(Duration::from_secs(15))
         .timeout(Duration::from_secs(600))
-        .user_agent("TikTools-app-updater")
+        .user_agent("RemakeLive-Studio-updater")
         .build()
         .map_err(|_| DownloadError::Network)?;
     let response = client

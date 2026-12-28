@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DESKTOP_DOWNLOAD_URL } from '@/shared/lib/product.ts';
 import { computed, inject, onBeforeUnmount, ref, shallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { PluginStatus } from '@automation/behavior/types.ts';
@@ -68,6 +69,6 @@ onBeforeUnmount(() => {
       <BaseButton v-else :disabled="!provider || !sample.trim()" @click="play">{{ copy.play }}</BaseButton>
       <p v-if="!provider || failed" role="status">{{ copy.unavailable }}</p>
     </template>
-    <a href="https://github.com/RemakeLive/TikTools-app/releases" target="_blank" rel="noopener noreferrer">{{ copy.desktop }}</a>
+    <a :href="DESKTOP_DOWNLOAD_URL" target="_blank" rel="noopener noreferrer">{{ copy.desktop }}</a>
   </div>
 </template>

@@ -47,7 +47,7 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="lab" aria-label="Integrated Web API Lab">
-    <p>Local fixture running as trusted Vue in TikTools’ document.</p>
+    <p>Local fixture running as trusted Vue in RemakeLive Studio’ document.</p>
     <form class="lab-form" @submit.prevent="preview">
       <label :for="`${id}-profile`">Profile name</label>
       <input :id="`${id}-profile`" v-model="profile">

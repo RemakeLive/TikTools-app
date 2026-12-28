@@ -20,7 +20,7 @@ test('the login and registration forms run under the same-origin script policy',
 
 test('the main web app has no fictional demo host or preloaded events', async ({ page }) => {
   await page.goto(entry);
-  await expect(page.getByRole('heading', { name: 'TikTools web' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'RemakeLive Studio web' })).toBeVisible();
   await expect(page.getByText('Fictional data')).toHaveCount(0);
   await expect(page.getByText('@demo_creator')).toHaveCount(0);
   await expect(page.getByText('Interactive demo')).toHaveCount(0);
@@ -36,7 +36,7 @@ test('signed-in preferences persist and LIVE shows an honest empty state', async
   await expect(page.getByRole('button', { name: 'Save preferences' })).toBeVisible();
   await page.getByRole('radio', { name: 'Dark' }).click();
   await page.getByRole('button', { name: 'Save preferences' }).click();
-  await expect(page.getByRole('status', { name: 'TikTools web' })).toHaveText('Preferences saved to RemakeBackend.');
+  await expect(page.getByRole('status', { name: 'RemakeLive Studio web' })).toHaveText('Preferences saved to RemakeBackend.');
   await page.reload();
   await expect(page.getByRole('textbox', { name: 'Creator', exact: true })).toBeVisible();
   await openTab(page, 'Settings');
@@ -52,12 +52,12 @@ test('a failed login keeps the desktop download accessible without exposing the 
   await page.getByLabel('Email').fill('visitor@example.test');
   await page.getByLabel('Password').fill('wrong-password');
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('status', { name: 'TikTools web' })).toContainText('Sign-in failed');
+  await expect(page.getByRole('status', { name: 'RemakeLive Studio web' })).toContainText('Sign-in failed');
   await expect(page.getByLabel('Email')).toHaveValue('visitor@example.test');
   await expect(page.getByRole('textbox', { name: 'Creator', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Save preferences' })).toHaveCount(0);
   const download = page.getByRole('link', { name: 'Download the desktop app' });
-  await expect(download).toHaveAttribute('href', 'https://github.com/RemakeLive/TikTools-app/releases');
+  await expect(download).toHaveAttribute('href', 'https://github.com/RemakeLive/remakelive-studio/releases');
   await download.scrollIntoViewIfNeeded();
   await expect(download).toBeInViewport();
   expect(await page.locator('#app').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
@@ -77,8 +77,8 @@ for (const { failure, message } of [
     await page.getByLabel('Email').fill('visitor@example.test');
     await page.getByLabel('Password').fill('wrong-password');
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByRole('status', { name: 'TikTools web' })).toContainText(message);
-    await expect(page.getByText('Use TikTools on desktop without signing in.')).toBeVisible();
+    await expect(page.getByRole('status', { name: 'RemakeLive Studio web' })).toContainText(message);
+    await expect(page.getByText('Use RemakeLive Studio on desktop without signing in.')).toBeVisible();
     const download = page.getByRole('link', { name: 'Download the desktop app' });
     await expect(download).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('textbox', { name: 'Creator', exact: true })).toHaveCount(0);
@@ -98,7 +98,7 @@ for (const { failure, message } of [
     await page.getByLabel('Email').fill('visitor@example.test');
     await page.locator('#login-password').fill('web-test-password');
     await page.locator('button[type=submit]').click();
-    await expect(page.getByRole('status', { name: 'TikTools web' })).toContainText(message);
+    await expect(page.getByRole('status', { name: 'RemakeLive Studio web' })).toContainText(message);
     await expect(page.locator('[data-live-empty]')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Download the desktop app' })).toBeVisible();
     if (failure === 503) {

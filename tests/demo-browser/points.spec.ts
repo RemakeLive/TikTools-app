@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('the phone leaderboard keeps global ranks, filters totals and leaves scoring rules reachable', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 566 });
-  await page.goto('/TikTools-app/demo/?scenario=points&locale=en');
+  await page.goto('/remakelive-studio/demo/?scenario=points&locale=en');
   const board = page.locator('[data-guide="points-leaderboard"]');
   const rows = board.locator('tbody tr');
   const scores = board.locator('.leaderboard-table__metrics strong');

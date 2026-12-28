@@ -1,4 +1,4 @@
-//! The one process-wide rustls crypto provider for TikTools binaries.
+//! The one process-wide rustls crypto provider for RemakeLive Studio binaries.
 //!
 //! Libraries never choose a provider. Each application calls
 //! [`ensure_default_crypto_provider`] once at startup; the provider it installs

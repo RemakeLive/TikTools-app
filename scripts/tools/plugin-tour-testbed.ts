@@ -39,7 +39,7 @@ function hostSource(): string {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>TikTools plugin tour testbed</title>
+  <title>RemakeLive Studio plugin tour testbed</title>
   <style>
     body { margin: 0; min-height: 100vh; box-sizing: border-box; padding: 20px; color: #eee; background: #080810; font-family: system-ui, sans-serif; }
     h1 { margin: 0 0 10px; font-size: 20px; }

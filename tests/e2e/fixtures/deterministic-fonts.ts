@@ -184,7 +184,7 @@ export async function waitForDeterministicFonts(page: Page): Promise<void> {
       if (!rootStyle.getPropertyValue('--font-family').includes(sans)) missing.push(`${sans} token`);
       if (!rootStyle.getPropertyValue('--font-family-mono').includes(mono)) missing.push(`${mono} token`);
       for (const family of [sans, mono]) {
-        const loaded = await document.fonts.load(`13px "${family}"`, 'TikTools');
+        const loaded = await document.fonts.load(`13px "${family}"`, 'RemakeLive Studio');
         if (loaded.length === 0) missing.push(`${family} file`);
       }
       if (missing.length > 0) throw new Error(`Deterministic e2e fonts unavailable: ${missing.join(', ')}`);

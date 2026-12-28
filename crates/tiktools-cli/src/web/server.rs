@@ -42,7 +42,7 @@ pub(super) async fn start(
     }
     let join_base = join_origin.unwrap_or_else(|| origin.clone());
     eprintln!(
-        "TikTools local browser: {origin}\nOne-use pairing code (valid {} minutes): {pairing}\nOne-click join: {} (same one-use code, valid {} minutes)",
+        "RemakeLive Studio local browser: {origin}\nOne-use pairing code (valid {} minutes): {pairing}\nOne-click join: {} (same one-use code, valid {} minutes)",
         PAIRING_TTL_SECS / 60,
         join_link(&join_base, &pairing),
         PAIRING_TTL_SECS / 60

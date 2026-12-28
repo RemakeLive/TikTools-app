@@ -12,7 +12,7 @@ import {
 import { stageAsset, stageDigest, stageRelease, stageVersion } from '../../../src/web/demo/alerts/release.ts';
 import { defined } from '../../shared/index.ts';
 
-const base = '/TikTools-app/';
+const base = '/remakelive-studio/';
 const encoder = new TextEncoder();
 const bytes = (value: string) => encoder.encode(value);
 const hash = (value: Uint8Array) => createHash('sha256').update(value).digest('hex');
@@ -161,9 +161,10 @@ describe('manifest ownership and artifact provenance', () => {
   }));
 
   test('resolves the actual release repository instead of silently choosing the workflow fork', () => {
-    expect(publicationRepository({ RELEASE_REPO: 'RemakeLive/TikTools-app', GITHUB_REPOSITORY: 'example/TikTools-app' })).toBe('RemakeLive/TikTools-app');
-    expect(publicationRepository({ GITHUB_REPOSITORY: 'example/TikTools-app' })).toBe('RemakeLive/TikTools-app');
-    expect(publicationRepository({ RELEASE_REPO: 'wrong/repo' }, 'RemakeLive/TikTools-app')).toBe('RemakeLive/TikTools-app');
+    expect(publicationRepository({ RELEASE_REPO: 'RemakeLive/remakelive-studio',
+      GITHUB_REPOSITORY: 'example/remakelive-studio' })).toBe('RemakeLive/remakelive-studio');
+    expect(publicationRepository({ GITHUB_REPOSITORY: 'example/remakelive-studio' })).toBe('RemakeLive/remakelive-studio');
+    expect(publicationRepository({ RELEASE_REPO: 'wrong/repo' }, 'RemakeLive/remakelive-studio')).toBe('RemakeLive/remakelive-studio');
     for (const target of ['https://github.com/a/b', '../bad', 'a/b/c', 'a/..']) expect(() => publicationRepository({}, target)).toThrow();
   });
 });
@@ -418,6 +419,18 @@ describe('both checked writers against real local Git conflicts', () => {
 });
 
 describe('multi-owner manifests on a shared gh-pages branch', () => {
+
+  test('migrates only the previous owner manifest from the former Pages base', async () => {
+    const owner = 'app';
+    const candidate = ownedArtifact(owner, { 'demo/index.html': 'docs' });
+    const old = bytes(JSON.stringify({ ...candidate.manifest, base: '/TikTools-app/' }));
+    const current = new Map<string, ExistingFile>();
+    for (const [path, value] of candidate.files) current.set(path, { mode: '100644', read: async () => value });
+    current.set(ownerManifestPath(owner), { mode: '100644', read: async () => old });
+    expect(() => parseSiteManifest(old, base, source, owner)).toThrow();
+    const plan = await planSiteUpdate(current, candidate, undefined, { owner });
+    expect(plan.writes.map((item) => item.path)).toContain(ownerManifestPath(owner));
+  });
   const ownedArtifact = (owner: string, values: Record<string, string>): SiteArtifact => {
     const base = artifact(values);
     const manifest: SiteManifest = { ...base.manifest, owner };

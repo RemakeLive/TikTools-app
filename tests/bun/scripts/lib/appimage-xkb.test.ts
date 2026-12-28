@@ -98,7 +98,7 @@ esac
 test.skipIf(process.platform !== 'linux')('AppImage restores signed provider bytes after ELF rewriting', async () => {
   const root = await mkdtemp(join(tmpdir(), 'provider bytes-'));
   const appDir = join(root, '.packager-test/.cargo-packager/appimage/tiktools-desktop.AppDir');
-  const staged = join(root, 'staging/TikTools/providers/example');
+  const staged = join(root, 'staging/RemakeLive-Studio/providers/example');
   const packaged = join(appDir, 'usr/lib/tiktools-desktop/providers/example');
   const plugin = repositoryPath('scripts/appimage/linuxdeploy-plugin-tiktoolswebkit.sh');
   const restore = () => Bun.spawnSync([

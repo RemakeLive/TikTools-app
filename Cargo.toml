@@ -51,8 +51,8 @@ version = "4.8.0-rc.1"
 edition = "2021"
 license = "MIT"
 rust-version = "1.100"
-repository = "https://github.com/RemakeLive/TikTools-app"
-homepage = "https://remakelive.github.io/TikTools-app/"
+repository = "https://github.com/RemakeLive/remakelive-studio"
+homepage = "https://remakelive.stream/remakelive-studio/"
 
 [workspace.dependencies]
 cloud-client = { git = "https://github.com/RemakeLive/RemakeBackend.git", rev = "30419e9bbc1673d1336ce4ba6f4724d398f40c9a" }

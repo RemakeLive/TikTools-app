@@ -24,7 +24,7 @@ test('packages signed cached assets without Cargo and rejects any modified input
     const pin = {
       ...metadata,
       source: 'providers/example',
-      repository: 'tiktools-provider-example',
+      repository: 'remakelive-studio-provider-example',
       publicKey: publicKey.export({ type: 'spki', format: 'der' }).subarray(-32).toString('hex'),
       artifacts: { [target]: hash(manifest) },
     };

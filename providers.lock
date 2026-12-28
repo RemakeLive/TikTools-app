@@ -12,7 +12,7 @@
       "source": "providers/tiktok",
       "signerRevision": "271ce9a4f5c8d2eda7c2899dc38f58c4a40b7d7e",
       "name": "TikTok LIVE",
-      "repository": "tiktools-provider-tiktok",
+      "repository": "remakelive-studio-provider-tiktok",
       "publicKey": "ba55dbcf6ad8f932bf9ec414a19a6af465b8fccda1d85da8780a4bf88c5e04bd",
       "artifacts": {
         "linux-x86_64": "efa4dc3c4d01509f408938cf0ad4cefac66e95f0f340b6fcf84dd00142a44e92",
@@ -25,7 +25,7 @@
       "protocol": 1,
       "source": "providers/twitch",
       "name": "Twitch",
-      "repository": "tiktools-provider-twitch",
+      "repository": "remakelive-studio-provider-twitch",
       "publicKey": "b445e70307e28edb18e1064ac628d00be7e447240bc68ad8476875e09e227932",
       "artifacts": {
         "linux-x86_64": "0256ee4f94e4aa666b82e675dba097b7ea535a82f038f4412be7130bfd2c3dec",

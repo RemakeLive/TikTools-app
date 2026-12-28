@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PRODUCT_NAME } from '@/shared/lib/product.ts';
 import { ownerIpc } from '@/shared/api/owner-ipc.ts';
 import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
 import IconLogOut from '@/shared/ui/icon/icons/IconLogOut.vue';
@@ -172,13 +173,13 @@ function onSelect(action: MenuAction): void {
         :aria-label="hosted.copy.value.home"
       >
         <template #icon><IconCompass :size="15" /></template>
-        TikTools
+        {{ PRODUCT_NAME }}
       </WebResourceLink>
       <BaseIconButton size="sm" :label="hosted.copy.value.signOut" @click="hosted.signOut()">
         <IconLogOut />
       </BaseIconButton>
     </nav>
     <component :is="accessory" v-else-if="accessory" />
-    <span v-else class="app-menu-bar__title">TikTools</span>
+    <span v-else class="app-menu-bar__title">{{ PRODUCT_NAME }}</span>
   </header>
 </template>

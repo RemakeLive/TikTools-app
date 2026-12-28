@@ -215,7 +215,7 @@ async function stageNapiVm(
     // Development never fails startup over optional native sources: skip the package.
     const missing = native.missing[0] ?? 'the native package';
     console.log(
-      `Skipping ${id}: native package source is missing ${siblingSourceDirectory(repositoryRoot, missing)} (clone ${missing} beside TikTools, or declare nativeLibs with native-libs.lock.json to fetch from).`,
+      `Skipping ${id}: native package source is missing ${siblingSourceDirectory(repositoryRoot, missing)} (clone ${missing} beside RemakeLive Studio, or declare nativeLibs with native-libs.lock.json to fetch from).`,
     );
     return false;
   }
@@ -237,7 +237,7 @@ async function stageNapiVm(
 /**
  * Stage development plugins from the optional external plugin checkout.
  * A missing checkout, or one package that fails to build, never blocks
- * TikTools startup: it is reported and skipped.
+ * RemakeLive Studio startup: it is reported and skipped.
  */
 export async function prepareDevelopmentPlugins(): Promise<string> {
   // This root contains only generated packages. Never load removed or failed
@@ -248,7 +248,7 @@ export async function prepareDevelopmentPlugins(): Promise<string> {
   if (!pluginsRepository) {
     console.log(
       `No external plugin checkout found. ` +
-        `Clone ${PLUGINS_REPO_NAME} beside TikTools or set ${PLUGINS_REPO_ENV} to stage the external examples.`,
+        `Clone ${PLUGINS_REPO_NAME} beside RemakeLive Studio or set ${PLUGINS_REPO_ENV} to stage the external examples.`,
     );
   }
   // Heavy plugins (local neural models) can be forced out of dev staging so

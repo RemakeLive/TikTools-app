@@ -1,4 +1,4 @@
-//! Run from the pinned host workspace with run.sh, without linking TikTools.
+//! Run from the pinned host workspace with run.sh, without linking RemakeLive Studio.
 use futures_util::{SinkExt, StreamExt};
 use remakelive_host::{ipc, rpc, stdio, websocket, Dispatch, HostBuilder};
 use serde_json::{json, Value};
@@ -106,11 +106,18 @@ async fn check_webview(requests: &[&str], expected: &[Value]) {
     let builder = remakelive_webview::WebViewBuilder::new()
         .with_url("remake-conformance://app/index.html")
         .with_navigation_handler(|url| url == "remake-conformance://app/index.html")
-        .with_custom_protocol("remake-conformance".into(), |_,_| remakelive_webview::http::Response::builder().header("content-type","text/html").body(std::borrow::Cow::Borrowed((
-            r#"<meta charset="utf-8"><script>
+        .with_custom_protocol("remake-conformance".into(), |_, _| {
+            remakelive_webview::http::Response::builder()
+                .header("content-type", "text/html")
+                .body(std::borrow::Cow::Borrowed(
+                    (r#"<meta charset="utf-8"><script>
         window.receive = raw => window.ipc.postMessage(JSON.stringify(JSON.parse(raw)));
         window.ipc.postMessage("ready");
-        </script>"#).as_bytes())).unwrap());
+        </script>"#)
+                        .as_bytes(),
+                ))
+                .unwrap()
+        });
     let builder = webview::bridge(builder, move |s| {
         let _ = tx.try_send(s.to_owned());
     });

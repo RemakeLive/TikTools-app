@@ -40,10 +40,10 @@ test('a new web account can sign out locally even when revocation is offline', a
   await page.route('**/v1/session', route => route.fulfill({ status: 503 }));
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeEnabled();
-  await expect(page.getByRole('status', { name: 'TikTools web' })).toContainText('Server sign-out could not be confirmed');
+  await expect(page.getByRole('status', { name: 'RemakeLive Studio web' })).toContainText('Server sign-out could not be confirmed');
   await page.reload();
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeEnabled();
-  await expect(page.getByRole('status', { name: 'TikTools web' })).toBeEmpty();
+  await expect(page.getByRole('status', { name: 'RemakeLive Studio web' })).toBeEmpty();
 });
 
 test('clipboard failure keeps the overlay URL available for manual copy', async ({ page }) => {
@@ -55,7 +55,7 @@ test('clipboard failure keeps the overlay URL available for manual copy', async 
   await openController(page);
   await installStage(page);
   await page.locator('[data-overlay-copy]').getByRole('button').click();
-  await expect(page.getByRole('status', { name: 'TikTools web' })).toHaveText(
+  await expect(page.getByRole('status', { name: 'RemakeLive Studio web' })).toHaveText(
     'The overlay URL could not be copied. Select the URL and copy it manually.',
   );
   await expect(page.getByRole('button', { name: 'Copied' })).toHaveCount(0);
@@ -88,7 +88,7 @@ test('reduced motion applies to the workspace and both Stage previews', async ({
   await openTab(page, 'Settings');
   await toggle.click();
   await page.getByRole('button', { name: 'Save preferences' }).click();
-  await expect(page.getByRole('status', { name: 'TikTools web' })).toHaveText('Preferences saved to RemakeBackend.');
+  await expect(page.getByRole('status', { name: 'RemakeLive Studio web' })).toHaveText('Preferences saved to RemakeBackend.');
   await page.reload();
   await expect(page.locator('[data-stage-alerts]')).toBeVisible();
   await openTab(page, 'Settings');
@@ -136,7 +136,7 @@ test('sign-out clears preferences and ignores a delayed save response', async ({
   const response = page.waitForResponse('**/v1/documents/preferences');
   release.resolve();
   await response;
-  await expect(page.getByRole('status', { name: 'TikTools web' })).toBeEmpty();
+  await expect(page.getByRole('status', { name: 'RemakeLive Studio web' })).toBeEmpty();
   await expect(page.getByText('preferences · r999')).toHaveCount(0);
 });
 
@@ -169,5 +169,5 @@ test('storage restrictions and pending Stage requests do not block logout', asyn
   release.resolve();
   await response;
   await expect(page.locator('[data-stage-alerts]')).toHaveCount(0);
-  await expect(page.getByRole('status', { name: 'TikTools web' })).toBeEmpty();
+  await expect(page.getByRole('status', { name: 'RemakeLive Studio web' })).toBeEmpty();
 });

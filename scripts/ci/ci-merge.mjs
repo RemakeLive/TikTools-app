@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 
 const validSha = (s) => typeof s === 'string' && /^[a-f0-9]{40}$/.test(s);
-const repo = 'RemakeLive/TikTools-app';
+const repo = 'RemakeLive/remakelive-studio';
 
 export function checkout(sha) {
   if (!validSha(sha)) return null;

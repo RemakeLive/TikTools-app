@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
-export const entry = '/TikTools-app/app/?locale=en';
+export const entry = '/remakelive-studio/app/?locale=en';
 
 export async function signIn(page: Page, email = 'creator@example.test') {
   await page.goto(entry);

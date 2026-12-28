@@ -16,14 +16,14 @@ which also exposes the `package.json` scripts `start`, `dev`, `build`, `lint`, `
 Frontend lint combines `ci/lint-custom.ts` with the Vize content mapper on TypeScript 7.1.
 The frontend and demo builds use the Vize Vite plugin. The root
 TypeScript configuration is the source of truth for Vite module aliases.
-Run `bun scripts/task.ts frontend-typecheck:vize` for types alone. Documentation checks live in RemakeLive/TikTools-site.
+Run `bun scripts/task.ts frontend-typecheck:vize` for types alone. Documentation checks live in RemakeLive/remakelive-studio-site.
 
 `ci/ci-scope.mjs` selects CI domains from the compared paths. For a change confined
 to Bun library tests (including installer and provider packaging fixtures),
 `frontend-checks` runs the existing Bun suite without building the native host.
 Production build and release scripts, native integration and cross-platform
 tooling test exceptions, shared lockfiles and unknown paths retain the full
-fallback. See [#428](https://github.com/RemakeLive/TikTools-app/issues/428).
+fallback. See [#428](https://github.com/RemakeLive/remakelive-studio/issues/428).
 
 ## Run the Web app, Stage and RemakeBackend locally
 
@@ -106,7 +106,7 @@ Use the local browser suite above to verify authentication and workspace behavio
 
 ## Documentation paths
 
-Documentation lives in RemakeLive/TikTools-site. This repo publishes the
+Documentation lives in RemakeLive/remakelive-studio-site. This repo publishes the
 data it renders: `scripts/build/generate-site-artifacts.ts` emits
 `api/v1/site-api.json` (demo/tours/showcase/component APIs) plus the
 RPC/CLI/event contracts from `contracts/`, and the manual
@@ -241,7 +241,7 @@ host. This experiment leaves Actions credentials and the offline adapter unchang
 ## Bundle LIVE providers
 
 Portable packaging downloads only the signed providers named in `providers.lock` under `defaultBundle` by default. Set `TIKTOOLS_BUNDLED_PROVIDERS=org.remakelive.twitch` for a Twitch-only bundle or supply a comma-separated list of IDs. The launcher in
-`providers/tiktok` pins a commit of [the standalone provider](https://github.com/RemakeLive/tiktools-provider-tiktok). The release pin in
+`providers/tiktok` pins a commit of [the standalone provider](https://github.com/RemakeLive/remakelive-studio-provider-tiktok). The release pin in
 `providers.lock` fixes the manifest version, protocol and signer revision.
 Packaging verifies the manifest digest, Ed25519 signature and executable SHA-256 before staging. See [provider releases](../providers/README.md#signed-binary-distribution) for the release and cache policy.
 
@@ -255,10 +255,10 @@ a compatible `provider.json`, `Cargo.toml` and `Cargo.lock` to build that
 checkout. Use `TIKTOOLS_NO_BUNDLED_PROVIDERS=1` to stage an empty provider
 directory for the portable release or development build.
 
-### Build the provider outside TikTools
+### Build the provider outside RemakeLive Studio
 
 The export fetches the pinned Git commit, including fixtures, lockfile and the shared SDK pin. It requires network access.
-Cargo can then resolve the provider without the TikTools checkout.
+Cargo can then resolve the provider without the RemakeLive Studio checkout.
 
 ```sh
 bun scripts/release/export-tiktok-provider.ts ../tiktools-provider-tiktok
@@ -305,25 +305,25 @@ only its separate compiled dependency archive. A dash means no save.
 
 | Actions run | Linux restore/save | Windows restore/save | MSRV restore/save |
 | --- | ---: | ---: | ---: |
-| [remake 51055782612](https://github.com/RemakeLive/TikTools-app/actions/runs/51055782612) | 20.0/12.2 | 19.2/35.1 | miss/7.3 |
-| [#489 first](https://github.com/RemakeLive/TikTools-app/actions/runs/51058561117) | 25.6/– | 20.0/– | miss/– |
-| [#489 update](https://github.com/RemakeLive/TikTools-app/actions/runs/51069982498) | 15.8/13.8 | 19.8/– | miss/– |
-| [remake 51073677303](https://github.com/RemakeLive/TikTools-app/actions/runs/51073677303) | 27.5/13.4 | 19.1/30.6 | miss/5.0 |
-| [#490](https://github.com/RemakeLive/TikTools-app/actions/runs/51078524903) | 23.8/– | 19.1/– | miss/– |
-| [remake 51082553932](https://github.com/RemakeLive/TikTools-app/actions/runs/51082553932) | 19.6/14.4 | 21.8/51.8 | miss/6.9 |
+| [remake 51055782612](https://github.com/RemakeLive/remakelive-studio/actions/runs/51055782612) | 20.0/12.2 | 19.2/35.1 | miss/7.3 |
+| [#489 first](https://github.com/RemakeLive/remakelive-studio/actions/runs/51058561117) | 25.6/– | 20.0/– | miss/– |
+| [#489 update](https://github.com/RemakeLive/remakelive-studio/actions/runs/51069982498) | 15.8/13.8 | 19.8/– | miss/– |
+| [remake 51073677303](https://github.com/RemakeLive/remakelive-studio/actions/runs/51073677303) | 27.5/13.4 | 19.1/30.6 | miss/5.0 |
+| [#490](https://github.com/RemakeLive/remakelive-studio/actions/runs/51078524903) | 23.8/– | 19.1/– | miss/– |
+| [remake 51082553932](https://github.com/RemakeLive/remakelive-studio/actions/runs/51082553932) | 19.6/14.4 | 21.8/51.8 | miss/6.9 |
 
 Both #489 runs restored the same Linux (1,287,051,484 bytes) and Windows
 (614,967,631 bytes) inputs. The update saved 1,287,072,390 bytes on Linux.
 The next two remake runs saved 1,286,984,082 and 1,287,064,786 bytes on Linux,
 616,283,003 and 616,332,705 on Windows, and 435,056,191 and 422,168,753 for
-MSRV. [#491](https://github.com/RemakeLive/TikTools-app/actions/runs/51084472691)
+MSRV. [#491](https://github.com/RemakeLive/remakelive-studio/actions/runs/51084472691)
 restored the last Windows inputs in 24.2s and the MSRV job restored the last
 Linux inputs in 23.6s. Compiled MSRV misses alone cannot establish eviction.
 
 Keep the current single Linux input writer and push-only Windows and MSRV
 saves. Preserve runner, compiler and profile boundaries. The historical
 full-target saves cost 124s and 146s for 6,479,560,933 and 6,742,027,535 bytes
-on #207 and #222. A [remake restore](https://github.com/RemakeLive/TikTools-app/actions/runs/48933750511/job/150502086055)
+on #207 and #222. A [remake restore](https://github.com/RemakeLive/remakelive-studio/actions/runs/48933750511/job/150502086055)
 took 199s. Restoring full targets on PRs would need matched compile savings
 to justify that cost. These observations support keeping the current policy
 without claiming a wall-clock speedup or changing coverage.
@@ -331,7 +331,7 @@ without claiming a wall-clock speedup or changing coverage.
 ### Cloud wire contract updates (#171)
 
 RemakeBackend owns the wire types, portable collection rules and version
-changes. TikTools consumes that exact Git revision from the workspace
+changes. RemakeLive Studio consumes that exact Git revision from the workspace
 manifest and keeps native preferences, storage and session handling local.
 Test changes in the backend checkout with `cargo test --locked -p cloud-contracts`.
 Update the app revision and Cargo.lock together, then run
@@ -362,7 +362,7 @@ check, and summed runner seconds across the workflow, excluding queue time.
 It does not download logs or need any remote store credentials.
 
 ```sh
-gh api 'repos/RemakeLive/TikTools-app/actions/runs/51089321673/jobs?filter=latest&per_page=100' |
+gh api 'repos/RemakeLive/remakelive-studio/actions/runs/51089321673/jobs?filter=latest&per_page=100' |
   node scripts/ci/rust-lane-report.mjs
 ```
 
@@ -416,8 +416,8 @@ at least 30 minutes. Step names stay separate across workflow revisions.
 
 On December 21–22, 2026, 35 of the 42 green first attempts in the latest 70
 CI runs included all four lanes. Seven lacked a successful Linux Forge lane.
-The window spans [50880181012](https://github.com/RemakeLive/TikTools-app/actions/runs/50880181012)
-through [51094986595](https://github.com/RemakeLive/TikTools-app/actions/runs/51094986595).
+The window spans [50880181012](https://github.com/RemakeLive/remakelive-studio/actions/runs/50880181012)
+through [51094986595](https://github.com/RemakeLive/remakelive-studio/actions/runs/51094986595).
 These are elapsed seconds, excluding initial queue time. Failed and partial
 runs are outside this baseline.
 
@@ -450,7 +450,7 @@ or a private remote store.
 
 - After `cargo fetch --locked`, compare the pinned JS client inventory with
   published asset digests. Run
-  `gh api repos/RemakeLive/tiktools-js-runtime/releases/tags/v0.1.2 | node scripts/ci/check-js-release.mjs`.
+  `gh api repos/RemakeLive/remakelive-studio-js-runtime/releases/tags/v0.1.2 | node scripts/ci/check-js-release.mjs`.
   Use the tag in the pinned client's `runtimes.lock` after an upgrade.
   All six targets, the inventory, its signature and public key matched for
   v0.1.2. Its release commit `6dcbaca639ad6622c18c778fdc47e9a416747fc5`

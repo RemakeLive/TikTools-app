@@ -91,7 +91,7 @@ async function exportCurrent(): Promise<void> {
   notice.value = '';
   const manifest = await account.createBackup();
   if (manifest) {
-    saveAsFile(manifest, 'tiktools-cloud-backup');
+    saveAsFile(manifest, 'remakelive-studio-cloud-backup');
     notice.value = t('account.backup.done');
   }
 }

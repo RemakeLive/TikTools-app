@@ -5,6 +5,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { normalizeVersion } from './bump-version.ts';
 import { verifyInstaller } from '../lib/verify-installers.ts';
+import { desktopAssetPrefix } from '../lib/release-assets.ts';
 
 const root = resolve(import.meta.dir, '../..');
 const tag = process.env.RELEASE_TAG;
@@ -34,7 +35,7 @@ async function run(args: string[], env: Record<string, string | undefined> = pro
 }
 
 const releaseDir = join(root, 'release');
-const staging = join(releaseDir, 'staging', 'TikTools');
+const staging = join(releaseDir, 'staging', desktopAssetPrefix);
 const binary = join(staging, platform === 'windows-x86_64' ? 'tiktools-desktop.exe' : 'tiktools-desktop');
 await run([process.execPath, 'scripts/release/check-version.ts', '--binary'], { ...process.env, RELEASE_BINARY: binary });
 const packager = Bun.spawn(['cargo', 'packager', '--version'], { cwd: root, stdout: 'pipe', stderr: 'pipe' });
@@ -62,8 +63,14 @@ const output = await mkdtemp(join(releaseDir, '.packager-'));
 try {
   // linuxdeploy's bundled strip may not understand modern ELF RELR sections.
   const packagingEnv = { ...process.env, CARGO_PACKAGER_SIGN_PRIVATE_KEY: undefined, CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: undefined };
+  // cargo-packager 0.11.8 derives the NSIS directory, uninstall and publisher
+  // keys from these two strings. The preinstall section switches display names
+  // only after the installer has resolved the existing per-user installation.
+  const config = platform === 'windows-x86_64'
+    ? JSON.stringify({ ...Bun.TOML.parse(await Bun.file(join(root, 'Packager.toml')).text()), 'product-name': 'TikTools', publisher: 'TikTools' })
+    : 'Packager.toml';
   // linuxdeploy only discovers plugins on PATH, not next to its own AppImage.
-  await run(['cargo', 'packager', '--config', 'Packager.toml', '--formats', formats, '--out-dir', output],
+  await run(['cargo', 'packager', '--config', config, '--formats', formats, '--out-dir', output],
     appImageTools ? { ...packagingEnv, NO_STRIP: '1', PATH: `${appImageTools}:${process.env.PATH ?? ''}` } : packagingEnv);
   const files = await readdir(output);
   // AppImage names must not contain "linux": every AppImage targets Linux, so
@@ -76,7 +83,7 @@ try {
     if (matches.length !== 1) throw new Error(`expected one ${extension} installer, found ${matches.length}`);
     const format = extension === '.exe' ? 'nsis' : extension === '.deb' ? 'deb' : 'appimage';
     await verifyInstaller(staging, join(output, matches[0] as string), format, version);
-    const destination = join(releaseDir, `TikTools-${version}-${assetTarget(extension)}-installer${extension}`);
+    const destination = join(releaseDir, `${desktopAssetPrefix}-${version}-${assetTarget(extension)}-installer${extension}`);
     if (await lstat(destination).then(() => true, () => false)) throw new Error(`installer already exists: ${destination}`);
     validated.push({ source: join(output, matches[0] as string), destination });
   }

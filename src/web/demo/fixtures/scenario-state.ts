@@ -27,7 +27,7 @@ const fetchType = {
 const audioType = {
   id: 'audio.play', version: 1,
   title: { default: 'Play a sound', i18key: 'automation.action.audio.play.title' },
-  description: { default: 'Play a local audio file without copying it into TikTools.', i18key: 'automation.action.audio.play.description' },
+  description: { default: 'Play a local audio file without copying it into RemakeLive Studio.', i18key: 'automation.action.audio.play.description' },
   tag: 'audio', source: { kind: 'builtin' }, requiredCapabilities: ['audio.play'],
   fields: [
     { key: 'file', kind: 'media', label: { default: 'Audio file', i18key: 'automation.action.audio.play.field.file.label' }, value: '' },

@@ -11,12 +11,11 @@ gh() {
     echo requested
     return 0
   fi
-  [[ $* == 'api repos/example/test/pages --jq .html_url' ]] || return 1
-  echo https://example.test/root/
+  return 1
 }
 
 curl() {
-  [[ "${!#}" == "https://example.test/root/updates/$expected.json" ]] || return 1
+  [[ "${!#}" == "https://remakelive.stream/remakelive-studio/updates/$expected.json" ]] || return 1
   echo "{\"version\":\"${served:-${RELEASE_TAG#v}}\"}"
 }
 

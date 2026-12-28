@@ -45,14 +45,14 @@ fn config() -> TrayConfig {
         label: label.into(),
         enabled: true,
     };
-    let mut menu = vec![item(SHOW, "Show TikTools")];
+    let mut menu = vec![item(SHOW, "Show RemakeLive Studio")];
     if cfg!(debug_assertions) || cfg!(feature = "devtools") {
         menu.push(item(DEVTOOLS, "Open Developer Tools"));
     }
     menu.push(item(QUIT, "Quit"));
     TrayConfig {
         id: "tiktools-tray".into(),
-        title: "TikTools".into(),
+        title: "RemakeLive Studio".into(),
         width: icon::SIZE,
         height: icon::SIZE,
         rgba: icon::rgba(),

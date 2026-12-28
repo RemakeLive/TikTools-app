@@ -53,7 +53,7 @@ async function archive() {
   notice.value = '';
   try {
     const file = await documentArchive(props.files);
-    if (!disposed) downloadFile('tiktools-documents.zip', file);
+    if (!disposed) downloadFile('remakelive-studio-documents.zip', file);
   } catch {
     notice.value = labels.value.archiveFailed;
   } finally {

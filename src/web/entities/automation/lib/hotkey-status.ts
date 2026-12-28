@@ -143,5 +143,5 @@ export function rawHotkeyInputHint(
   if (summary.needsPermission) {
     return 'This trigger needs raw keyboard access on Wayland. Approve the automatic system authorization request to enable arbitrary key triggers.';
   }
-  return 'This trigger needs raw keyboard access on Wayland. TikTools will request it automatically when the behavior is enabled.';
+  return 'This trigger needs raw keyboard access on Wayland. RemakeLive Studio will request it automatically when the behavior is enabled.';
 }

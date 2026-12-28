@@ -38,7 +38,7 @@ impl ValidatedRelease {
 }
 
 /// Decode the packager-compatible static manifest format, then apply
-/// TikTools' policy. Callers must still authenticate the manifest and verify
+/// the release policy. Callers must still authenticate the manifest and verify
 /// the payload signature before installation.
 pub fn validate_manifest(
     bytes: &[u8],
@@ -77,18 +77,17 @@ pub fn validate_manifest(
     } else {
         target
     };
-    let expected_file = format!(
-        "TikTools-{}-{asset_target}-installer.{extension}",
-        release.version
-    );
-    // Current feeds publish under the RemakeLive organization. The repository
-    // moved twice (nglmercer, then memelser, then RemakeLive), so feeds
-    // published under either previous owner still carry those URLs until the
-    // next release regenerates them; those exact historical URLs stay trusted.
+    // The repository and filename prefix must match as a pair. Published
+    // signatures cover historical URLs, including both former owners.
     let mut expected_paths = Vec::new();
-    for owner in ["RemakeLive", "memelser", "nglmercer"] {
+    for (repository, product) in [
+        ("RemakeLive/remakelive-studio", "RemakeLive-Studio"),
+        ("RemakeLive/TikTools-app", "TikTools"),
+        ("memelser/TikTools-app", "TikTools"),
+        ("nglmercer/TikTools-app", "TikTools"),
+    ] {
         let mut prefix_url = Url::parse(&format!(
-            "https://github.com/{owner}/TikTools-app/releases/download/"
+            "https://github.com/{repository}/releases/download/"
         ))
         .expect("static release origin is valid");
         prefix_url
@@ -98,8 +97,11 @@ pub fn validate_manifest(
             .push(&format!("v{}", release.version))
             .push("");
         let prefix = prefix_url.path().to_owned();
-        expected_paths.push(format!("{prefix}{expected_file}"));
-        if target == "linux-x86_64" {
+        expected_paths.push(format!(
+            "{prefix}{product}-{}-{asset_target}-installer.{extension}",
+            release.version
+        ));
+        if product == "TikTools" && target == "linux-x86_64" {
             // Published channel heads before the asset-name fix used the full
             // target in the AppImage file. Keep verifying those exact historical
             // URLs so old feeds remain readable; new manifests still use the

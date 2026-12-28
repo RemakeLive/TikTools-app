@@ -1,48 +1,48 @@
 <span id="tiktools"></span><span id="tiktools-"></span>
-# TikTools
+# RemakeLive Studio
 
-TikTools connects your Windows or Linux desktop to a TikTok LIVE: it shows
-chat and engagement events, keeps viewer points, and runs automation rules
-locally on your computer. An optional native CLI adds a headless workflow,
-including Termux on Android.
+Follow TikTok LIVE chat, reward viewers with points, and trigger alerts in OBS.
+Sign in to use the web app or run Studio locally on Windows and Linux without an account.
+Desktop also supports Twitch and Kick. The command line works with Termux on Android.
 
-[Download a release](https://github.com/RemakeLive/TikTools-app/releases) ·
-[Latest stable](https://github.com/RemakeLive/TikTools-app/releases/latest) ·
-[Interactive demo](https://remakelive.github.io/TikTools-app/demo/)
+[Open the web app](https://remakelive.stream/remakelive-studio/app/) ·
+[Download a release](https://github.com/RemakeLive/remakelive-studio/releases) ·
+[Latest stable](https://github.com/RemakeLive/remakelive-studio/releases/latest) ·
+[Interactive demo](https://remakelive.stream/remakelive-studio/demo/)
 
-[![TikTools: connect to a LIVE, watch events, automate reactions and reward viewers](assets/intro.webp)](https://remakelive.github.io/TikTools-app/demo/)
+[![RemakeLive Studio: connect to a LIVE, watch events, automate reactions and reward viewers](https://remakelive.stream/remakelive-studio/social/remakelive-studio.png)](https://remakelive.stream/remakelive-studio/demo/)
 
 Documentation in your language:
-[English](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/index.md) ·
-[Español](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/es/user/index.md) ·
-[Português](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/pt/user/index.md) ·
-[Français](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/fr/user/index.md) ·
-[简体中文](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/zh/user/index.md) ·
-[日本語](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/ja/user/index.md)
+[English](https://remakelive.stream/remakelive-studio/en/user/) ·
+[Español](https://remakelive.stream/remakelive-studio/es/user/) ·
+[Português](https://remakelive.stream/remakelive-studio/pt/user/) ·
+[Français](https://remakelive.stream/remakelive-studio/fr/user/) ·
+[简体中文](https://remakelive.stream/remakelive-studio/zh/user/) ·
+[日本語](https://remakelive.stream/remakelive-studio/ja/user/)
 
 <span id="what-it-includes"></span><span id="what-it-includes-"></span>
 <span id="quick-start"></span><span id="quick-start-"></span>
 
 ## For users
 
-Released binaries do not need Rust, Cargo or Bun. The path:
+The desktop installers include the dependencies you need.
 
 1. **Install** — pick a release asset for your system and follow the
-   [installation guide](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/installation.md).
+   [installation guide](https://remakelive.stream/remakelive-studio/en/user/installation.html).
 2. **Connect** — enter a creator who is LIVE in
-   [your first LIVE](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/first-live.md).
+   [your first LIVE](https://remakelive.stream/remakelive-studio/en/user/first-live.html).
 3. **Explore** — feed, points, automations and plugins:
 
 | Guide | What it covers |
 | --- | --- |
-| [Live feed](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/live/feed.md) | Inspect events, filters and the viewer inspector |
-| [Points](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/points/rules.md) | Viewer point rules, rankings and statistics |
-| [Automations](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/automations/index.md) | Events, actions, variables and templates |
-| [Plugins](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/plugins/index.md) | Install optional integrations |
-| [Cloud](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/cloud/account.md) | Account, cloud backups with restore review, plan usage and shared library |
-| [Settings](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/preferences/index.md) | Preferences, local backups and restores |
-| [Termux](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/termux.md) | Native CLI workflow on Android |
-| [Updates](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/updates.md) | Manual updates and their limits |
+| [Live feed](https://remakelive.stream/remakelive-studio/en/user/live/feed.html) | Inspect events, filters and the viewer inspector |
+| [Points](https://remakelive.stream/remakelive-studio/en/user/points/rules.html) | Viewer point rules, rankings and statistics |
+| [Automations](https://remakelive.stream/remakelive-studio/en/user/automations/) | Events, actions, variables and templates |
+| [Plugins](https://remakelive.stream/remakelive-studio/en/user/plugins/) | Install optional integrations |
+| [Cloud](https://remakelive.stream/remakelive-studio/en/user/cloud/account.html) | Account, cloud backups with restore review, plan usage and shared library |
+| [Settings](https://remakelive.stream/remakelive-studio/en/user/preferences/) | Preferences, local backups and restores |
+| [Termux](https://remakelive.stream/remakelive-studio/en/user/termux.html) | Native CLI workflow on Android |
+| [Updates](https://remakelive.stream/remakelive-studio/en/user/updates.html) | Manual updates and their limits |
 
 Something broken? In the desktop app, Diagnostics has no sidebar entry: select
 **View logs** on the failing status (LIVE connection, plugin server, account or
@@ -55,9 +55,9 @@ of the matching guide.
 
 The full documentation, landing page and an interactive demo with
 fictional data are published at
-[remakelive.github.io/TikTools-app](https://remakelive.github.io/TikTools-app/en/user/).
+[remakelive.stream/remakelive-studio](https://remakelive.stream/remakelive-studio/).
 Documentation sources live in
-[RemakeLive/TikTools-site](https://github.com/RemakeLive/TikTools-site);
+[RemakeLive/remakelive-studio-site](https://github.com/RemakeLive/remakelive-studio-site);
 this repo publishes the demo bundle and the `api/v1/` data contract it
 consumes. To run the demo locally:
 
@@ -65,8 +65,8 @@ consumes. To run the demo locally:
 bun scripts/task.ts demo dev
 ```
 
-Then open the demo at `http://127.0.0.1:4174/TikTools-app/demo/`. Details:
-[docs and demo development](https://remakelive.github.io/TikTools-app/en/developer/demo.html).
+Then open the demo at `http://127.0.0.1:4174/remakelive-studio/demo/`. Details:
+[docs and demo development](https://remakelive.stream/remakelive-studio/en/developer/demo.html).
 
 <span id="commands"></span><span id="commands-"></span>
 <span id="development-quality"></span><span id="development--quality"></span><span id="development--quality-"></span>
@@ -77,7 +77,7 @@ Then open the demo at `http://127.0.0.1:4174/TikTools-app/demo/`. Details:
 ## For developers
 
 Requirements: Bun 1.5.0, Rust 1.95+, platform toolchain per
-[development setup](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/developer/setup.md).
+[development setup](https://remakelive.stream/remakelive-studio/en/developer/setup.html).
 
 ```sh
 bun ci          # install from the committed lockfile
@@ -86,19 +86,19 @@ bun run start   # desktop host + Vite dev server
 
 | Guide | What it covers |
 | --- | --- |
-| [Developer overview](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/developer/index.md) | Architecture and how to choose your dev loop |
+| [Developer overview](https://remakelive.stream/remakelive-studio/en/developer/) | Architecture and how to choose your dev loop |
 | [Minimal cloud SDK and CLI](crates/tiktools-minimal-cloud/README.md) | Run the experimental Rust client against a disposable local server |
-| [Setup](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/developer/setup.md) | Platform toolchains and first build |
-| [Testing](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/developer/testing.md) | Unit, contract, E2E and site verification |
-| [Control API](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/developer/control-api.md) | Typed JSON-RPC surface every client uses; [versioned schemas](contracts/README.md) |
-| [Agents & SDK](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/developer/agents.md) | Build scripts/agents against the host |
+| [Setup](https://remakelive.stream/remakelive-studio/en/developer/setup.html) | Platform toolchains and first build |
+| [Testing](https://remakelive.stream/remakelive-studio/en/developer/testing.html) | Unit, contract, E2E and site verification |
+| [Control API](https://remakelive.stream/remakelive-studio/en/developer/control-api.html) | Typed JSON-RPC surface every client uses; [versioned schemas](contracts/README.md) |
+| [Agents & SDK](https://remakelive.stream/remakelive-studio/en/developer/agents.html) | Build scripts/agents against the host |
 | [LIVE providers](providers/README.md) | Bundle, replace or develop a standalone LIVE provider |
-| [Plugins](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/developer/plugins/quickstart.md) | Author runtime plugin packages |
-| [Frontend](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/developer/frontend.md) | Vue structure, stores and conventions |
-| [Contributing](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/developer/contributing.md) | Checks, CI requirements and release policy |
+| [Plugins](https://remakelive.stream/remakelive-studio/en/developer/plugins/quickstart.html) | Author runtime plugin packages |
+| [Frontend](https://remakelive.stream/remakelive-studio/en/developer/frontend.html) | Vue structure, stores and conventions |
+| [Contributing](https://remakelive.stream/remakelive-studio/en/developer/contributing.html) | Checks, CI requirements and release policy |
 
 Example plugins live in the separate
-[`plugins-example-tiktools`](https://github.com/RemakeLive/plugins-example-tiktools)
+[`plugins-example-tiktools`](https://github.com/RemakeLive/remakelive-studio-plugins)
 repository. The app and its CI work without it. Twitch uses the
 [standalone LIVE provider](providers/README.md).
 
@@ -112,9 +112,9 @@ bun x --no-install vitest run --config vitest.catalog.config.ts
 bun scripts/dev/test-plugin-frame.ts
 ```
 
-[Twitch](https://github.com/RemakeLive/tiktools-provider-twitch) and
-[TikTok](https://github.com/RemakeLive/tiktools-provider-tiktok) use the same
-[LIVE provider SDK](https://github.com/RemakeLive/tiktools-provider-sdk).
+[Twitch](https://github.com/RemakeLive/remakelive-studio-provider-twitch) and
+[TikTok](https://github.com/RemakeLive/remakelive-studio-provider-tiktok) use the same
+[LIVE provider SDK](https://github.com/RemakeLive/remakelive-studio-provider-sdk).
 Choose the platforms to ship with [the bundle settings](providers/README.md).
 
 ## License

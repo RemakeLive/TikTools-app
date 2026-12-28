@@ -1,5 +1,5 @@
 {
-  "repository": "RemakeLive/tiktools-toolchain",
+  "repository": "RemakeLive/remakelive-studio-toolchain",
   "tag": "tools-v0.1.4",
   "sha256": {
     "tiktools-plugin-linux-x64": "9ee4693f7f743fdf3000918bac1c454be39325cb50ae6ff2208617778c00345b",

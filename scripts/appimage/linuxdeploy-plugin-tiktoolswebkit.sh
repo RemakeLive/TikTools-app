@@ -27,7 +27,10 @@ restore_provider_executables() {
   [[ -d "$packaged" ]] || return 0
   # The output is release/.packager-*/.cargo-packager/appimage/*.AppDir.
   # Resolve against the AppDir, independent of the plugin cache and cwd.
-  staged="$(realpath -e "$appdir/../../../../staging/TikTools/providers")" || return 1
+  staged="$appdir/../../../../staging/RemakeLive-Studio/providers"
+  # Recovery uses this helper with the staging layout from the original tag.
+  if [[ ! -d "$staged" ]]; then staged="$appdir/../../../../staging/TikTools/providers"; fi
+  staged="$(realpath -e "$staged")" || return 1
   for binary in "$staged"/*/*; do
     [[ -f "$binary" && -x "$binary" ]] || continue
     relative="${binary#"$staged"/}"

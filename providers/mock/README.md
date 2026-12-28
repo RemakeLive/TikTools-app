@@ -17,7 +17,7 @@ tiktools provider link "$demo_provider"
 tiktools provider info org.remakelive.mock
 ```
 
-With TikTools running, send a subscription request using the same CLI profile.
+With RemakeLive Studio running, send a subscription request using the same CLI profile.
 The session and events appear through the host's regular LIVE ingestion route.
 
 ```bash

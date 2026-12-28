@@ -68,7 +68,7 @@ pub fn builtin_action_types() -> Vec<Value> {
             "id": "core.decision",
             "version": 1,
             "title": text("Decision", "automation.action.core.decision.title"),
-            "description": text("Set the host moderation decision for matching messages. This control action never executes as an effect; TikTools applies it to the selected targets.", "automation.action.core.decision.description"),
+            "description": text("Set the host moderation decision for matching messages. This control action never executes as an effect; RemakeLive Studio applies it to the selected targets.", "automation.action.core.decision.description"),
             "tag": "moderation",
             "source": {"kind": "builtin"},
             "requiredCapabilities": [],
@@ -143,13 +143,13 @@ pub fn builtin_action_types() -> Vec<Value> {
             "id": "audio.play",
             "version": 1,
             "title": text("Play a sound", "automation.action.audio.play.title"),
-            "description": text("Play a local audio file without copying it into TikTools.", "automation.action.audio.play.description"),
+            "description": text("Play a local audio file without copying it into RemakeLive Studio.", "automation.action.audio.play.description"),
             "tag": "audio",
             "source": {"kind": "builtin"},
             "requiredCapabilities": ["audio.play"],
             "fields": [
                 field("file", "Audio file", "media", "", "automation.action.audio.play.field.file.label", json!({
-                    "hint": text("Select an existing audio file. TikTools stores a path-backed reference and validates it again when it plays.", "automation.action.audio.play.field.file.hint")
+                    "hint": text("Select an existing audio file. RemakeLive Studio stores a path-backed reference and validates it again when it plays.", "automation.action.audio.play.field.file.hint")
                 })),
                 field("volume", "Volume", "range", "1", "automation.action.audio.play.field.volume.label", json!({
                     "hint": text("A value from 0 (silent) to 1 (full volume).", "automation.action.audio.play.field.volume.hint"),

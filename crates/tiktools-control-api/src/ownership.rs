@@ -80,7 +80,7 @@ mod platform {
             unsafe { CloseHandle(mutex) };
             return Err(io::Error::new(
                 io::ErrorKind::AddrInUse,
-                "a TikTools control host already owns the local IPC endpoint",
+                "a RemakeLive Studio control host already owns the local IPC endpoint",
             ));
         }
         Ok(super::ControlHostGuard {
@@ -148,7 +148,7 @@ mod platform {
             if error.raw_os_error() == Some(libc::EWOULDBLOCK) {
                 return Err(io::Error::new(
                     io::ErrorKind::AddrInUse,
-                    "a TikTools control host already owns the local IPC endpoint",
+                    "a RemakeLive Studio control host already owns the local IPC endpoint",
                 ));
             }
             return Err(error);

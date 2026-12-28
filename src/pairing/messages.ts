@@ -5,8 +5,8 @@ import type { Locale } from '../web/shared/i18n/supported-locales';
  * typed so a missing key or locale fails typechecking instead of rendering blank.
  */
 const en = {
-  documentTitle: 'TikTools pairing',
-  title: 'TikTools local browser',
+  documentTitle: 'RemakeLive Studio pairing',
+  title: 'RemakeLive Studio local browser',
   intro: 'Enter the six-digit, one-use pairing code printed by the adapter. It expires after five minutes. The terminal one-click join link fills it in automatically.',
   label: 'Pairing code',
   connect: 'Connect',
@@ -30,8 +30,8 @@ export const pairingMessageKeys: MessageKey[] = Object.keys(en).filter(isMessage
 type Catalog = Record<MessageKey, string>;
 
 const es: Catalog = {
-  documentTitle: 'Vinculación de TikTools',
-  title: 'Navegador local de TikTools',
+  documentTitle: 'Vinculación de RemakeLive Studio',
+  title: 'Navegador local de RemakeLive Studio',
   intro: 'Introduce el código de vinculación de seis dígitos, de un solo uso, que muestra el adaptador. Caduca a los cinco minutos. El enlace de un clic de la terminal lo rellena automáticamente.',
   label: 'Código de vinculación',
   connect: 'Conectar',
@@ -48,8 +48,8 @@ const es: Catalog = {
 };
 
 const pt: Catalog = {
-  documentTitle: 'Pareamento do TikTools',
-  title: 'Navegador local do TikTools',
+  documentTitle: 'Pareamento do RemakeLive Studio',
+  title: 'Navegador local do RemakeLive Studio',
   intro: 'Digite o código de pareamento de seis dígitos, de uso único, exibido pelo adaptador. Ele expira em cinco minutos. O link de entrada com um clique do terminal preenche o código automaticamente.',
   label: 'Código de pareamento',
   connect: 'Conectar',
@@ -66,8 +66,8 @@ const pt: Catalog = {
 };
 
 const fr: Catalog = {
-  documentTitle: 'Appairage TikTools',
-  title: 'Navigateur local TikTools',
+  documentTitle: 'Appairage RemakeLive Studio',
+  title: 'Navigateur local RemakeLive Studio',
   intro: "Saisissez le code d'appairage à six chiffres, à usage unique, affiché par l'adaptateur. Il expire au bout de cinq minutes. Le lien de connexion en un clic du terminal le remplit automatiquement.",
   label: "Code d'appairage",
   connect: 'Se connecter',
@@ -84,8 +84,8 @@ const fr: Catalog = {
 };
 
 const zh: Catalog = {
-  documentTitle: 'TikTools 配对',
-  title: 'TikTools 本地浏览器',
+  documentTitle: 'RemakeLive Studio 配对',
+  title: 'RemakeLive Studio 本地浏览器',
   intro: '输入适配器显示的六位一次性配对码。配对码五分钟后过期。终端中的一键加入链接会自动填入配对码。',
   label: '配对码',
   connect: '连接',
@@ -102,8 +102,8 @@ const zh: Catalog = {
 };
 
 const ja: Catalog = {
-  documentTitle: 'TikTools ペアリング',
-  title: 'TikTools ローカルブラウザ',
+  documentTitle: 'RemakeLive Studio ペアリング',
+  title: 'RemakeLive Studio ローカルブラウザ',
   intro: 'アダプターに表示された、一度だけ使える6桁のペアリングコードを入力してください。コードは5分で期限切れになります。ターミナルのワンクリック参加リンクを使うと自動で入力されます。',
   label: 'ペアリングコード',
   connect: '接続',

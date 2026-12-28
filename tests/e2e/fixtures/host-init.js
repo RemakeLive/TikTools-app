@@ -519,7 +519,7 @@
       const handler = handlers[message.method];
       if (!handler) {
         state.unhandled.push(message.method);
-        fail(message.id, message.method, 'Unhandled TikTools RPC in Playwright host: ' + message.method);
+        fail(message.id, message.method, 'Unhandled RemakeLive Studio RPC in Playwright host: ' + message.method);
         return;
       }
       if (message.method === 'live.provider.list' && state.holdLiveProviderList) {

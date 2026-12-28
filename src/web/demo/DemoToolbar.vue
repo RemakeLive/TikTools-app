@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PRODUCT_NAME } from '@/shared/lib/product.ts';
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
 import StageOutput from './alerts/StageOutput.vue';
 import { guideCopy } from './alerts/guide.ts';
@@ -172,7 +173,7 @@ function demoPreviewUrl(id: string): string {
           v-if="!standalone"
           class="demo-toolbar__brand"
           :href="docsUrl"
-        >TikTools<span
+        >{{ PRODUCT_NAME }}<span
           class="demo-toolbar__brand-divider"
           aria-hidden="true"
         >/</span><span>{{ t.demo }}</span></a>

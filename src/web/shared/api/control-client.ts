@@ -237,7 +237,7 @@ export function createControlClient(options?: { timeoutMs?: number; transport?: 
 export function notifyFrontendReady(): void {
   const ipc = ownerIpc();
   if (!ipc) {
-    throw new Error('TikTools native IPC bridge is unavailable during frontend startup');
+    throw new Error('RemakeLive Studio native IPC bridge is unavailable during frontend startup');
   }
   ipc.postMessage(JSON.stringify({ type: 'frontend-ready' }));
 }

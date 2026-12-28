@@ -1,4 +1,4 @@
-/** Connection-example help strings per locale. Extracted from the docs experience copy when the docs moved to RemakeLive/TikTools-site; keep in sync with the site copy. */
+/** Connection-example help strings per locale. Extracted from the docs experience copy when the docs moved to RemakeLive/remakelive-studio-site; keep in sync with the site copy. */
 import type { DemoLocale } from './scenarios.ts';
 
 export interface ConnectionStatesCopy { label: string; normal: string; offline: string; auth: string; offlineHelp: string; authHelp: string }

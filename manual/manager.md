@@ -1,13 +1,13 @@
 # Shared Manager preview
 
-TikTools reuses the Manager from [RemakeBackend #27](https://github.com/RemakeLive/RemakeBackend/pull/27). The GitHub release archive was built with Node 24.22.1 and npm 11.9.0 from [1083ca2ada3f112657811848640265fbbb02d31e](https://github.com/RemakeLive/RemakeBackend/tree/1083ca2ada3f112657811848640265fbbb02d31e/manager). The packaged Manager pins `@remakelive/ui` 0.5.0-dev.5 independently of the app.
+RemakeLive Studio reuses the Manager from [RemakeBackend #27](https://github.com/RemakeLive/RemakeBackend/pull/27). The GitHub release archive was built with Node 24.22.1 and npm 11.9.0 from [1083ca2ada3f112657811848640265fbbb02d31e](https://github.com/RemakeLive/RemakeBackend/tree/1083ca2ada3f112657811848640265fbbb02d31e/manager). The packaged Manager pins `@remakelive/ui` 0.5.0-dev.5 independently of the app.
 
 ```text
 https://github.com/RemakeLive/RemakeBackend/releases/download/manager-v0.2.3/remakelive-manager-0.2.3.tgz
 SHA-256 86b1039cc7e64612961b47c4083c3c4f41e1b417371ba293b7373400043536f9
 ```
 
-The TikTools host exposes read-only summary lists. It validates automation rule templates from the host snapshot, reads the existing condition presets, checks published profile documents against the portable profile schema, and projects published plugin releases through the catalog schema. The preview reads the first public page of profiles and plugin releases. It returns validated profile summaries that finish within six seconds and cancels pending frontend reads when the modal closes. Each response contains display metadata and uses the shared Manager schema. Catalog entries open a detail view. The native host keeps ownership of the session and the review for applying templates or profiles. The Backend Manager’s document editor is available in the package’s standalone mode.
+The RemakeLive Studio host exposes read-only summary lists. It validates automation rule templates from the host snapshot, reads the existing condition presets, checks published profile documents against the portable profile schema, and projects published plugin releases through the catalog schema. The preview reads the first public page of profiles and plugin releases. It returns validated profile summaries that finish within six seconds and cancels pending frontend reads when the modal closes. Each response contains display metadata and uses the shared Manager schema. Catalog entries open a detail view. The native host keeps ownership of the session and the review for applying templates or profiles. The Backend Manager’s document editor is available in the package’s standalone mode.
 
 ## Automated backend checks
 
@@ -44,7 +44,7 @@ Set `TIKTOOLS_MANAGER_LOOPBACK_PORT` to the port the command printed and start t
 TIKTOOLS_MANAGER_LOOPBACK_PORT=45439 bun x --no-install vite --config src/web/demo/vite.config.ts
 ```
 
-Use the printed port in your command. Visit `http://localhost:4174/TikTools-app/demo/?scenario=automation&locale=en` and open **Manager**. Both servers bind to IPv4 loopback. Open the workspace through `localhost` and the package through `127.0.0.1` so browser cookies are scoped to different hosts. The demo supplies fictional profile and catalog data through its own in-memory host. The package server uses embedded mode and serves the same unmodified Vue bundle used by the Backend Manager.
+Use the printed port in your command. Visit `http://localhost:4174/remakelive-studio/demo/?scenario=automation&locale=en` and open **Manager**. Both servers bind to IPv4 loopback. Open the workspace through `localhost` and the package through `127.0.0.1` so browser cookies are scoped to different hosts. The demo supplies fictional profile and catalog data through its own in-memory host. The package server uses embedded mode and serves the same unmodified Vue bundle used by the Backend Manager.
 
 The preview checks the configured HTTP origin, the exact iframe window and a single-use UUIDv4 on each read, scoped to the current modal opening. The separate sandbox fixture uses an opaque origin and a host-generated nonce, including the shared dismiss message for Escape pressed inside the iframe.
 

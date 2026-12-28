@@ -19,7 +19,7 @@ function refuseStaleOwners(context: string): void {
   const owners = findDesktopOwners();
   if (owners.length > 0) {
     fail(
-      `a TikTools desktop is already running (PID ${owners.join(', ')}) ${context}. ` +
+      `a RemakeLive Studio desktop is already running (PID ${owners.join(', ')}) ${context}. ` +
         'Close the existing desktop before starting dev, so the new Vite server ' +
         'is never mixed with an old desktop — even one whose IPC server is down.',
     );
@@ -94,7 +94,7 @@ try {
 if (await isControlHostRunning()) {
   killVite();
   fail(
-    'a TikTools desktop/control host appeared while Vite was starting. ' +
+    'a RemakeLive Studio desktop/control host appeared while Vite was starting. ' +
       'Close the existing desktop before starting dev.',
   );
 }

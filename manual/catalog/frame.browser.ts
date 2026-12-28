@@ -156,8 +156,8 @@ export async function routeCompiledPluginUi(
   const index = join(COMPILED_UI_DIST, 'index.html');
   if (!existsSync(index)) {
     throw new Error(
-      `Compiled plugin UI missing at ${COMPILED_UI_DIST} — clone plugins-example-tiktools beside TikTools ` +
-      `(or set TIKTOOLS_PLUGINS_REPO) and run \`bun scripts/dev/test-plugin-frame.ts\` from TikTools.`,
+      `Compiled plugin UI missing at ${COMPILED_UI_DIST} — clone plugins-example-tiktools beside RemakeLive Studio ` +
+      `(or set TIKTOOLS_PLUGINS_REPO) and run \`bun scripts/dev/test-plugin-frame.ts\` from RemakeLive Studio.`,
     );
   }
   const prefix = `${PLUGIN_FIXTURE_BASE}${pluginId}/`;

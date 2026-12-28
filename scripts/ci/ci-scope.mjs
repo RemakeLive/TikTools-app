@@ -212,7 +212,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       if (run) {
         // Keep the docs release-snapshot check and all selector checks fresh.
         Object.assign(outputs, { frontend: false, rust: false, rustVariants: false, msrv: false, desktop: false });
-        console.log(`Reusing validated merge from https://github.com/RemakeLive/TikTools-app/actions/runs/${run}`);
+        console.log(`Reusing validated merge from https://github.com/RemakeLive/remakelive-studio/actions/runs/${run}`);
       }
     }
   }

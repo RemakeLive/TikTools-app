@@ -1,9 +1,9 @@
 # Versioned Control API schemas
 
-Download the discovery snapshot for the exact TikTools application tag you target. This is a JSON catalog of methods and their parameter and result schemas, not a client library or a desktop update. Verify actual capabilities against the running host with `tiktools api discover`.
+Download the discovery snapshot for the exact RemakeLive Studio application tag you target. This is a JSON catalog of methods and their parameter and result schemas, not a client library or a desktop update. Verify actual capabilities against the running host with `tiktools api discover`.
 
 ```sh
-gh release download control-api-v4.7.0 --repo RemakeLive/TikTools-app \
+gh release download control-api-v4.7.0 --repo RemakeLive/remakelive-studio \
   --pattern control-api.json --pattern provenance.json --pattern SHA256SUMS.txt
 sha256sum --check SHA256SUMS.txt
 ```

@@ -46,19 +46,19 @@ $rust | Write-Output
 Run-Native cargo @('fetch', '--locked', '--target', 'x86_64-pc-windows-msvc')
 $metadata = (Run-Native cargo @('metadata', '--locked', '--offline', '--format-version', '1', '--filter-platform', 'x86_64-pc-windows-msvc') | Out-String) | ConvertFrom-Json
 $client = @($metadata.packages | Where-Object { $_.name -eq 'tiktools-js-client' })
-if ($client.Count -ne 1) { throw 'Expected one locked TikTools JS runtime dependency' }
+if ($client.Count -ne 1) { throw 'Expected one locked RemakeLive Studio JS runtime dependency' }
 $runtime = @(Get-Content (Join-Path (Split-Path $client[0].manifest_path) 'runtimes.lock'))
 $tag = $runtime[0]
 $targetRow = @($runtime | Where-Object { $_ -match '^x86_64-pc-windows-msvc\s' })
 if ($tag -notmatch '^[a-zA-Z0-9._-]+$' -or $targetRow.Count -ne 1 -or
     $targetRow[0] -notmatch '^x86_64-pc-windows-msvc\s+([a-zA-Z0-9._-]+)\s+([a-f0-9]{64})$') {
-    throw 'Invalid Windows asset in the locked TikTools JS runtime'
+    throw 'Invalid Windows asset in the locked RemakeLive Studio JS runtime'
 }
 $asset, $digest = $Matches[1], $Matches[2]
 $env:TIKTOOLS_JS_CACHE_DIR = Join-Path $root 'js-cache'
 $null = New-Item $env:TIKTOOLS_JS_CACHE_DIR -ItemType Directory
 $binary = Join-Path $env:TIKTOOLS_JS_CACHE_DIR $digest
-$url = "https://github.com/RemakeLive/tiktools-js-runtime/releases/download/$tag/$asset"
+$url = "https://github.com/RemakeLive/remakelive-studio-js-runtime/releases/download/$tag/$asset"
 Run-Native curl.exe @('-q', '-fsSL', '--proto', '=https', '--proto-redir', '=https', '--max-time', '120', $url, '-o', $binary)
 if ((Get-FileHash $binary -Algorithm SHA256).Hash -ine $digest) { throw 'Windows JS runtime SHA256 mismatch' }
 # The dependency build script still verifies its signed runtimes.lock before using the cached binary.

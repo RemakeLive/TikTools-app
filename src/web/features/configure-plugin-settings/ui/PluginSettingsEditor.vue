@@ -45,7 +45,7 @@ const fieldOptions = computed(() => adapter.fieldOptions(fieldOptionsFor(props.s
 const saved = ref(false);
 
 // Settings validation, labels and typed values belong to the shared editor.
-// The optional icon and tone are TikTools-specific presentation metadata.
+// The optional icon and tone are Studio-specific presentation metadata.
 const decorations = computed(() => {
   const result = new Map<string, { icon: string; tone?: string }>();
   const raw = props.settings?.uiHints?.presets;

@@ -10,7 +10,7 @@ const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest(
 const contractFiles = ['control-api.json', 'cli-help.json', 'provenance.json'] as const;
 
 /**
- * Publishes the data the TikTools-site repo consumes, under api/v1/:
+ * Publishes the data the remakelive-studio-site repo consumes, under api/v1/:
  * site-api.json (demo/tours/showcase/component APIs), the RPC/CLI
  * contracts and the automation event schema. The site pins copies of
  * these in its own repo; CI rebuilds them from the app sources.
@@ -44,7 +44,7 @@ export async function generateSiteArtifacts(outputDirectory = resolve(root, 'dis
   } catch { /* generated outside a checkout (tests) — provenance records it as unknown */ }
   await write(
     join(apiDirectory, 'provenance.json'),
-    `${JSON.stringify({ version: 1, generatedFrom: 'tiktools-app', sourceCommit: commit, files: hashes }, null, 2)}\n`,
+    `${JSON.stringify({ version: 1, generatedFrom: 'remakelive-studio', sourceCommit: commit, files: hashes }, null, 2)}\n`,
   );
   return written;
 }

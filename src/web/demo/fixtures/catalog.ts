@@ -49,7 +49,7 @@ export function archiveDigest(entry: DemoCatalogPlugin) {
 export function matchesCatalogQuery(entry: DemoCatalogPlugin, query: string): boolean {
   const terms = [entry.id, entry.title, ...entry.categories];
   if (entry.id === overlayPreviewId) {
-    terms.push('RemakeLive/plugins-example-tiktools', 'Overlay Preview', 'alertas', 'alertes', '提醒', '通知');
+    terms.push('RemakeLive/remakelive-studio-plugins', 'Overlay Preview', 'alertas', 'alertes', '提醒', '通知');
   }
   const index = terms.join(' ').toLowerCase();
   return query.trim().toLowerCase().split(/\s+/).every(word => index.includes(word));
@@ -106,7 +106,7 @@ export const demoCatalogPlugins: readonly DemoCatalogPlugin[] = [
     version: '0.9.2',
     title: 'Scene Alerts',
     summary: 'Fictional animated alert scenes for follows, gifts and shares.',
-    publisher: 'TikTools demo publisher',
+    publisher: 'RemakeLive Studio demo publisher',
     categories: ['alerts'],
     permissions: ['events.subscribe'],
     capabilities: [],
@@ -119,7 +119,7 @@ export const demoCatalogPlugins: readonly DemoCatalogPlugin[] = [
     version: '2.1.0',
     title: 'Chat Games',
     summary: 'Fictional chat mini-games with points integration.',
-    publisher: 'TikTools demo publisher',
+    publisher: 'RemakeLive Studio demo publisher',
     categories: ['games', 'engagement'],
     permissions: ['events.subscribe', 'points.write'],
     capabilities: [],

@@ -1,5 +1,5 @@
 /**
- * Reusable Playwright fake of the TikTools native host.
+ * Reusable Playwright fake of the RemakeLive Studio native host.
  *
  * Installed via `page.addInitScript()` BEFORE `page.goto()`, at the exact
  * public frontend boundary: `window.ipc.postMessage()` out,
@@ -343,7 +343,7 @@ export async function releaseLiveProviderList(page: Page): Promise<void> {
 export async function assertNoUnhandledCalls(page: Page): Promise<void> {
   const state = await readHostState(page);
   if (state.unhandled.length > 0) {
-    throw new Error(`Unhandled TikTools RPC calls in Playwright host: ${state.unhandled.join(', ')}`);
+    throw new Error(`Unhandled RemakeLive Studio RPC calls in Playwright host: ${state.unhandled.join(', ')}`);
   }
 }
 

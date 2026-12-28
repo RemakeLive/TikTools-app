@@ -5,7 +5,7 @@ export interface DemoTaskRunner {
   bun: string;
 }
 
-/** Demo tasks only; documentation and site assembly live in RemakeLive/TikTools-site. */
+/** Demo tasks only; documentation and site assembly live in RemakeLive/remakelive-studio-site. */
 export async function runDemoTask(args: string[], runner: DemoTaskRunner): Promise<void> {
   const [action, ...extra] = args;
   if (extra.length) throw new Error(`demo ${action ?? ''} takes no extra arguments.`);

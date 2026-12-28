@@ -13,7 +13,7 @@ import threading
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
-STAGE = ROOT / "release/staging/TikTools"
+STAGE = ROOT / "release/staging/RemakeLive-Studio"
 TIMEOUT = 30
 
 

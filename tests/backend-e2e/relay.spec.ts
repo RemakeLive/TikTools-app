@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { demoTestId } from '../../src/web/demo/test-ids.ts';
 
 test('switches between a fictional tutorial and local relay mode without invalid navigation', async ({ page }) => {
-  await page.goto('/TikTools-app/demo/?locale=en&live=1&scenario=connection#/connections');
+  await page.goto('/remakelive-studio/demo/?locale=en&live=1&scenario=connection#/connections');
   await expect(page.getByTestId(demoTestId.liveToggle)).toBeVisible();
   await page.getByTestId(demoTestId.guide).click();
   await page.getByRole('button', { name: 'Start guide', exact: true }).click();
@@ -19,7 +19,7 @@ test('switches between a fictional tutorial and local relay mode without invalid
 test('the local relay opens a room through HTTP and a WebSocket and disconnects cleanly', async ({ page }) => {
   const origin = process.env.TIKTOOLS_DEMO_RELAY_ORIGIN;
   if (!origin) throw Error('Missing relay fixture');
-  await page.goto('/TikTools-app/demo/?locale=en&live=1&scenario=connection#/connections');
+  await page.goto('/remakelive-studio/demo/?locale=en&live=1&scenario=connection#/connections');
   const ticket = page.waitForResponse(origin + '/v1/connect');
   const snapshot = page.waitForResponse(origin + '/v1/snapshot');
   const socket = page.waitForEvent('websocket', ws => new URL(ws.url()).pathname === '/v1/live');

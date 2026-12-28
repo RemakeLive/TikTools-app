@@ -8,7 +8,7 @@ for (const locale of supportedLocales) {
     const metrics = overview.locator('[data-guide="analytics-metrics"]');
     const plot = overview.locator('[data-guide="analytics-activity"] [role="slider"]');
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`/TikTools-app/demo/?scenario=analytics&locale=${locale}`);
+    await page.goto(`/remakelive-studio/demo/?scenario=analytics&locale=${locale}`);
 
     await test.step('show all five metrics and inspect the activity chart', async () => {
       await expect(metrics.getByRole('listitem')).toHaveCount(5);

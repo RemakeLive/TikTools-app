@@ -9,7 +9,7 @@ export default {
   removeMessage: "This removes the installed package or local link. Built-in packages remain available.",
   directorySource: "Choose a channel from {source}, then connect.",
   discoveryGuide: "Connect manually",
-  discoveryUnavailable: "Live discovery for {platform} is currently unavailable in TikTools.",
+  discoveryUnavailable: "Live discovery for {platform} is currently unavailable in RemakeLive Studio.",
   discoveryChoosePlatform: "Add or select a platform to get started.",
   discoveryFindChannel: "Open {platform} and find the channel you want to follow.",
   discoveryCopyChannel: "Copy the channel name from its profile or URL.",

@@ -1,4 +1,4 @@
-//! TikTools application core.
+//! RemakeLive Studio application core.
 //!
 //! This crate owns domain orchestration and the host-side message contract. It
 //! intentionally has no dependency on Winit, Wry, tray-icon, or any other GUI

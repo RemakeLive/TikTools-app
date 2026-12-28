@@ -1,4 +1,4 @@
-//! Optional Cloud account for TikTools Desktop.
+//! Optional Cloud account for RemakeLive Studio Desktop.
 //!
 //! The account is strictly opt-in: signing in is optional, nothing here runs
 //! until the user asks for it, and every local feature keeps working offline. Login reuses the pinned
