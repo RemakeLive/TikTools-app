@@ -1,0 +1,1 @@
+import{H as e,K as t,rt as n,wt as r,y as i}from"./runtime-dom.esm-bundler-CGI1Nald.js";import{pt as a}from"./BaseButton-BBo5VHtq.js";var o={__name:`BaseFormGrid`,setup(o){return(o,s)=>(e(),i(r(a),null,{default:n(()=>[t(o.$slots,`default`)]),_:3}))}};export{o as t};

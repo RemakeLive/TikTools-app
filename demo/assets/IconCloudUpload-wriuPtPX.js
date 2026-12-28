@@ -1,1 +1,0 @@
-import{rt as e}from"./advanced-CkPAuuL0.js";import{G as t}from"./icons-zkr4NHyf.js";import"./intl-BVh4z18_.js";var n=[`B`,`KB`,`MB`,`GB`,`TB`];function r(t,r){let i=Math.max(0,t),a=0;for(;i>=1024&&a<n.length-1;)i/=1024,a+=1;let o=a===0?0:1;return`${e(r,{maximumFractionDigits:o,minimumFractionDigits:o}).format(i)} ${n[a]}`}var i=t;export{r as n,i as t};

@@ -1,0 +1,1 @@
+import{j as e}from"./runtime-dom.esm-bundler-CGI1Nald.js";var t=Symbol(`hosted-workspace`);function n(){return e(t,void 0)}export{n,t};

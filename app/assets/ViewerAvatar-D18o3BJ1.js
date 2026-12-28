@@ -1,1 +1,0 @@
-import{V as e,bt as t,v as n}from"./runtime-dom.esm-bundler-BvYQdX7K.js";import{Mt as r}from"./BaseButton-Cwhyk248.js";var i={__name:`ViewerAvatar`,props:{handle:{},src:{},size:{default:24}},setup(i){return(a,o)=>(e(),n(t(r),{class:`viewer-avatar`,name:i.handle,src:i.src,size:i.size,handle:``,colorful:``,decorative:``},null,8,[`name`,`src`,`size`]))}};export{i as t};

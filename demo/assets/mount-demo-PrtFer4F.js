@@ -1,0 +1,1 @@
+export{t as bootDemo}from"./mount-demo-Btoh_XH8.js";

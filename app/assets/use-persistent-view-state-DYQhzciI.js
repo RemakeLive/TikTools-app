@@ -1,0 +1,1 @@
+import{L as e,tt as t}from"./runtime-dom.esm-bundler-CGI1Nald.js";import{a,n}from"./view-state-jLLOvR5U.js";function i(i,r,o){let s=()=>a(i,r()),c=n(s);t(o,c),e(()=>{c.cancel(),s()})}export{i as t};

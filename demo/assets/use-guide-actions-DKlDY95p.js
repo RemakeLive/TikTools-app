@@ -1,0 +1,1 @@
+import{Dt as e,kt as t}from"./BaseTabs-DL5P8dmu-C_QC9ic-.js";import{r}from"./guide-actions-2Th40GQB.js";function n(n,i,a){let o;t(()=>{o=r(n,i,a?.value??void 0)}),e(()=>{o?.(),o=void 0})}export{n as t};

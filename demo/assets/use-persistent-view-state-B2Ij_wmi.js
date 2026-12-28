@@ -1,0 +1,1 @@
+import{Dt as e,Wt as r}from"./BaseTabs-DL5P8dmu-C_QC9ic-.js";import{i,t}from"./view-state-DfN-bqVh.js";function n(n,a,o){let s=()=>i(n,a()),c=t(s);r(o,c),e(()=>{c.cancel(),s()})}export{n as t};

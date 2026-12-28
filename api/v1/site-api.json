@@ -2442,11 +2442,11 @@
           },
           "obs": {
             "title": "Añade la fuente en OBS",
-            "description": "Pega la URL privada en una fuente Navegador. Si se filtra, rota el token y sustituye la URL."
+            "description": "Abre Fuente de navegador de OBS y copia la URL privada en OBS. Si se filtra, rota el token y actualiza la fuente."
           },
           "test": {
             "title": "Prueba sin emitir",
-            "description": "Probar envía la alerta a OBS. Detén la emisión antes de comparar ambos reproductores."
+            "description": "Detén la emisión. Elige Salida para OBS y pulsa Probar para enviar la alerta a OBS."
           },
           "listen": {
             "title": "Envía eventos nuevos",
@@ -3485,11 +3485,11 @@
           },
           "obs": {
             "title": "Add a browser source",
-            "description": "Paste the private URL into an OBS Browser source. If exposed, rotate the token and replace the URL."
+            "description": "Expand OBS browser source. Copy the private URL into OBS. If exposed, rotate the token and update OBS."
           },
           "test": {
             "title": "Test off air",
-            "description": "Test reaches OBS. Stop streaming first and compare both players."
+            "description": "Stop streaming first. Select OBS output, then Test to send the alert to OBS."
           },
           "listen": {
             "title": "Send new events",
@@ -4528,11 +4528,11 @@
           },
           "obs": {
             "title": "Adicione a fonte no OBS",
-            "description": "Cole a URL privada em uma fonte Navegador. Se ela vazar, renove o token e substitua a URL."
+            "description": "Abra Fonte de navegador do OBS e cole a URL privada no OBS. Se ela vazar, renove o token e atualize a fonte."
           },
           "test": {
             "title": "Teste fora do ar",
-            "description": "O teste chega ao OBS. Pare a transmissão antes de comparar os dois players."
+            "description": "Pare a transmissão. Escolha Saída para OBS e clique em Testar para enviar o alerta ao OBS."
           },
           "listen": {
             "title": "Envie novos eventos",
@@ -5571,11 +5571,11 @@
           },
           "obs": {
             "title": "Ajouter la source OBS",
-            "description": "Collez l’URL privée dans une source Navigateur. En cas de fuite, renouvelez le jeton et remplacez l’URL."
+            "description": "Dépliez Source navigateur OBS. Copiez l’URL privée dans OBS. En cas de fuite, renouvelez le jeton et actualisez la source."
           },
           "test": {
             "title": "Tester hors antenne",
-            "description": "Le test atteint OBS. Coupez le direct avant de comparer les deux lecteurs."
+            "description": "Coupez le direct. Choisissez Sortie OBS puis Tester pour envoyer l’alerte à OBS."
           },
           "listen": {
             "title": "Envoyer les événements",
@@ -6614,11 +6614,11 @@
           },
           "obs": {
             "title": "OBS にソースを追加",
-            "description": "ブラウザソースに非公開 URL を貼ります。漏れた場合はトークンを更新し、URL を差し替えてください。"
+            "description": "「OBS ブラウザソース」を開き、非公開 URL を OBS に貼ります。漏れた場合はトークンを更新し、URL を差し替えてください。"
           },
           "test": {
             "title": "配信外でテスト",
-            "description": "テストは OBS にも届きます。配信停止中に両画面を比較します。"
+            "description": "配信を停止して「OBS 出力」を選びます。「テスト」で OBS に通知を送ります。"
           },
           "listen": {
             "title": "新しいイベントを送信",
@@ -7657,11 +7657,11 @@
           },
           "obs": {
             "title": "添加 OBS 来源",
-            "description": "将私密网址粘贴到浏览器来源。若泄露，请轮换令牌并替换网址。"
+            "description": "展开“OBS 浏览器源”，将私密网址粘贴到 OBS。若泄露，请轮换令牌并替换网址。"
           },
           "test": {
             "title": "下播后测试",
-            "description": "测试也会发送到 OBS。请在未开播时对比两个播放器。"
+            "description": "先停止直播。选择“OBS 输出”，然后点击“测试”向 OBS 发送提醒。"
           },
           "listen": {
             "title": "发送新事件",

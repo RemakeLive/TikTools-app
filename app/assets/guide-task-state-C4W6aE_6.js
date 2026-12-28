@@ -1,0 +1,1 @@
+import{U as e,ft as t,gt as n,j as r}from"./runtime-dom.esm-bundler-CGI1Nald.js";var i=Symbol(`guide-task-state`);function a(){let t=n(new Set);return e(i,t),()=>{let e={};for(let n of t)for(let[t,r]of Object.entries(n()))e[t]=e[t]===!0||r===!0;return e}}function o(e){let n=r(i,null);n&&(n.add(e),t(()=>{n.delete(e)}))}export{o as n,a as t};

@@ -1,1 +1,0 @@
-import{A as e}from"./runtime-dom.esm-bundler-BvYQdX7K.js";var t=Symbol(`hosted-workspace`);function n(){return e(t,void 0)}export{n,t};

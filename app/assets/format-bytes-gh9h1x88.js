@@ -1,0 +1,1 @@
+import{nt as e}from"./BaseButton-BBo5VHtq.js";import"./intl-09MBFeBP.js";var t=[`B`,`KB`,`MB`,`GB`,`TB`];function n(n,r){let i=Math.max(0,n),a=0;for(;i>=1024&&a<t.length-1;)i/=1024,a+=1;let o=a===0?0:1;return`${e(r,{maximumFractionDigits:o,minimumFractionDigits:o}).format(i)} ${t[a]}`}export{n as t};

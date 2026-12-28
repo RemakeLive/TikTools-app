@@ -1,0 +1,1 @@
+import{H as e,wt as t,y as n}from"./runtime-dom.esm-bundler-CGI1Nald.js";import{h as r}from"./BaseButton-BBo5VHtq.js";var i={__name:`BaseStatus`,props:{label:{},tone:{default:`neutral`}},setup(i){let a=i,o=a;return(i,s)=>(e(),n(t(r),{label:a.label,tone:t(o).tone},null,8,[`label`,`tone`]))}};export{i as t};

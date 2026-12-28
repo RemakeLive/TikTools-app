@@ -1,0 +1,1 @@
+import{H as e,wt as t,y as n}from"./runtime-dom.esm-bundler-CGI1Nald.js";import{Mt as r}from"./BaseButton-BBo5VHtq.js";var i={__name:`ViewerAvatar`,props:{handle:{},src:{},size:{default:24}},setup(i){return(a,o)=>(e(),n(t(r),{class:`viewer-avatar`,name:i.handle,src:i.src,size:i.size,handle:``,colorful:``,decorative:``},null,8,[`name`,`src`,`size`]))}};export{i as t};
