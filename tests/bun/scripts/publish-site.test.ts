@@ -506,14 +506,20 @@ test('only the authorized manual alpha opts out of updates and is published as a
   expect(release).toContain("Publish verified draft\n        if: needs.version.outputs.manual_download == 'false'");
 });
 
-test('Windows release PRs verify the pinned TikTools RC1 installer before tagging', async () => {
+test('Windows release PRs verify pinned TikTools RC1 and Studio RC2 installers before tagging', async () => {
   const ci = await readFile(new URL('../../../.github/workflows/ci.yml', import.meta.url), 'utf8');
   const smoke = await readFile(new URL('../../../scripts/ci/smoke-manual-windows.ps1', import.meta.url), 'utf8');
   expect(ci).toContain("startsWith(github.head_ref, 'release/v')");
   expect(ci).toContain('smoke-manual-windows.ps1 -BaselineOnly');
-  expect(smoke).toContain("$baseline = '4.8.0-rc.1'");
+  expect(smoke).toContain("Version = '4.8.0-rc.1'");
+  expect(smoke).toContain("Prefix = 'TikTools'");
+  expect(smoke).toContain("Version = '4.8.0-rc.2'");
+  expect(smoke).toContain("Prefix = '" + desktopAssetPrefix + "'");
+  expect(smoke).toContain('657f66bb2265ef8051fb4f401edf39e32b2d27307d12b1b23a19ae36300830be');
+  expect(smoke).toContain('foreach ($source in $baselines)');
+  expect(smoke).toContain('if ($BaselineOnly) { continue }');
   expect(smoke).toContain('https://github.com/' + releaseRepository + '/releases/download/v$baseline');
-  expect(smoke).toContain('TikTools-$baseline-windows-x86_64-installer.exe');
+  expect(smoke).toContain('$($source.Prefix)-$baseline-windows-x86_64-installer.exe');
   expect(smoke).toContain('6d62a307e856c3dd3e36e6a656566b675360b8b45b622fe7fc449a7ee9c6196b');
   expect(smoke).toContain('Install-Desktop $previous $upgrade $baseline');
 });
@@ -543,7 +549,10 @@ test('every Windows release validates fresh and upgraded installers before uploa
   expect(config).toContain('CreateDirectory "$INSTDIR\\plugins"');
   expect(smoke).toContain('--update-installation-type');
   expect(smoke).toContain('Install-Desktop $candidate $fresh $version');
+  expect(smoke).toContain("if ($Passive) { '/P /NS' }");
   expect(smoke).toContain("if ($UseSavedLocation) { '/S /NS' }");
+  expect(smoke).toContain('Join-Path $work "upgrade-$baseline"');
+  expect(smoke).toContain('(Get-FileHash $manifest).Hash -ne $before');
   expect(smoke).toContain('Install-Desktop $candidate $upgrade $version -UseSavedLocation');
   expect(smoke).toContain('Test-StageAlerts $upgrade -Existing');
 });
