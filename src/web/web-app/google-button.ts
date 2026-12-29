@@ -13,6 +13,16 @@ interface Identity {
   }): void;
 }
 
+const renderGraceMs = 3000;
+
+function hasButton(container: HTMLElement) {
+  for (const node of container.querySelectorAll('button, [role="button"], iframe')) {
+    const box = node.getBoundingClientRect();
+    if (box.width && box.height && getComputedStyle(node).visibility === 'visible') return true;
+  }
+  return false;
+}
+
 function setup(event: MessageEvent<unknown>) {
   if (event.origin !== location.origin || event.source !== parent || !isPlainRecord(event.data)) return;
   const { type, clientId, nonce, locale } = event.data;
@@ -25,18 +35,26 @@ function setup(event: MessageEvent<unknown>) {
   script.src = 'https://accounts.google.com/gsi/client';
   script.onerror = failed;
   script.onload = () => {
-    const provider: Window & { google?: { accounts: { id: Identity } } } = window;
-    const identity = provider.google?.accounts.id;
-    const container = document.getElementById('button');
-    if (!identity || !container) return failed();
-    identity.initialize({
-      client_id: clientId, nonce, auto_select: false,
-      callback: ({ credential }) => parent.postMessage({ type: 'studio:google-id', credential }, location.origin),
-    });
-    identity.renderButton(container, {
-      theme: 'outline', size: 'large', text: 'continue_with', width: Math.min(400, innerWidth), locale,
-    });
-    parent.postMessage({ type: 'studio:google-rendered' }, location.origin);
+    try {
+      const provider: Window & { google?: { accounts: { id: Identity } } } = window;
+      const identity = provider.google?.accounts.id;
+      const container = document.getElementById('button');
+      if (!identity || !container) return failed();
+      identity.initialize({
+        client_id: clientId, nonce, auto_select: false,
+        callback: ({ credential }) => parent.postMessage({ type: 'studio:google-id', credential }, location.origin),
+      });
+      identity.renderButton(container, {
+        theme: 'outline', size: 'large', text: 'continue_with', width: Math.min(400, innerWidth), locale,
+      });
+      // The SDK can return normally without adding a button. Allow asynchronous
+      // rendering before replacing the empty frame with a manual retry.
+      const ready = () => parent.postMessage({ type: 'studio:google-rendered' }, location.origin);
+      if (hasButton(container)) return ready();
+      window.setTimeout(() => hasButton(container) ? ready() : failed(), renderGraceMs);
+    } catch {
+      failed();
+    }
   };
   document.head.append(script);
 }

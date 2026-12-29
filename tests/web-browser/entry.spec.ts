@@ -176,3 +176,58 @@ test('Google sign-in is isolated and an existing password account is never linke
   await page.getByRole('button', { name: 'Try Google again' }).click();
   await expect(button).toBeVisible();
 });
+
+test('a transient provider failure allows one manual retry and disabled Google never loads', async ({ page }) => {
+  let discoveries = 0;
+  const unexpected: string[] = [];
+  await page.route('**/v1/auth/providers', route => {
+    discoveries += 1;
+    return discoveries === 1
+      ? route.fulfill({ status: 503, json: {} })
+      : route.fulfill({ json: { google: false } });
+  });
+  await page.route('**/v1/google/**', route => {
+    unexpected.push('challenge');
+    return route.abort();
+  });
+  await page.route('https://accounts.google.com/**', route => {
+    unexpected.push('provider');
+    return route.abort();
+  });
+
+  await page.goto(entry);
+  const retry = page.getByRole('button', { name: 'Try Google again' });
+  await expect(retry).toBeVisible();
+  expect(discoveries).toBe(1);
+  const disabled = page.waitForResponse(response => response.url().endsWith('/v1/auth/providers') && response.status() === 200);
+  await retry.click();
+  await disabled;
+  await page.getByLabel('Email').fill('visitor@example.test');
+  await expect(page.getByLabel('Password')).toBeEnabled();
+  await expect(retry).toHaveCount(0);
+  await expect(page.locator('iframe[title="Google"]')).toHaveCount(0);
+  expect(discoveries).toBe(2);
+  expect(unexpected).toEqual([]);
+});
+
+test('an SDK that renders nothing offers a retry and leaves password login usable', async ({ page }) => {
+  await page.route('**/v1/auth/providers', route => route.fulfill({ json: { google: true } }));
+  await page.route('**/v1/google/challenge', route => route.fulfill({
+    json: { nonce: 'b'.repeat(64), client_id: 'fixture.apps.googleusercontent.com' },
+  }));
+  await page.route('https://accounts.google.com/gsi/client', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: 'window.google = { accounts: { id: { initialize() {}, renderButton() {} } } };',
+  }));
+  await page.route('**/v1/session', route => route.fulfill({ status: 401, json: {} }));
+
+  const sdk = page.waitForResponse('https://accounts.google.com/gsi/client');
+  await page.goto(entry);
+  await sdk;
+  await expect(page.getByRole('button', { name: 'Try Google again' })).toBeVisible();
+  await expect(page.locator('iframe[title="Google"]')).toHaveCount(0);
+  await page.getByLabel('Email').fill('visitor@example.test');
+  await page.getByLabel('Password').fill('wrong-password');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('status', { name: 'RemakeLive Studio web' })).toContainText('Sign-in failed');
+});
