@@ -325,15 +325,105 @@ test('an SDK that renders nothing offers a retry and leaves password login usabl
   await expect(page.getByRole('status', { name: 'RemakeLive Studio web' })).toContainText('Sign-in failed');
 });
 
-test('selecting Google for deletion uses a dedicated challenge and requires a final click', async ({ page }) => {
-  await openController(page);
-  const { credential, nonce } = await googleFixture(page);
+async function mockAccountPlan(page: Page, method: 'password' | 'google') {
   await page.route('**/v1/plan', route => route.fulfill({
     json: {
-      ...verifiedAccount, has_password: false, google_linked: true, plan: 'free', source: 'free',
+      ...verifiedAccount, has_password: method === 'password', google_linked: method === 'google', plan: 'free', source: 'free',
       expires_at: null, overlay_history_limits: { free: 128, pro: 512 },
     },
   }));
+}
+
+async function expectPasswordUpdated(page: Page) {
+  await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
+  await expect(page.getByText('Password updated. Sign in again.', { exact: true })).toBeVisible();
+  await expect(page.locator('#login-password')).toHaveValue('');
+  await expect(page.getByRole('button', { name: 'Save preferences' })).toHaveCount(0);
+  expect(await page.evaluate(() => Object.keys(sessionStorage).filter(key => key.startsWith('tiktools-web-session')))).toEqual([]);
+}
+
+test('password recovery requires the emailed code and matching passwords before returning to sign-in', async ({ page }) => {
+  const email = verifiedAccount.email;
+  const code = 'abc123de'.repeat(4);
+  const next = 'reset-password-fixture';
+  const submissions: unknown[] = [];
+  await page.route('**/v1/auth/providers', route => route.fulfill({ json: { google: false, password_reset: true } }));
+  await page.route('**/v1/password/reset/*', route => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    submissions.push([request.method(), path, request.postDataJSON()]);
+    return route.fulfill({ status: path.endsWith('/request') ? 202 : 204 });
+  });
+  await page.setViewportSize({ width: 360, height: 700 });
+  await page.goto(entry);
+  await test.step('request a code for the account email', async () => {
+    await page.getByRole('button', { name: 'Forgot password?' }).click();
+    await page.locator('#password-email').fill(email);
+    await page.getByRole('button', { name: 'Send code' }).click();
+    await expect(page.locator('#password-code')).toBeVisible();
+    expect(submissions).toEqual([['POST', '/v1/password/reset/request', { email }]]);
+  });
+  await test.step('submit the new password only once both entries match', async () => {
+    const reset = page.getByRole('button', { name: 'Reset password', exact: true });
+    await page.locator('#password-code').fill(code);
+    await page.locator('#password-next').fill(next);
+    await page.locator('#password-confirm').fill('different-fixture');
+    await reset.click();
+    await expect(page.getByText('Passwords do not match.')).toBeVisible();
+    expect(submissions).toHaveLength(1);
+    await page.locator('#password-confirm').fill(next);
+    await reset.click();
+    await expectPasswordUpdated(page);
+    expect(submissions).toEqual([
+      ['POST', '/v1/password/reset/request', { email }],
+      ['POST', '/v1/password/reset/confirm', { email, code, new_password: next }],
+    ]);
+  });
+});
+
+test('a server without email recovery leaves sign-in accessible without requesting a code', async ({ page }) => {
+  await page.route('**/v1/auth/providers', route => route.fulfill({ json: { google: false } }));
+  const submissions: string[] = [];
+  await page.route('**/v1/password/reset/*', route => {
+    submissions.push(route.request().method());
+    return route.abort();
+  });
+  await page.goto(entry);
+  await page.getByRole('button', { name: 'Forgot password?' }).click();
+  await expect(page.getByText('Password recovery by email is unavailable')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send code' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.locator('#login-password')).toBeEnabled();
+  expect(submissions).toEqual([]);
+});
+
+test('changing a password submits the current password and clears the controller session', async ({ page }) => {
+  await openController(page);
+  await mockAccountPlan(page, 'password');
+  const current = 'current-password-fixture';
+  const next = 'changed-password-fixture';
+  const submissions: unknown[] = [];
+  await page.route('**/v1/account/password', route => {
+    const request = route.request();
+    submissions.push([request.method(), Boolean(request.headers().authorization), request.postDataJSON()]);
+    return route.fulfill({ status: 204 });
+  });
+  await openTab(page, 'Settings');
+  await page.getByRole('tab', { name: 'Account & Cloud' }).click();
+  await page.getByRole('button', { name: 'Change password' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Change password' });
+  await dialog.locator('#password-current').fill(current);
+  await dialog.locator('#password-next').fill(next);
+  await dialog.locator('#password-confirm').fill(next);
+  await dialog.getByRole('button', { name: 'Change password' }).click();
+  await expectPasswordUpdated(page);
+  expect(submissions).toEqual([['POST', true, { current_password: current, new_password: next }]]);
+});
+
+test('selecting Google for deletion uses a dedicated challenge and requires a final click', async ({ page }) => {
+  await openController(page);
+  const { credential, nonce } = await googleFixture(page);
+  await mockAccountPlan(page, 'google');
   const deletionNonce = 'b'.repeat(nonce.length);
   const retryNonce = 'c'.repeat(nonce.length);
   const submissions: unknown[] = [];
