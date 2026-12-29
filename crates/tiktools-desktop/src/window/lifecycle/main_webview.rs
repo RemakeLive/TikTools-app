@@ -65,7 +65,7 @@ impl DesktopApp {
                     return true;
                 }
                 if is_update_releases_url(&url) {
-                    if let Err(error) = open::that_detached(UPDATE_RELEASES_URL) {
+                    if let Err(error) = crate::app::open_browser(UPDATE_RELEASES_URL) {
                         tracing::warn!(%error, "could not open the application release page");
                     }
                     return false;

@@ -12,13 +12,13 @@ homepage.workspace = true
 tiktools-cloud-auth = { path = "../tiktools-cloud-auth", default-features = false }
 url.workspace = true
 reqwest.workspace = true
+ring.workspace = true
 rustls.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
-ring.workspace = true
 schemars.workspace = true
 tempfile.workspace = true
 tokio.workspace = true
