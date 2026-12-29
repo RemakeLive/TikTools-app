@@ -36,3 +36,22 @@ renders the same 3D card or caption as the web player without a cloud session.
 4. Stop the command with Ctrl+C. Restart to load a changed file, then replace
    the URL in OBS. Each run creates a new key. Use the web editor's own URL
    when you want a hosted source.
+
+## Embed in a trusted local scene
+
+A standalone browser source or WebView needs no extra option. For an iframe,
+allow one trusted parent origin when launching the renderer. For example, if
+your own scene runs at `http://127.0.0.1:4567`, use the following command.
+
+```sh
+tiktools api events --topics live.event | STAGE_EMBED_ORIGIN=http://127.0.0.1:4567 bun scripts/dev/stage-local.ts "$HOME/Downloads/stage-alerts.json" gift
+```
+
+Set the iframe source privately at runtime. Its parent can read the URL,
+so keep it out of public HTML and shared scene files. All ancestor frames must
+match that origin. A sandbox needs `allow-scripts allow-same-origin` for this
+cross-origin player. The host gets no direct API access. Use an exact HTTPS
+origin or HTTP loopback (`127.0.0.1` or `localhost` with a port), without a
+path or trailing slash. Browser network policies can block access from public
+pages to loopback. In that case open the local URL directly as a browser source
+or use the hosted player. Restart without the variable to disable embedding.

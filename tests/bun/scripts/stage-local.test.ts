@@ -32,6 +32,8 @@ test('a local Stage source protects settings and projects only fresh, final gift
   try {
     // The SDK and the player both require loopback callers with a private capability.
     const page = await fetch(url);
+    expect(page.headers.get('content-security-policy')).toContain("frame-ancestors 'none';");
+    expect(await page.text()).not.toContain('data-embed');
     const denied = await fetch(config, { headers: { ...headers, origin } });
     expect(denied.status).toBe(403);
     expect((await fetch(config)).status).toBe(401);
@@ -118,4 +120,28 @@ test('local Stage actions accept only the plugin owner, target and projected eve
   } finally {
     await server.close();
   }
+});
+
+test('an opted-in local iframe can render without granting its host access to settings', async () => {
+  const origin = 'http://127.0.0.1:4567';
+  const server = await startLocalStage(overlay, 'gift', origin);
+  try {
+    const url = new URL(server.url);
+    const page = await fetch(url);
+    expect(page.headers.get('content-security-policy')).toContain('frame-ancestors ' + origin + ';');
+    expect(await page.text()).toContain('data-embed');
+    const key = new URLSearchParams(url.hash.slice(1)).get('key');
+    const headers = { origin, Authorization: 'Bearer ' + key };
+    const response = await fetch(new URL('/settings', url), { headers });
+    expect(response.status).toBe(403);
+  } finally {
+    await server.close();
+  }
+});
+
+test.each([
+  '*', 'null', 'http://example.org', 'https://*.example.org', 'https://example.org/page',
+  'https://example.org; frame-ancestors *', 'https://a.example https://b.example',
+])('the local renderer rejects ambiguous or unsafe embed origins like %s', async origin => {
+  await expect(startLocalStage(overlay, 'chat', origin)).rejects.toThrow('trusted HTTPS origin');
 });
