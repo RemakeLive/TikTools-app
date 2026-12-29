@@ -158,6 +158,23 @@ pub fn create_gtk_shell_window(
 
     let header = gtk::HeaderBar::new();
     header.set_title(Some(title));
+    // Breeze hides the title button images and draws SVG backgrounds. Inside
+    // an AppImage those backgrounds may not load. Keep the symbolic fallback
+    // visible in the button's own foreground color, including hover/backdrop.
+    if std::env::var_os("APPDIR").is_some() {
+        header.style_context().add_class("studio-header");
+        let css = gtk::CssProvider::new();
+        let rule = b"headerbar.studio-header button.titlebutton image { color: inherit; }";
+        if let Err(error) = css.load_from_data(rule) {
+            tracing::warn!(%error, "could not style AppImage window controls");
+        } else if let Some(screen) = header.screen() {
+            gtk::StyleContext::add_provider_for_screen(
+                &screen,
+                &css,
+                gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
+            );
+        }
+    }
     // The app owns its title bar, so the buttons must not depend on the
     // session's `gtk-decoration-layout`: GNOME defaults to close-only and
     // GTK's own Wayland fallback is `menu:close`, which left the window with
