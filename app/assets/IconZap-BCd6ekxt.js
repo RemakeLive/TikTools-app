@@ -1,3 +1,0 @@
-import{ft as e,st as i,tt as n}from"./runtime-dom.esm-bundler-CGI1Nald.js";import{z as r}from"./icons-D1sNIL2s.js";import{a}from"./BaseTextField-DL-pn_yW.js";import{t}from"./account-store-BzBIwSsf.js";function o(r){let o=a(),s=t(),c=0,l=()=>{c+=1,r?.()};n(()=>`${s.status?.state??``}
-${s.status?.origin??``}
-${s.status?.accountId??``}`,l,{flush:`sync`}),n(()=>s.working,e=>{e&&l()},{flush:`sync`});let u=o.onTopic(`cloud.context.invalidated`,l),d=o.onGap(l);return i()&&e(()=>{u(),d()}),{stamp:()=>c,isCurrent:e=>e===c}}function s(){let e=0;return{begin(){let i=++e;return{isCurrent:()=>i===e}},current(){let i=e;return{isCurrent:()=>i===e}},invalidate(){e+=1}}}var c=r;export{s as n,o as r,c as t};

@@ -1567,8 +1567,8 @@
             "requiredCapabilities": []
           },
           {
-            "id": "obs",
-            "target": "stage-obs",
+            "id": "source",
+            "target": "stage-source",
             "requiredCapabilities": []
           },
           {
@@ -2373,8 +2373,8 @@
             "description": "Al terminar la guía, pulsa Instalar. Se abrirá el proyecto. Mantén privada la URL de la fuente."
           },
           "open": {
-            "title": "Busca la guía de OBS",
-            "description": "Abre un proyecto de Stage Alerts y busca OBS en Guías y tutoriales."
+            "title": "Busca la guía de Stage Alerts",
+            "description": "Abre un proyecto de Stage Alerts y busca Stage Alerts en Guías y tutoriales."
           }
         },
         "webPoints": {
@@ -2438,15 +2438,15 @@
           },
           "preview": {
             "title": "Revisa la vista previa",
-            "description": "Aquí ves el borrador. La salida de OBS espera una señal."
+            "description": "Aquí ves el borrador. La salida espera una señal."
           },
-          "obs": {
-            "title": "Añade la fuente en OBS",
-            "description": "Abre Fuente de navegador de OBS y copia la URL privada en OBS. Si se filtra, rota el token y actualiza la fuente."
+          "source": {
+            "title": "Añade una fuente de navegador",
+            "description": "Abre Fuente de navegador. Pega la URL privada completa en una fuente de navegador o enlace de tu programa de transmisión. Si se filtra, rota el token y sustituye la URL."
           },
           "test": {
             "title": "Prueba sin emitir",
-            "description": "Detén la emisión. Elige Salida para OBS y pulsa Probar para enviar la alerta a OBS."
+            "description": "Detén la emisión. Elige Salida del overlay y pulsa Probar. Comprueba la alerta en tu programa de transmisión."
           },
           "listen": {
             "title": "Envía eventos nuevos",
@@ -2610,7 +2610,7 @@
           },
           "webPlugins": {
             "title": "Instalar Stage Alerts",
-            "description": "Abre un overlay y encuentra la guía de OBS."
+            "description": "Abre un overlay y encuentra la guía de Stage Alerts."
           },
           "webPoints": {
             "title": "Puntuar regalos y chat",
@@ -2625,7 +2625,7 @@
             "description": "Saluda al público con una voz local."
           },
           "webStageAlerts": {
-            "title": "Usar Stage Alerts en OBS",
+            "title": "Usar Stage Alerts",
             "description": "Prueba una alerta de regalo fuera de emisión."
           },
           "webVariables": {
@@ -3416,8 +3416,8 @@
             "description": "After the guide, select Install. Your project opens. Keep its source URL private."
           },
           "open": {
-            "title": "Find the OBS guide",
-            "description": "Open a Stage Alerts project, then search Guides and tutorials for OBS."
+            "title": "Find the Stage Alerts guide",
+            "description": "Open a Stage Alerts project, then search Guides and tutorials for Stage Alerts."
           }
         },
         "webPoints": {
@@ -3481,15 +3481,15 @@
           },
           "preview": {
             "title": "Check the preview",
-            "description": "Preview shows the draft. OBS stays blank until a signal arrives."
+            "description": "Preview shows the draft. The output stays blank until a signal arrives."
           },
-          "obs": {
+          "source": {
             "title": "Add a browser source",
-            "description": "Expand OBS browser source. Copy the private URL into OBS. If exposed, rotate the token and update OBS."
+            "description": "Open Browser source. Paste the full private URL into a browser or link source in your streaming app. If it leaks, rotate the token and replace the URL."
           },
           "test": {
             "title": "Test off air",
-            "description": "Stop streaming first. Select OBS output, then Test to send the alert to OBS."
+            "description": "Stop streaming. Select Overlay output, then Test. Check the alert in your streaming app."
           },
           "listen": {
             "title": "Send new events",
@@ -3653,7 +3653,7 @@
           },
           "webPlugins": {
             "title": "Install Stage Alerts",
-            "description": "Open an overlay and find its OBS guide."
+            "description": "Open an overlay and find its browser source guide."
           },
           "webPoints": {
             "title": "Score gifts and chat",
@@ -3668,7 +3668,7 @@
             "description": "Greet viewers with a local voice."
           },
           "webStageAlerts": {
-            "title": "Use Stage Alerts in OBS",
+            "title": "Use Stage Alerts",
             "description": "Test a gift alert off air."
           },
           "webVariables": {
@@ -4459,8 +4459,8 @@
             "description": "Após o guia, clique em Instalar. O projeto será aberto. Mantenha a URL da fonte em sigilo."
           },
           "open": {
-            "title": "Ache o guia do OBS",
-            "description": "Abra um projeto do Stage Alerts e busque OBS em Guias e tutoriais."
+            "title": "Ache o guia do Stage Alerts",
+            "description": "Abra um projeto do Stage Alerts e busque Stage Alerts em Guias e tutoriais."
           }
         },
         "webPoints": {
@@ -4524,15 +4524,15 @@
           },
           "preview": {
             "title": "Confira a prévia",
-            "description": "A prévia mostra o rascunho. A saída do OBS aguarda um sinal."
+            "description": "A prévia mostra o rascunho. A saída aguarda um sinal."
           },
-          "obs": {
-            "title": "Adicione a fonte no OBS",
-            "description": "Abra Fonte de navegador do OBS e cole a URL privada no OBS. Se ela vazar, renove o token e atualize a fonte."
+          "source": {
+            "title": "Adicione uma fonte de navegador",
+            "description": "Abra Fonte de navegador. Cole a URL privada completa em uma fonte de navegador ou link no app de transmissão. Se ela vazar, renove o token e substitua a URL."
           },
           "test": {
             "title": "Teste fora do ar",
-            "description": "Pare a transmissão. Escolha Saída para OBS e clique em Testar para enviar o alerta ao OBS."
+            "description": "Pare a transmissão. Escolha Saída do overlay e clique em Testar. Confira o alerta no app de transmissão."
           },
           "listen": {
             "title": "Envie novos eventos",
@@ -4696,7 +4696,7 @@
           },
           "webPlugins": {
             "title": "Instalar Stage Alerts",
-            "description": "Abra uma sobreposição e encontre o guia do OBS."
+            "description": "Abra uma sobreposição e encontre o guia do Stage Alerts."
           },
           "webPoints": {
             "title": "Pontuar presentes e chat",
@@ -4711,7 +4711,7 @@
             "description": "Cumprimente o público com uma voz local."
           },
           "webStageAlerts": {
-            "title": "Usar Stage Alerts no OBS",
+            "title": "Usar Stage Alerts",
             "description": "Teste um alerta de presente fora do ar."
           },
           "webVariables": {
@@ -5502,8 +5502,8 @@
             "description": "Après le guide, choisissez Installer. Le projet s’ouvre. Gardez l’URL de la source privée."
           },
           "open": {
-            "title": "Trouver le guide OBS",
-            "description": "Ouvrez un projet Stage Alerts, puis cherchez OBS dans Guides et tutoriels."
+            "title": "Trouver le guide Stage Alerts",
+            "description": "Ouvrez un projet Stage Alerts, puis cherchez Stage Alerts dans Guides et tutoriels."
           }
         },
         "webPoints": {
@@ -5567,15 +5567,15 @@
           },
           "preview": {
             "title": "Vérifier l’aperçu",
-            "description": "L’aperçu affiche le brouillon. La sortie OBS attend un signal."
+            "description": "L’aperçu affiche le brouillon. La sortie attend un signal."
           },
-          "obs": {
-            "title": "Ajouter la source OBS",
-            "description": "Dépliez Source navigateur OBS. Copiez l’URL privée dans OBS. En cas de fuite, renouvelez le jeton et actualisez la source."
+          "source": {
+            "title": "Ajouter une source navigateur",
+            "description": "Ouvrez Source navigateur. Collez l’URL privée complète dans une source navigateur ou lien de votre logiciel de diffusion. En cas de fuite, renouvelez le jeton et remplacez l’URL."
           },
           "test": {
             "title": "Tester hors antenne",
-            "description": "Coupez le direct. Choisissez Sortie OBS puis Tester pour envoyer l’alerte à OBS."
+            "description": "Coupez le direct. Choisissez Sortie de l’overlay puis Tester. Vérifiez l’alerte dans votre logiciel de diffusion."
           },
           "listen": {
             "title": "Envoyer les événements",
@@ -5739,7 +5739,7 @@
           },
           "webPlugins": {
             "title": "Installer Stage Alerts",
-            "description": "Ouvrez une superposition et trouvez le guide OBS."
+            "description": "Ouvrez une superposition et trouvez le guide Stage Alerts."
           },
           "webPoints": {
             "title": "Compter les points",
@@ -5754,7 +5754,7 @@
             "description": "Saluez les spectateurs avec une voix locale."
           },
           "webStageAlerts": {
-            "title": "Utiliser Stage Alerts dans OBS",
+            "title": "Utiliser Stage Alerts",
             "description": "Testez une alerte cadeau hors antenne."
           },
           "webVariables": {
@@ -6545,8 +6545,8 @@
             "description": "ガイドの後に「インストール」を選ぶとプロジェクトが開きます。ソース URL は非公開にしてください。"
           },
           "open": {
-            "title": "OBS ガイドを探す",
-            "description": "Stage Alerts のプロジェクトを開いてから、ガイドで OBS を検索します。"
+            "title": "Stage Alerts ガイドを探す",
+            "description": "Stage Alerts のプロジェクトを開いてから、ガイドで Stage Alerts を検索します。"
           }
         },
         "webPoints": {
@@ -6610,15 +6610,15 @@
           },
           "preview": {
             "title": "プレビューを確認",
-            "description": "下書きはプレビューに表示されます。OBS 出力は信号を待ちます。"
+            "description": "下書きはプレビューに表示されます。出力は信号を待ちます。"
           },
-          "obs": {
-            "title": "OBS にソースを追加",
-            "description": "「OBS ブラウザソース」を開き、非公開 URL を OBS に貼ります。漏れた場合はトークンを更新し、URL を差し替えてください。"
+          "source": {
+            "title": "ブラウザソースを追加",
+            "description": "「ブラウザソース」を開き、非公開 URL 全体を配信ソフトのブラウザまたはリンクソースに貼ります。漏れた場合はトークンを更新し、URL を差し替えてください。"
           },
           "test": {
             "title": "配信外でテスト",
-            "description": "配信を停止して「OBS 出力」を選びます。「テスト」で OBS に通知を送ります。"
+            "description": "配信を停止して「オーバーレイ出力」を選びます。「テスト」を押し、配信ソフトで通知を確認します。"
           },
           "listen": {
             "title": "新しいイベントを送信",
@@ -6782,7 +6782,7 @@
           },
           "webPlugins": {
             "title": "Stage Alerts を導入",
-            "description": "オーバーレイを開き、OBS のガイドを探します。"
+            "description": "オーバーレイを開き、Stage Alerts のガイドを探します。"
           },
           "webPoints": {
             "title": "ギフトとチャットを採点",
@@ -6797,7 +6797,7 @@
             "description": "端末内の音声で視聴者に挨拶します。"
           },
           "webStageAlerts": {
-            "title": "OBS で Stage Alerts を使う",
+            "title": "Stage Alerts を使う",
             "description": "配信前にギフト通知をテストします。"
           },
           "webVariables": {
@@ -7588,8 +7588,8 @@
             "description": "教程结束后点击“安装”打开项目。请勿公开来源网址。"
           },
           "open": {
-            "title": "查找 OBS 教程",
-            "description": "打开 Stage Alerts 项目，再在指南和教程里搜索 OBS。"
+            "title": "查找 Stage Alerts 教程",
+            "description": "打开 Stage Alerts 项目，再在指南和教程里搜索 Stage Alerts。"
           }
         },
         "webPoints": {
@@ -7653,15 +7653,15 @@
           },
           "preview": {
             "title": "查看预览",
-            "description": "预览显示草稿，OBS 输出等待信号。"
+            "description": "预览显示当前草稿，叠加层输出会在收到提醒后显示内容。"
           },
-          "obs": {
-            "title": "添加 OBS 来源",
-            "description": "展开“OBS 浏览器源”，将私密网址粘贴到 OBS。若泄露，请轮换令牌并替换网址。"
+          "source": {
+            "title": "添加浏览器源",
+            "description": "展开“浏览器源”，将完整的私密网址粘贴到直播软件的浏览器源或链接源中。若泄露，请轮换令牌并替换网址。"
           },
           "test": {
             "title": "下播后测试",
-            "description": "先停止直播。选择“OBS 输出”，然后点击“测试”向 OBS 发送提醒。"
+            "description": "先停止直播。选择“叠加层输出”，点击“测试”，然后在直播软件中查看提醒。"
           },
           "listen": {
             "title": "发送新事件",
@@ -7825,7 +7825,7 @@
           },
           "webPlugins": {
             "title": "安装 Stage Alerts",
-            "description": "打开叠加层并找到 OBS 教程。"
+            "description": "打开叠加层并找到 Stage Alerts 教程。"
           },
           "webPoints": {
             "title": "设置礼物和聊天分值",
@@ -7840,7 +7840,7 @@
             "description": "用本地语音向观众问好。"
           },
           "webStageAlerts": {
-            "title": "在 OBS 使用 Stage Alerts",
+            "title": "使用 Stage Alerts",
             "description": "在开播前测试礼物提醒。"
           },
           "webVariables": {
@@ -10665,11 +10665,11 @@
               "active": true
             }
           ],
-          "obs": [
+          "source": [
             {
               "kind": "code",
               "value": "••••••••",
-              "label": "OBS"
+              "label": "URL"
             },
             {
               "kind": "button",
@@ -10686,7 +10686,7 @@
             {
               "kind": "success",
               "value": "Thanks Ana for Rose!",
-              "label": "OBS"
+              "label": "Overlay output"
             }
           ],
           "listen": [
@@ -13556,11 +13556,11 @@
               "active": true
             }
           ],
-          "obs": [
+          "source": [
             {
               "kind": "code",
               "value": "••••••••",
-              "label": "OBS"
+              "label": "URL"
             },
             {
               "kind": "button",
@@ -13577,7 +13577,7 @@
             {
               "kind": "success",
               "value": "¡Gracias Ana por Rose!",
-              "label": "OBS"
+              "label": "Salida del overlay"
             }
           ],
           "listen": [
@@ -16447,11 +16447,11 @@
               "active": true
             }
           ],
-          "obs": [
+          "source": [
             {
               "kind": "code",
               "value": "••••••••",
-              "label": "OBS"
+              "label": "URL"
             },
             {
               "kind": "button",
@@ -16468,7 +16468,7 @@
             {
               "kind": "success",
               "value": "Valeu Ana por Rose!",
-              "label": "OBS"
+              "label": "Saída do overlay"
             }
           ],
           "listen": [
@@ -19338,11 +19338,11 @@
               "active": true
             }
           ],
-          "obs": [
+          "source": [
             {
               "kind": "code",
               "value": "••••••••",
-              "label": "OBS"
+              "label": "URL"
             },
             {
               "kind": "button",
@@ -19359,7 +19359,7 @@
             {
               "kind": "success",
               "value": "Merci Ana pour Rose !",
-              "label": "OBS"
+              "label": "Sortie de l’overlay"
             }
           ],
           "listen": [
@@ -22229,11 +22229,11 @@
               "active": true
             }
           ],
-          "obs": [
+          "source": [
             {
               "kind": "code",
               "value": "••••••••",
-              "label": "OBS"
+              "label": "URL"
             },
             {
               "kind": "button",
@@ -22250,7 +22250,7 @@
             {
               "kind": "success",
               "value": "谢谢 Ana 送的 Rose！",
-              "label": "OBS"
+              "label": "叠加层输出"
             }
           ],
           "listen": [
@@ -25120,11 +25120,11 @@
               "active": true
             }
           ],
-          "obs": [
+          "source": [
             {
               "kind": "code",
               "value": "••••••••",
-              "label": "OBS"
+              "label": "URL"
             },
             {
               "kind": "button",
@@ -25141,7 +25141,7 @@
             {
               "kind": "success",
               "value": "Anaさん、Roseありがとう！",
-              "label": "OBS"
+              "label": "オーバーレイ出力"
             }
           ],
           "listen": [
@@ -26421,7 +26421,7 @@
             "refresh": "Refresh plan",
             "current": "Current",
             "soon": "Coming soon",
-            "reconnect": "When OBS reconnects, it can recover recent events for each overlay.",
+            "reconnect": "When a browser source reconnects, it can recover recent events for each overlay.",
             "events": "{limit} events",
             "beta": "Your 30 days of beta Pro end on {expires}.",
             "supporter": "Your supporter Pro access ends on {expires}.",
@@ -29764,7 +29764,7 @@
             "refresh": "Actualizar plan",
             "current": "Actual",
             "soon": "Próximamente",
-            "reconnect": "Al volver a conectarse, OBS puede recuperar los últimos eventos de cada overlay.",
+            "reconnect": "Al volver a conectarse, la fuente de navegador puede recuperar los últimos eventos de cada overlay.",
             "events": "{limit} eventos",
             "beta": "Tus 30 días de Pro por la beta terminan el {expires}.",
             "supporter": "Tu acceso a Pro por apoyar el proyecto termina el {expires}.",
@@ -33107,7 +33107,7 @@
             "refresh": "Atualizar plano",
             "current": "Atual",
             "soon": "Em breve",
-            "reconnect": "Ao se reconectar, o OBS pode recuperar os eventos recentes de cada overlay.",
+            "reconnect": "Ao se reconectar, a fonte de navegador pode recuperar os eventos recentes de cada overlay.",
             "events": "{limit} eventos",
             "beta": "Seus 30 dias de Pro na versão beta terminam em {expires}.",
             "supporter": "Seu acesso Pro como apoiador termina em {expires}.",
@@ -36450,7 +36450,7 @@
             "refresh": "Actualiser le forfait",
             "current": "Actuel",
             "soon": "Bientôt",
-            "reconnect": "À la reconnexion, OBS peut récupérer les derniers événements de chaque overlay.",
+            "reconnect": "À la reconnexion, la source navigateur peut récupérer les derniers événements de chaque overlay.",
             "events": "{limit} événements",
             "beta": "Vos 30 jours de Pro offerts pendant la bêta prennent fin le {expires}.",
             "supporter": "Votre accès Pro pour avoir soutenu le projet prend fin le {expires}.",
@@ -39793,7 +39793,7 @@
             "refresh": "刷新套餐",
             "current": "当前",
             "soon": "即将推出",
-            "reconnect": "OBS 重新连接时可以恢复每个叠加层最近的事件。",
+            "reconnect": "浏览器源重新连接时可以恢复每个叠加层最近的事件。",
             "events": "{limit} 个事件",
             "beta": "测试期赠送的 30 天 Pro 权限将于 {expires} 到期。",
             "supporter": "感谢支持项目，你的 Pro 权限将于 {expires} 到期。",
@@ -43136,7 +43136,7 @@
             "refresh": "プランを更新",
             "current": "利用中",
             "soon": "近日公開",
-            "reconnect": "OBS の再接続時に、各オーバーレイの直近のイベントを復元できます。",
+            "reconnect": "ブラウザソースの再接続時に、各オーバーレイの直近のイベントを復元できます。",
             "events": "{limit} 件",
             "beta": "ベータ特典の Pro（30 日間）は {expires} に終了します。",
             "supporter": "支援特典の Pro は {expires} に終了します。",

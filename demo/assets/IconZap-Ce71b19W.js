@@ -1,3 +1,0 @@
-import{m as e,s}from"./reactivity.esm-bundler-B2wVwuRo.js";import{Wt as r}from"./BaseTabs-DL5P8dmu-C_QC9ic-.js";import{n}from"./use-control-client-BYVhZJFE.js";import{t}from"./account-store-CmetgVqm.js";import{z as a}from"./icons-CMI1uyYm.js";function o(a){let o=n(),i=t(),c=0,l=()=>{c+=1,a?.()};r(()=>`${i.status?.state??``}
-${i.status?.origin??``}
-${i.status?.accountId??``}`,l,{flush:`sync`}),r(()=>i.working,e=>{e&&l()},{flush:`sync`});let u=o.onTopic(`cloud.context.invalidated`,l),d=o.onGap(l);return s()&&e(()=>{u(),d()}),{stamp:()=>c,isCurrent:e=>e===c}}function i(){let e=0;return{begin(){let s=++e;return{isCurrent:()=>s===e}},current(){let s=e;return{isCurrent:()=>s===e}},invalidate(){e+=1}}}var c=a;export{i as n,o as r,c as t};
