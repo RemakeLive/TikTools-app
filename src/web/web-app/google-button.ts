@@ -1,6 +1,6 @@
 import { isPlainRecord } from '@/shared/api/control-wire.ts';
 
-// Keep the provider's script and frame policy out of the app, demo and OBS player.
+// Keep the provider's script and frame policy out of the app, demo and overlay player.
 interface Identity {
   initialize(config: {
     client_id: string;

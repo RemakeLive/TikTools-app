@@ -76,7 +76,7 @@ export async function connectOverlayPlayer(
       pending?.abort();
       const read = new AbortController();
       pending = read;
-      const latest = await readOverlay(path, AbortSignal.any([signal, read.signal]), false);
+      const latest = await readOverlay(path, read.signal, false);
       if (read.signal.aborted || signal.aborted) return;
       pending = undefined;
       if (!isPlainRecord(latest) || latest.id !== recordId || !isPlainRecord(latest.document)
@@ -114,11 +114,14 @@ export async function connectOverlayPlayer(
     reconnecting = true;
     if (!closed) onAlert({ type: 'stop' });
   };
-  return {
-    close() {
-      pending?.abort();
-      closed = true;
-      source.close();
-    },
-  };
+  // Older embedded browsers support AbortController but lack AbortSignal.any.
+  function close() {
+    if (closed) return;
+    closed = true;
+    signal.removeEventListener('abort', close);
+    pending?.abort();
+    source.close();
+  }
+  signal.addEventListener('abort', close, { once: true });
+  return { close };
 }

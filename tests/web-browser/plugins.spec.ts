@@ -94,7 +94,7 @@ test('the account remembers browser plugins without downloading weights or auto-
   expect(models).toEqual([]);
 });
 
-test('declarative captions use their own saved project and inert OBS output on mobile', async ({ page, browser }) => {
+test('declarative captions use their own saved project and inert overlay output on mobile', async ({ page, browser }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await openController(page);
   await installStage(page);
@@ -161,7 +161,7 @@ test('declarative captions use their own saved project and inert OBS output on m
   });
 });
 
-test('both Stage layouts open the isolated Studio without publishing a test to OBS', async ({ page }) => {
+test('both Stage layouts open the isolated Studio without publishing a test to the browser source', async ({ page }) => {
   await openController(page);
   await installStage(page);
   const published: string[] = [];

@@ -24,7 +24,7 @@ test('an isolated overlay context receives Test alerts and reconnects after relo
   await expect(preview.locator('body')).toHaveAttribute('data-ready', 'true');
   const idle = page.locator('[data-stage-idle]');
   const draftTab = page.getByRole('tab', { name: 'Preview' });
-  const outputTab = page.getByRole('tab', { name: 'OBS output' });
+  const outputTab = page.getByRole('tab', { name: 'Overlay output' });
   await expect(page.locator('[data-plugin-frame]')).toBeVisible();
   await expect(page.locator('[data-overlay-preview]')).toBeHidden();
   await draftTab.press('ArrowRight');
@@ -93,7 +93,7 @@ test('a revoked or invalid overlay token renders nothing and exposes no data', a
   await expect(page.locator('[data-overlay-test] button')).toBeDisabled();
   await page.locator('[data-overlay-copy] button').click();
   await page.locator('[data-overlay-test] button').click();
-  await page.getByRole('tab', { name: 'OBS output' }).click();
+  await page.getByRole('tab', { name: 'Overlay output' }).click();
   await expect(page.frameLocator('[data-overlay-preview]').locator('[data-overlay-alert]')).toBeVisible();
   await expect(overlay.locator('[data-overlay-alert]')).toHaveCount(0);
   await expect(overlay.locator('body')).not.toContainText('Luna sent Rose!');

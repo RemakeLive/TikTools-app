@@ -1,4 +1,4 @@
-# Display Stage Alerts in OBS on this computer
+# Display Stage Alerts on this computer
 
 Use the desktop host as a local, read-only browser source. The launcher
 renders the same 3D card or caption as the web player without a cloud session.
@@ -29,10 +29,10 @@ renders the same 3D card or caption as the web player without a cloud session.
    tiktools api events --topics live.event | bun scripts/dev/stage-local.ts "$HOME/Downloads/stage-alerts.json" gift
    ```
 
-3. In OBS, add a **Browser** source at 800 × 450. Paste the complete private URL
+3. In your streaming app, add a **Browser** or **Link** source at 800 × 450. Paste the complete private URL
    from the terminal, including the fragment. Keep it out of recordings, logs
    and shared scene collections. The background stays transparent until a
    matching event arrives. No past events replay when opening the source.
 4. Stop the command with Ctrl+C. Restart to load a changed file, then replace
-   the URL in OBS. Each run creates a new key. Use the web editor's own URL
+   the URL in each source. Each run creates a new key. Use the web editor's own URL
    when you want a hosted source.

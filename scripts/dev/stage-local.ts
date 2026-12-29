@@ -115,7 +115,7 @@ async function main() {
   if (!input.size || input.size > 64 * 1024) throw Error('Expected a nonempty JSON document up to 64 KiB');
   const stage = await startLocalStage(await input.json(), trigger);
   try {
-    console.error('Private OBS browser source (do not share): ' + stage.url);
+    console.error('Private browser source (do not share): ' + stage.url);
     await forwardEvents(Bun.stdin.stream().pipeThrough(new TextDecoderStream()), stage.publish);
   } finally {
     await stage.close();

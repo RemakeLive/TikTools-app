@@ -58,7 +58,7 @@ test('clipboard failure keeps the overlay URL available for manual copy', async 
   const source = page.locator('[data-overlay-url] input');
   await page.locator('[data-overlay-url] button').click();
   await expect(source).toHaveAttribute('type', 'text');
-  await page.getByRole('button', { name: 'OBS browser source' }).click();
+  await page.getByRole('button', { name: 'Browser source' }).click();
   await expect(source).toBeHidden();
   await openStageSource(page);
   await expect(source).toHaveAttribute('type', 'password');

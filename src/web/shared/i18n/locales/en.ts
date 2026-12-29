@@ -178,7 +178,7 @@ export default {
       refresh: 'Refresh plan',
       current: 'Current',
       soon: 'Coming soon',
-      reconnect: 'When OBS reconnects, it can recover recent events for each overlay.',
+      reconnect: 'When a browser source reconnects, it can recover recent events for each overlay.',
       events: '{limit} events',
       beta: 'Your 30 days of beta Pro end on {expires}.',
       supporter: 'Your supporter Pro access ends on {expires}.',

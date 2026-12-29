@@ -179,3 +179,10 @@ temporary profile. The probe checks label focus, Tab order and disclosure
 keyboard behavior. It logs the commit, executable digest and browser version.
 Run this only on an isolated Windows runner. The temporary loopback test endpoint
 belongs to that test process and is never enabled in distribution builds.
+
+The web browser suite checks the Stage Alerts player as a standalone page and in
+a cross-origin iframe with a separate browser context. It exercises a real local
+relay, transparency, portrait and landscape sizing, reload and token rotation.
+No streaming software is required. Before a live show, test the full private URL
+in the target app off air. A WebView must support the player’s JavaScript modules,
+fetch and EventSource, retain the URL fragment and allow transparent rendering.

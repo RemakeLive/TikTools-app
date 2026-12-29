@@ -7,7 +7,7 @@ import { isPlainRecord } from '@/shared/api/control-wire.ts';
 export const triggers = ['gift', 'follow', 'chat'] as const;
 export type Trigger = typeof triggers[number];
 
-/** Unscoped OBS signals use the scene selected when the project was saved. */
+/** Unscoped overlay signals use the scene selected when the project was saved. */
 export function defaultTrigger(stage: unknown): Trigger {
   const first = isPlainRecord(stage) && Array.isArray(stage.scenes) ? stage.scenes[0] : undefined;
   return triggers.find(key => key === first?.id) ?? 'gift';

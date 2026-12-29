@@ -178,7 +178,7 @@ export default {
       refresh: 'プランを更新',
       current: '利用中',
       soon: '近日公開',
-      reconnect: 'OBS の再接続時に、各オーバーレイの直近のイベントを復元できます。',
+      reconnect: 'ブラウザソースの再接続時に、各オーバーレイの直近のイベントを復元できます。',
       events: '{limit} 件',
       beta: 'ベータ特典の Pro（30 日間）は {expires} に終了します。',
       supporter: '支援特典の Pro は {expires} に終了します。',

@@ -27,7 +27,7 @@ defineExpose({ selectForCopy });
 </script>
 
 <template>
-  <BaseDisclosure v-model:open="open" class="web-stage__source" data-guide="stage-obs">
+  <BaseDisclosure v-model:open="open" class="web-stage__source" data-guide="stage-source">
     <template #summary><span class="web-stage__label"><IconLock />{{ text.source }}</span></template>
     <div class="web-stage__address">
       <div v-if="url" data-overlay-url>

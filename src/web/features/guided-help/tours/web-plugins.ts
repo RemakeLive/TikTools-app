@@ -15,12 +15,12 @@ export default defineHostedTour({
     { id: 'open', target: 'plugin-tab-installed', policy: 'cancel' },
   ],
   card: {
-    en: ['Install Stage Alerts', 'Open an overlay and find its OBS guide.'],
-    es: ['Instalar Stage Alerts', 'Abre un overlay y encuentra la guía de OBS.'],
-    pt: ['Instalar Stage Alerts', 'Abra uma sobreposição e encontre o guia do OBS.'],
-    fr: ['Installer Stage Alerts', 'Ouvrez une superposition et trouvez le guide OBS.'],
-    ja: ['Stage Alerts を導入', 'オーバーレイを開き、OBS のガイドを探します。'],
-    zh: ['安装 Stage Alerts', '打开叠加层并找到 OBS 教程。'],
+    en: ['Install Stage Alerts', 'Open an overlay and find its browser source guide.'],
+    es: ['Instalar Stage Alerts', 'Abre un overlay y encuentra la guía de Stage Alerts.'],
+    pt: ['Instalar Stage Alerts', 'Abra uma sobreposição e encontre o guia do Stage Alerts.'],
+    fr: ['Installer Stage Alerts', 'Ouvrez une superposition et trouvez le guide Stage Alerts.'],
+    ja: ['Stage Alerts を導入', 'オーバーレイを開き、Stage Alerts のガイドを探します。'],
+    zh: ['安装 Stage Alerts', '打开叠加层并找到 Stage Alerts 教程。'],
   },
   steps: {
     explore: {
@@ -56,12 +56,12 @@ export default defineHostedTour({
       zh: ['安装插件', '教程结束后点击“安装”打开项目。请勿公开来源网址。'],
     },
     open: {
-      en: ['Find the OBS guide', 'Open a Stage Alerts project, then search Guides and tutorials for OBS.'],
-      es: ['Busca la guía de OBS', 'Abre un proyecto de Stage Alerts y busca OBS en Guías y tutoriales.'],
-      pt: ['Ache o guia do OBS', 'Abra um projeto do Stage Alerts e busque OBS em Guias e tutoriais.'],
-      fr: ['Trouver le guide OBS', 'Ouvrez un projet Stage Alerts, puis cherchez OBS dans Guides et tutoriels.'],
-      ja: ['OBS ガイドを探す', 'Stage Alerts のプロジェクトを開いてから、ガイドで OBS を検索します。'],
-      zh: ['查找 OBS 教程', '打开 Stage Alerts 项目，再在指南和教程里搜索 OBS。'],
+      en: ['Find the Stage Alerts guide', 'Open a Stage Alerts project, then search Guides and tutorials for Stage Alerts.'],
+      es: ['Busca la guía de Stage Alerts', 'Abre un proyecto de Stage Alerts y busca Stage Alerts en Guías y tutoriales.'],
+      pt: ['Ache o guia do Stage Alerts', 'Abra um projeto do Stage Alerts e busque Stage Alerts em Guias e tutoriais.'],
+      fr: ['Trouver le guide Stage Alerts', 'Ouvrez un projet Stage Alerts, puis cherchez Stage Alerts dans Guides et tutoriels.'],
+      ja: ['Stage Alerts ガイドを探す', 'Stage Alerts のプロジェクトを開いてから、ガイドで Stage Alerts を検索します。'],
+      zh: ['查找 Stage Alerts 教程', '打开 Stage Alerts 项目，再在指南和教程里搜索 Stage Alerts。'],
     },
   },
 });

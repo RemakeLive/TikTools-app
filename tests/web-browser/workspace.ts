@@ -61,7 +61,7 @@ export async function installStage(page: Page) {
 }
 
 export async function openStageSource(page: Page) {
-  const toggle = page.getByRole('button', { name: 'OBS browser source' });
+  const toggle = page.getByRole('button', { name: 'Browser source' });
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 }

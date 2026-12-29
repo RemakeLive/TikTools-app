@@ -15,7 +15,8 @@ const preview = createStagePreview(node);
 const lifecycle = new AbortController();
 
 function outputState(ready: boolean, playing = false) {
-  if (parent !== window) parent.postMessage({ type: 'stage-alerts:output', ready, playing }, location.origin);
+  // Only the same-origin Studio monitor needs status. External hosts just render the page.
+  if (window.frameElement) parent.postMessage({ type: 'stage-alerts:output', ready, playing }, location.origin);
 }
 
 async function boot(): Promise<void> {
