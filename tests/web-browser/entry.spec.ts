@@ -142,6 +142,17 @@ test('the shared workspace clears tab searches when another account opens in the
 });
 
 test('Google sign-in is isolated and an existing password account is never linked implicitly', async ({ page }) => {
+  // Only the Google exchange is simulated. Documents and the automatic LIVE
+  // directory lookup must use a session accepted by the disposable backend.
+  const controller = await page.context().newPage();
+  await openController(controller);
+  const session = await controller.evaluate(() => {
+    const token = sessionStorage.getItem('tiktools-web-session');
+    const expiry = sessionStorage.getItem('tiktools-web-session-expiry');
+    if (!token || !expiry) throw new Error('Missing test session');
+    return { token, expires_at: Number(expiry) };
+  });
+  await controller.close();
   const nonce = 'a'.repeat(64);
   const credential = 'fixture-google-credential';
   const submitted: unknown[] = [];
@@ -152,14 +163,7 @@ test('Google sign-in is isolated and an existing password account is never linke
   await page.route('**/v1/google/session', route => {
     submitted.push(route.request().postDataJSON());
     if (submitted.length === 1) return route.fulfill({ status: 409, json: {} });
-    const hour = 60 * 60;
-    const expires = Math.floor(Date.now() / 1000) + hour;
-    return route.fulfill({ json: { ...hostedAccount, token: 'fixture-web-session', expires_at: expires } });
-  });
-  await page.route('**/v1/catalog', route => route.fulfill({ json: [] }));
-  await page.route('**/v1/documents', route => {
-    const auth = route.request().headers().authorization;
-    return route.fulfill({ status: auth === 'Bearer fixture-web-session' ? 200 : 401, json: [] });
+    return route.fulfill({ json: { ...hostedAccount, ...session } });
   });
   await page.route('https://accounts.google.com/gsi/client', route => route.fulfill({
     contentType: 'application/javascript',
@@ -186,8 +190,10 @@ test('Google sign-in is isolated and an existing password account is never linke
   await button.click();
   await expect(page.getByRole('textbox', { name: 'Creator', exact: true })).toBeVisible();
   await expect(page.locator('iframe[title="Google"]')).toHaveCount(0);
-  const stored = await page.evaluate(() => sessionStorage.getItem('tiktools-web-session'));
-  expect(stored).toBe('fixture-web-session');
+  const stored = await page.evaluate(token => sessionStorage.getItem('tiktools-web-session') === token, session.token);
+  expect(stored).toBe(true);
+  await page.reload();
+  await expect(page.locator('#live-handle')).toBeVisible();
 });
 
 test('a transient provider failure allows one manual retry and disabled Google never loads', async ({ page }) => {
