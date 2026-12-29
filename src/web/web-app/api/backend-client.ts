@@ -1,6 +1,6 @@
 import { isPlainRecord } from '@/shared/api/control-wire.ts';
 import { webBackendOrigin } from '../origins.ts';
-import { parseHostedPlan, parseVerificationWindow, validVerificationCode, type HostedPlan } from './plan.ts';
+import { parseHostedPlan, parseVerificationWindow, validVerificationCode, type DeletionProof, type HostedPlan } from './plan.ts';
 
 export class WebBackendError extends Error {
   constructor(readonly status: number, message: string) {
@@ -125,7 +125,21 @@ export class WebBackendClient {
   }
 
   async googleChallenge(signal: AbortSignal): Promise<GoogleChallenge> {
-    const data = await this.#request('/v1/google/challenge', { method: 'POST', body: '{}', signal }, 200);
+    return this.#googleChallenge('/v1/google/challenge', signal);
+  }
+
+  async deleteChallenge(signal: AbortSignal) {
+    return this.#googleChallenge('/v1/account/delete/challenge', signal);
+  }
+
+  async deleteAccount(proof: DeletionProof) {
+    await this.#request('/v1/account/delete', {
+      method: 'POST', body: JSON.stringify({ ...proof, confirm: 'DELETE' }),
+    }, 204);
+  }
+
+  async #googleChallenge(path: string, signal: AbortSignal): Promise<GoogleChallenge> {
+    const data = await this.#request(path, { method: 'POST', body: '{}', signal }, 200);
     if (!isPlainRecord(data) || typeof data.client_id !== 'string' || typeof data.nonce !== 'string'
       || !/^[a-zA-Z0-9-]{1,180}\.apps\.googleusercontent\.com$/.test(data.client_id)
       || !/^[0-9a-f]{64}$/.test(data.nonce)) {

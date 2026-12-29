@@ -155,6 +155,7 @@ export default {
     storedInKeychain: "存储在操作系统钥匙串中",
     storedInMemory: "仅存储在内存中（重启后需重新登录）",
     verify: {
+      unverified: '邮箱未验证',
       title: '验证邮箱',
       beta: '在测试期间完成邮箱验证即可获赠 30 天 Pro，每个账号仅限一次。',
       send: '发送验证码',
@@ -169,6 +170,10 @@ export default {
       verified: '邮箱已验证',
     },
     plan: {
+      methods: '登录方式',
+      active: '当前套餐',
+      history: '叠加层历史记录',
+      included: 'Free 和 Pro 均支持云端文档和直播自动化。',
       plans: '套餐',
       refresh: '刷新套餐',
       current: '当前',

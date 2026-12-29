@@ -155,6 +155,7 @@ export default {
     storedInKeychain: "OSのキーチェーンに保存",
     storedInMemory: "メモリのみに保存（再起動後は再ログインが必要）",
     verify: {
+      unverified: 'メールアドレス未確認',
       title: 'メールアドレスの確認',
       beta: 'ベータ期間中にメールアドレスを確認すると、一度だけ Pro を 30 日間利用できます。',
       send: 'コードを送信',
@@ -169,6 +170,10 @@ export default {
       verified: 'メールアドレス確認済み',
     },
     plan: {
+      methods: 'ログイン方法',
+      active: '現在のプラン',
+      history: 'オーバーレイの履歴',
+      included: 'Free と Pro の両方で、クラウドドキュメントと配信中の自動化を利用できます。',
       plans: 'プラン',
       refresh: 'プランを更新',
       current: '利用中',

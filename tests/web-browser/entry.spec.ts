@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { hostedAccount } from '../shared/hosted-account.ts';
+import { hostedAccount, verifiedAccount } from '../shared/hosted-account.ts';
 import { entry, openController, openTab, signIn } from './workspace.ts';
 
 for (const document of ['plugin.html', 'overlay.html']) {
@@ -319,4 +319,46 @@ test('an SDK that renders nothing offers a retry and leaves password login usabl
   await page.getByLabel('Password').fill('wrong-password');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('status', { name: 'RemakeLive Studio web' })).toContainText('Sign-in failed');
+});
+
+test('selecting Google for deletion uses a dedicated challenge and requires a final click', async ({ page }) => {
+  await openController(page);
+  const { credential, nonce } = await googleFixture(page);
+  await page.route('**/v1/plan', route => route.fulfill({
+    json: {
+      ...verifiedAccount, has_password: false, google_linked: true, plan: 'free', source: 'free',
+      expires_at: null, overlay_history_limits: { free: 128, pro: 512 },
+    },
+  }));
+  const deletionNonce = 'b'.repeat(nonce.length);
+  const retryNonce = 'c'.repeat(nonce.length);
+  const submissions: unknown[] = [];
+  await page.route('**/v1/account/delete/challenge', route => route.fulfill({
+    json: { nonce: submissions.length ? retryNonce : deletionNonce, client_id: 'fixture.apps.googleusercontent.com' },
+  }));
+  await page.route('**/v1/account/delete', route => {
+    submissions.push(route.request().postDataJSON());
+    return route.fulfill({ status: submissions.length === 1 ? 429 : 204 });
+  });
+  await openTab(page, 'Settings');
+  await page.getByRole('tab', { name: 'Account & Cloud' }).click();
+  await page.getByRole('button', { name: 'Delete account' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Delete account' });
+  await dialog.getByRole('checkbox').click();
+  const google = dialog.frameLocator('iframe[title="Google"]').getByRole('button');
+  await google.click();
+  await expect(dialog).toContainText('Google account selected');
+  expect(submissions).toEqual([]);
+  const remove = dialog.getByRole('button', { name: 'Delete account' });
+  await remove.click();
+  await expect(dialog.getByRole('alert')).toContainText('Too many attempts');
+  await expect(remove).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Try Google again' }).click();
+  await google.click();
+  await remove.click();
+  await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
+  expect(submissions).toEqual([
+    { credential, nonce: deletionNonce, confirm: 'DELETE' },
+    { credential, nonce: retryNonce, confirm: 'DELETE' },
+  ]);
 });

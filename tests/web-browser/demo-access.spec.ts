@@ -127,7 +127,11 @@ test('a workspace outage keeps the login in the demo and a retry opens the app',
   await expect(password).toHaveValue('');
   await expect(access.getByRole('link', { name: 'Descargar la app de escritorio' })).toBeInViewport({ ratio: 1 });
   await password.fill('web-test-password');
+  const retry = page.waitForResponse(response =>
+    response.request().method() === 'POST' && new URL(response.url()).pathname === '/v1/session');
   await submit.click();
+  expect((await retry).status()).toBe(200);
+  await expect(page.locator('iframe.demo-app-access')).toHaveAttribute('data-workspace', 'true');
   await expect(access.locator('[data-live-empty]')).toBeVisible();
   await expect(page).toHaveURL(/\/remakelive-studio\/demo\//);
 });

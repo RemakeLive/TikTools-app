@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef } from 'vue';
+import { computed, onBeforeUnmount, ref, shallowRef, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { SettingsSection } from '@remakelive/ui';
 import { isLocale } from '@/shared/i18n/supported-locales.ts';
@@ -22,6 +22,7 @@ import { documentCopy } from '../model/document-copy.ts';
 import PortableDocumentList from './PortableDocumentList.vue';
 import CloudAccountSummary from './CloudAccountSummary.vue';
 import HostedPlanPanel from './HostedPlanPanel.vue';
+import HostedPrivacy from './HostedPrivacy.vue';
 
 const props = defineProps<{
   email: string;
@@ -38,6 +39,7 @@ const { locale, t } = useI18n();
 const language = computed(() => isLocale(locale.value) ? locale.value : 'en');
 const copy = computed(() => accessCopy[language.value]);
 const labels = computed(() => documentCopy[language.value]);
+const planPanel = useTemplateRef<InstanceType<typeof HostedPlanPanel>>('planPanel');
 const review = shallowRef<DocumentReview>();
 const opened = ref(false);
 const saving = ref(false);
@@ -129,11 +131,17 @@ async function save() {
 
 <template>
   <div class="cloud-workspace portable-account" data-guide-scope="account">
-    <div class="cloud-workspace__grid" :class="{ 'portable-account__grid--export': files && portable.length }">
-      <aside class="cloud-workspace__aside">
+    <HostedPlanPanel v-if="membership" :key="email" ref="planPanel" :api="membership" :email="email" />
+    <div
+      class="cloud-workspace__grid"
+      :class="{
+        'portable-account__grid--export': !membership && files && portable.length,
+        'portable-account__grid--hosted': membership,
+      }"
+    >
+      <aside v-if="!membership" class="cloud-workspace__aside">
         <!-- The web menu already exposes sign-out on every screen. -->
         <CloudAccountSummary data-guide="account-summary" :email="email" :busy="busy" :hide-sign-out="!desktop" @sign-out="emit('signOut')" />
-        <HostedPlanPanel v-if="membership" :key="email" :api="membership" />
         <p v-if="desktop" class="cloud-account__muted">{{ t('account.storedInMemory') }}</p>
       </aside>
       <SettingsSection
@@ -177,6 +185,7 @@ async function save() {
         <p class="cloud-account__muted">{{ labels.archiveHint }}</p>
       </SettingsSection>
     </div>
+    <HostedPrivacy v-if="membership && planPanel?.membership" :api="membership" :membership="planPanel.membership" />
     <BaseImportDialog
       v-if="files && opened"
       v-model:open="opened"

@@ -77,3 +77,14 @@ it('sends verification requests only from a session and preserves leading zeros 
     method: 'POST', body: JSON.stringify({ code }), cache: 'no-store',
   }));
 });
+
+it('reads explicit account methods without guessing on older or malformed responses', () => {
+  const linked = parseHostedPlan({ ...free, has_password: false, google_linked: true });
+  expect(linked).toMatchObject({ hasPassword: false, googleLinked: true });
+  const password = parseHostedPlan({ ...free, has_password: true, google_linked: false });
+  expect(password).toMatchObject({ hasPassword: true, googleLinked: false });
+  const legacy = parseHostedPlan(free);
+  expect(legacy?.hasPassword).toBeUndefined();
+  expect(legacy?.googleLinked).toBeUndefined();
+  expect(parseHostedPlan({ ...free, has_password: 1, google_linked: 'false' })).toEqual(legacy);
+});
