@@ -78,7 +78,7 @@ export const guideTargets = {
   'stage-test': { zone: 'toolbar', ...bottomEnd },
   'stage-players': { zone: 'preview', ...bottomStart },
   'stage-listen': { zone: 'editor', ...topStart },
-  'stage-obs': { zone: 'footer', ...topStart },
+  'stage-source': { zone: 'footer', ...topStart },
   'plugin-tab-browse': { zone: 'tabs', ...bottomStart },
   'plugin-tab-installed': { zone: 'tabs', ...bottomStart },
   'plugins-rescan': { zone: 'toolbar', ...bottomStart },

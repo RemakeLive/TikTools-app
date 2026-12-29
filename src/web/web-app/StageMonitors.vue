@@ -22,7 +22,7 @@ type Monitor = 'preview' | 'output';
 const view = ref<Monitor>('preview');
 const tabs = computed<TabOption<Monitor>[]>(() => [
   { value: 'preview', label: props.text.preview, icon: IconEye },
-  { value: 'output', label: props.text.obsOutput, icon: IconVideo },
+  { value: 'output', label: props.text.overlayOutput, icon: IconVideo },
 ]);
 </script>
 

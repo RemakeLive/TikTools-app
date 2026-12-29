@@ -52,7 +52,7 @@ test('the hosted speech guide switches to Actions before opening a draft on mobi
   expect(writes).toEqual([]);
 });
 
-test('the OBS guide explains an open overlay without sending a test or rotating the source', async ({ page }) => {
+test('the Stage Alerts guide explains an open overlay without sending a test or rotating the source', async ({ page }) => {
   await openController(page);
   await installStage(page);
   const writes = trackWrites(page);

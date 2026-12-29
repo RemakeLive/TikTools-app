@@ -205,7 +205,7 @@ const openPlugin = (pluginId: string) => {
   void router.push({ name: pluginPageRouteName, params: { pluginId, pageId: plugin.id } });
 };
 
-// Opening a project can issue an OBS token. A guide may only visit an already mounted player.
+// Opening a project can issue a read-only overlay token. A guide may only visit an already mounted player.
 provide(guideCatalogContextKey, {
   signedIn: true,
   get tours() {

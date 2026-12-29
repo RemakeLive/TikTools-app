@@ -90,3 +90,15 @@ test('closing the source during startup cancels pending retries', async () => {
   expect(vi.getTimerCount()).toBe(0);
   expect(fetch).toHaveBeenCalledTimes(1);
 });
+
+test('aborting the player releases its event stream even before the host closes it', async () => {
+  const close = vi.fn();
+  vi.stubGlobal('EventSource', class extends EventTarget { close = close; });
+  vi.stubGlobal('fetch', async () => Response.json({ id, document: { schema: 'overlay/v1' } }));
+  const controller = new AbortController();
+  const player = await connectOverlayPlayer(token, relay, vi.fn(), controller.signal);
+  controller.abort();
+  expect(close).toHaveBeenCalledTimes(1);
+  player?.close();
+  expect(close).toHaveBeenCalledTimes(1);
+});

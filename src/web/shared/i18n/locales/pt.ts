@@ -180,7 +180,7 @@ export default {
       refresh: 'Atualizar plano',
       current: 'Atual',
       soon: 'Em breve',
-      reconnect: 'Ao se reconectar, o OBS pode recuperar os eventos recentes de cada overlay.',
+      reconnect: 'Ao se reconectar, a fonte de navegador pode recuperar os eventos recentes de cada overlay.',
       events: '{limit} eventos',
       beta: 'Seus 30 dias de Pro na versão beta terminam em {expires}.',
       supporter: 'Seu acesso Pro como apoiador termina em {expires}.',

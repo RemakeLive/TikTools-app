@@ -178,7 +178,7 @@ export default {
       refresh: '刷新套餐',
       current: '当前',
       soon: '即将推出',
-      reconnect: 'OBS 重新连接时可以恢复每个叠加层最近的事件。',
+      reconnect: '浏览器源重新连接时可以恢复每个叠加层最近的事件。',
       events: '{limit} 个事件',
       beta: '测试期赠送的 30 天 Pro 权限将于 {expires} 到期。',
       supporter: '感谢支持项目，你的 Pro 权限将于 {expires} 到期。',

@@ -2,7 +2,7 @@ export const privacyCopy = {
   en: {
     title: 'Privacy and data', download: 'Download profile', remove: 'Delete account',
     hint: 'Save your profile and plan as JSON. Download your documents separately before deleting your account.',
-    warning: 'Your profile, cloud documents, plan and overlay history will be deleted. All sessions and OBS links will stop working. Copies on your devices will remain.',
+    warning: 'Your profile, cloud documents, plan and overlay history will be deleted. All sessions and overlay links will stop working. Copies on your devices will remain.',
     confirm: 'I understand that deletion is permanent.', ready: 'Google account selected. Confirm deletion below.',
     verify: 'Confirm your identity again.', retry: 'We couldn’t verify your identity. Try again.',
     wait: 'Too many attempts. Wait before trying again.', failed: 'Deletion could not be confirmed. Check your account before trying again.',
@@ -10,7 +10,7 @@ export const privacyCopy = {
   es: {
     title: 'Privacidad y datos', download: 'Descargar perfil', remove: 'Eliminar cuenta',
     hint: 'Guarda tu perfil y plan en JSON. Descarga tus documentos por separado antes de eliminar la cuenta.',
-    warning: 'Se eliminarán tu perfil, documentos en la nube, plan e historial de overlays. Se cerrarán todas las sesiones y los enlaces de OBS dejarán de funcionar. Las copias en tus dispositivos permanecerán.',
+    warning: 'Se eliminarán tu perfil, documentos en la nube, plan e historial de overlays. Se cerrarán todas las sesiones y los enlaces de los overlays dejarán de funcionar. Las copias en tus dispositivos permanecerán.',
     confirm: 'Entiendo que la eliminación es permanente.', ready: 'Cuenta de Google seleccionada. Confirma la eliminación abajo.',
     verify: 'Vuelve a confirmar tu identidad.', retry: 'No pudimos verificar tu identidad. Vuelve a intentarlo.',
     wait: 'Demasiados intentos. Espera antes de volver a intentarlo.', failed: 'No se pudo confirmar la eliminación. Revisa tu cuenta antes de volver a intentarlo.',
@@ -18,7 +18,7 @@ export const privacyCopy = {
   pt: {
     title: 'Privacidade e dados', download: 'Baixar perfil', remove: 'Excluir conta',
     hint: 'Salve o perfil e o plano em JSON. Baixe os documentos separadamente antes de excluir a conta.',
-    warning: 'Seu perfil, documentos na nuvem, plano e histórico de overlays serão excluídos. As sessões e os links do OBS deixarão de funcionar. As cópias nos seus dispositivos permanecerão.',
+    warning: 'Seu perfil, documentos na nuvem, plano e histórico de overlays serão excluídos. As sessões e os links dos overlays deixarão de funcionar. As cópias nos seus dispositivos permanecerão.',
     confirm: 'Entendo que a exclusão é permanente.', ready: 'Conta Google selecionada. Confirme a exclusão abaixo.',
     verify: 'Confirme sua identidade novamente.', retry: 'Não foi possível verificar sua identidade. Tente novamente.',
     wait: 'Muitas tentativas. Aguarde um pouco.', failed: 'Não foi possível confirmar a exclusão. Verifique a conta antes de tentar novamente.',
@@ -26,7 +26,7 @@ export const privacyCopy = {
   fr: {
     title: 'Confidentialité et données', download: 'Télécharger le profil', remove: 'Supprimer le compte',
     hint: 'Enregistrez votre profil et votre offre au format JSON. Téléchargez vos documents séparément avant la suppression.',
-    warning: 'Votre profil, vos documents en ligne, votre offre et votre historique de superpositions seront supprimés. Les sessions et les liens OBS cesseront de fonctionner. Les copies locales seront conservées.',
+    warning: 'Votre profil, vos documents en ligne, votre offre et votre historique de superpositions seront supprimés. Les sessions et les liens des overlays cesseront de fonctionner. Les copies locales seront conservées.',
     confirm: 'Je comprends que la suppression est définitive.', ready: 'Compte Google sélectionné. Confirmez la suppression ci-dessous.',
     verify: 'Confirmez à nouveau votre identité.', retry: 'Impossible de vérifier votre identité. Réessayez.',
     wait: 'Trop de tentatives. Veuillez patienter.', failed: 'Suppression non confirmée. Vérifiez votre compte avant de réessayer.',
@@ -34,7 +34,7 @@ export const privacyCopy = {
   ja: {
     title: 'プライバシーとデータ', download: 'プロフィールをダウンロード', remove: 'アカウントを削除',
     hint: 'プロフィールとプランを JSON 形式で保存できます。削除する前にドキュメントも別途ダウンロードしてください。',
-    warning: 'プロフィール、クラウドのドキュメント、プラン、オーバーレイ履歴が削除されます。全セッションと OBS リンクが無効になります。端末のコピーは残ります。',
+    warning: 'プロフィール、クラウドのドキュメント、プラン、オーバーレイ履歴が削除されます。全セッションとオーバーレイリンクが無効になります。端末のコピーは残ります。',
     confirm: '削除後は元に戻せないことを理解しました。', ready: 'Google アカウントを選択しました。下で削除を確定してください。',
     verify: 'もう一度本人確認を行ってください。', retry: '本人確認に失敗しました。再度お試しください。',
     wait: '試行回数が多すぎます。しばらくお待ちください。', failed: '削除を確認できませんでした。再試行前にアカウントを確認してください。',
@@ -42,7 +42,7 @@ export const privacyCopy = {
   zh: {
     title: '隐私与数据', download: '下载个人资料', remove: '删除账号',
     hint: '以 JSON 格式保存个人资料和套餐信息。删除账号前，请单独下载文档。',
-    warning: '将删除你的个人资料、云端文档、套餐和叠加层历史记录。所有会话和 OBS 链接将失效。设备上的副本将保留。',
+    warning: '将删除你的个人资料、云端文档、套餐和叠加层历史记录。所有会话和叠加层链接将失效。设备上的副本将保留。',
     confirm: '我明白删除后无法恢复。', ready: '已选择 Google 账号。请在下方确认删除。',
     verify: '请重新验证身份。', retry: '无法验证身份，请重试。',
     wait: '尝试次数过多，请稍后再试。', failed: '无法确认删除结果。请先检查账号再重试。',

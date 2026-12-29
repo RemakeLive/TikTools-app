@@ -2,7 +2,7 @@ export const previewCopy = {
   es: {
     session: 'Stage Alerts funciona en esta pestaña con eventos simulados. Exporta el documento antes de recargar.',
     stage: 'Descargar Stage Alerts para escritorio',
-    limits: 'La demo simula la instalación y las automatizaciones. Para ejecutar plugins nativos o conectar OBS, usa la aplicación de escritorio.',
+    limits: 'La demo simula la instalación y las automatizaciones. Para ejecutar plugins nativos, usa la aplicación de escritorio.',
     sample: '¡Gracias por seguir el directo!', label: 'Texto para probar una voz local del navegador',
     play: 'Probar voz', stop: 'Detener', desktop: 'Descargar RemakeLive Studio',
     unavailable: 'No se pudo usar una voz local. Instala una voz del sistema o prueba otro navegador.',
@@ -10,7 +10,7 @@ export const previewCopy = {
   en: {
     session: 'Stage Alerts runs in this tab with simulated events. Export the document before reloading.',
     stage: 'Download Stage Alerts for desktop',
-    limits: 'The demo simulates installation and automations. Use the desktop app to run native plugins or connect OBS.',
+    limits: 'The demo simulates installation and automations. Use the desktop app to run native plugins.',
     sample: 'Thanks for following the stream!', label: 'Text to preview a local browser voice',
     play: 'Test voice', stop: 'Stop', desktop: 'Download RemakeLive Studio',
     unavailable: 'Local speech is unavailable. Install a system voice or try another browser.',
@@ -18,7 +18,7 @@ export const previewCopy = {
   pt: {
     session: 'Stage Alerts usa eventos simulados nesta aba. Exporte o documento antes de recarregar.',
     stage: 'Baixar Stage Alerts para computador',
-    limits: 'A demo simula a instalação e as automações. Use o aplicativo para computador para executar plugins nativos ou conectar o OBS.',
+    limits: 'A demo simula a instalação e as automações. Use o aplicativo para computador para executar plugins nativos.',
     sample: 'Obrigado por seguir a live!', label: 'Texto para testar uma voz local do navegador',
     play: 'Testar voz', stop: 'Parar', desktop: 'Baixar RemakeLive Studio',
     unavailable: 'Voz local indisponível. Instale uma voz do sistema ou tente outro navegador.',
@@ -26,7 +26,7 @@ export const previewCopy = {
   fr: {
     session: 'Stage Alerts utilise des événements simulés dans cet onglet. Exportez le document avant de recharger.',
     stage: 'Télécharger Stage Alerts pour ordinateur',
-    limits: 'La démo simule l’installation et les automatisations. Utilisez l’application de bureau pour exécuter des plugins natifs ou connecter OBS.',
+    limits: 'La démo simule l’installation et les automatisations. Utilisez l’application de bureau pour exécuter des plugins natifs.',
     sample: 'Merci de suivre le direct !', label: 'Texte pour tester une voix locale du navigateur',
     play: 'Tester la voix', stop: 'Arrêter', desktop: 'Télécharger RemakeLive Studio',
     unavailable: 'Voix locale indisponible. Installez une voix système ou essayez un autre navigateur.',
@@ -34,7 +34,7 @@ export const previewCopy = {
   zh: {
     session: 'Stage Alerts 使用当前标签页中的模拟事件。请在重新加载前导出文档。',
     stage: '下载桌面版 Stage Alerts',
-    limits: '演示版模拟安装和自动化。请使用桌面应用运行原生插件或连接 OBS。',
+    limits: '演示版模拟安装和自动化。请使用桌面应用运行原生插件。',
     sample: '感谢关注直播！', label: '输入文字以试听浏览器本地语音',
     play: '试听', stop: '停止', desktop: '下载 RemakeLive Studio',
     unavailable: '本地语音不可用。请安装系统语音或尝试其他浏览器。',
@@ -42,7 +42,7 @@ export const previewCopy = {
   ja: {
     session: 'Stage Alerts はこのタブで模擬イベントを使用します。再読み込み前にドキュメントを書き出してください。',
     stage: 'デスクトップ用 Stage Alerts をダウンロード',
-    limits: 'デモではインストールと自動化をシミュレートします。ネイティブプラグインの実行や OBS への接続にはデスクトップアプリを使用してください。',
+    limits: 'デモではインストールと自動化をシミュレートします。ネイティブプラグインの実行にはデスクトップアプリを使用してください。',
     sample: '配信をフォローしてくれてありがとう！', label: 'ブラウザのローカル音声で試すテキスト',
     play: '試聴', stop: '停止', desktop: 'RemakeLive Studio をダウンロード',
     unavailable: 'ローカル音声を利用できません。システム音声をインストールするか、別のブラウザをお試しください。',

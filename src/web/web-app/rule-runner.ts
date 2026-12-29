@@ -131,7 +131,7 @@ export function createRuleRunner(read: () => HostedRules, publish: PublishAlert,
       // Returning no routes also prevents the separate Stage listener from receiving hidden text.
       return plan.hidden ? undefined : routed;
     }
-    // Keep legacy filters closed until installation. Never send pending text to OBS or speech.
+    // Keep legacy filters closed until installation. Never send pending text to overlays or speech.
     if ((initial.hidden || initial.muted) && input.type === 'chat') {
       if (!canRun(moderationId, extensions)) return;
       const pending = Array.from(input.comment).length <= 220 ? extensions?.classify?.(input.comment) : undefined;

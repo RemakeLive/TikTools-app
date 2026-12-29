@@ -157,8 +157,8 @@ export function tutorialScene(
     case 'stage-projects': return focus(0, stage, row('check', web.stageSaved));
     case 'stage-message': return focus(0, row('code', gift, web.alertMessage), row('button', web.saveOverlay));
     case 'stage-players': return focus(1, stage, row('success', renderedGift, web.preview));
-    case 'stage-obs': return focus(1, row('code', '••••••••', 'OBS'), row('button', web.copyOverlay));
-    case 'stage-test': return focus(0, row('button', web.test), row('success', renderedGift, 'OBS'));
+    case 'stage-source': return focus(1, row('code', '••••••••', 'URL'), row('button', web.copyOverlay));
+    case 'stage-test': return focus(0, row('button', web.test), row('success', renderedGift, web.overlayOutput));
     case 'stage-listen': return focus(1, stage, row('toggle', web.listen));
     case 'points-rules':
     case 'points-rule-values':

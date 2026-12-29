@@ -1,7 +1,7 @@
 <span id="tiktools"></span><span id="tiktools-"></span>
 # RemakeLive Studio
 
-Follow TikTok LIVE chat, reward viewers with points, and trigger alerts in OBS.
+Follow TikTok LIVE chat, reward viewers with points, and show alerts in a browser source.
 Sign in to use the web app or run Studio locally on Windows and Linux without an account.
 Desktop includes TikTok LIVE and Twitch. The experimental [Kick provider](https://github.com/RemakeLive/remakelive-studio-provider-kick) requires a local build.
 The command line works with Termux on Android.
