@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { builtinConditionTemplatesFor, hostedConditionTemplatesFor } from '@automation/behavior/builtin-condition-templates.ts';
 import { MAX_EVENT_FILTERS } from '@automation/behavior/schema.ts';
 import { editableConditions, keepLiveScope, liveRuleScope, type RuleConditions } from '@/entities/automation/lib/live-rule-scope.ts';
@@ -8,10 +8,10 @@ import type { HotkeyStatusData } from '@shared/messages.ts';
 import { rawHotkeyInputHint, requiresRawHotkeyInput } from '@/entities/automation/lib/hotkey-status.ts';
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
 import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
-import { isHostedEventField } from '@/web-app/triggers.ts';
+import { HOSTED_TRIGGERS, isHostedEventField, isHostedTrigger } from '@/web-app/triggers.ts';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
-import IconFile from '@/shared/ui/icon/icons/IconFile.vue';
+import IconLayers from '@/shared/ui/icon/icons/IconLayers.vue';
 import type { SearchOption } from '@/shared/ui/search-select/search-option.ts';
 import BaseSection from '@/shared/ui/section/BaseSection.vue';
 import ConditionsEditor from './ConditionsEditor.vue';
@@ -25,9 +25,9 @@ const props = defineProps<{
   hotkeyStatus?: HotkeyStatusData | null;
 }>();
 const emit = defineEmits<{
-  change: [patch: RuleConditions];
+  change: [patch: RuleConditions & { trigger?: string }];
 }>();
-const { t } = useAutomationText();
+const { t, triggerName } = useAutomationText();
 const conditions = computed(() => editableConditions(props.event));
 const groupedScope = computed(() => liveRuleScope(props.event) === 'group');
 // A positional capture restarts at zero in every group. Only flatten a
@@ -58,15 +58,25 @@ function editGroup(index: number, filters: EventFilter[]): void {
   apply({ ...conditions.value, anyOf: anyOf.length ? anyOf : undefined });
 }
 
-const templatesOpen = ref(false);
+const templatesOpen = defineModel<boolean>('templatesOpen', { default: false });
 const hosted = useHostedWorkspace();
-const templates = computed(() => {
-  const trigger = props.event.trigger;
-  const catalog = builtinConditionTemplatesFor(trigger);
-  if (!hosted) return catalog;
-  return [...catalog, ...hostedConditionTemplatesFor(trigger)]
-    .filter(template => template.rows.every(row => isHostedEventField(trigger, row.path)));
+const catalogs = computed(() => {
+  const current = props.event.trigger;
+  const triggers = hosted && isHostedTrigger(current) && !liveRuleScope(props.event) ? HOSTED_TRIGGERS : [current];
+  return triggers.map(trigger => {
+    const builtin = builtinConditionTemplatesFor(trigger);
+    const templates = hosted ? [...builtin, ...hostedConditionTemplatesFor(trigger)]
+      .filter(template => template.rows.every(row => isHostedEventField(trigger, row.path))) : builtin;
+    const title = hosted && trigger === 'live.room_notice' ? hosted.copy.value.kickReward : triggerName(trigger, []);
+    return { trigger, title, templates };
+  }).filter(entry => entry.templates.length);
 });
+
+function applyTemplate(next: RuleConditions, trigger: string) {
+  if (trigger === props.event.trigger) return apply(next);
+  // Only a deliberate Apply in the hosted catalog changes both parts of the draft.
+  if (hosted && catalogs.value.some(group => group.trigger === trigger)) emit('change', { ...next, trigger });
+}
 const rawHotkey = computed(
   () =>
     props.event.trigger === 'hotkey.pressed' &&
@@ -82,7 +92,7 @@ const rawHotkey = computed(
     :description="rawHotkey ? t('automations.event.rawHotkey') : undefined"
   >
     <template
-      v-if="templates.length"
+      v-if="!hosted && catalogs.length"
       #actions
     >
       <BaseIconButton
@@ -91,7 +101,7 @@ const rawHotkey = computed(
         aria-haspopup="dialog"
         @click="templatesOpen = true"
       >
-        <IconFile />
+        <IconLayers />
       </BaseIconButton>
     </template>
     <BaseAlert
@@ -136,11 +146,11 @@ const rawHotkey = computed(
     v-model:open="templatesOpen"
     :trigger="event.trigger"
     :event-id="event.id"
-    :templates="templates"
+    :catalogs="catalogs"
     :samples="samples"
     :replaces-conditions="main.length > 0 || Boolean(groups?.some(group => group.length))"
     :gifts="gifts"
     :viewers="viewers"
-    @apply="apply"
+    @apply="applyTemplate"
   />
 </template>

@@ -6,6 +6,7 @@ import type { HotkeyStatusData } from '@shared/messages.ts';
 import { automationTriggerMatches, cloneRecord, normalizeEventDraft } from '@/entities/automation/lib/automation-records.ts';
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
 import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
+import { rebaseHostedConditions } from '../model/use-condition-rows.ts';
 import { unsupportedHostedFields } from '@/web-app/triggers.ts';
 import { validModerationRule } from '@/web-app/browser-action-ids.ts';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
@@ -18,6 +19,7 @@ import EventTriggerField from './EventTriggerField.vue';
 import BaseConfirmDialog from '@/shared/ui/dialog/BaseConfirmDialog.vue';
 import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
 import IconCode from '@/shared/ui/icon/icons/IconCode.vue';
+import IconLayers from '@/shared/ui/icon/icons/IconLayers.vue';
 import IconFlask from '@/shared/ui/icon/icons/IconFlask.vue';
 import BaseMenu from '@/shared/ui/menu/BaseMenu.vue';
 import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
@@ -63,6 +65,7 @@ const dirty = defineModel<boolean>('dirty', { default: false });
 const { t } = useAutomationText();
 const id = useId();
 const draft = ref<LiveEvent>(normalizeEventDraft(cloneRecord(props.event)));
+const templatesOpen = ref(false);
 const deleteOpen = ref(false);
 
 // One grouped menu for the three ways to exercise a record: dry-run, fire
@@ -108,6 +111,14 @@ watch(
 );
 watch(draft, (event) => emit('change', cloneRecord(event)), { deep: true, flush: 'sync' });
 watch(changed, (value) => (dirty.value = value), { immediate: true });
+
+function changeTrigger(patch: Partial<LiveEvent>): void {
+  if (hosted && patch.trigger && patch.trigger !== draft.value.trigger) {
+    update({ ...patch, ...rebaseHostedConditions(patch.trigger, { ...draft.value, ...patch }) });
+    return;
+  }
+  update(patch);
+}
 
 function update(patch: Partial<LiveEvent>): void {
   // A reviewed conversion still needs a deliberate decision to activate it.
@@ -222,17 +233,30 @@ function runCustom(kind: 'test' | 'fire'): void {
               :aria-label="t('automations.editor.name')"
               @update:model-value="update({ name: $event })"
             />
-            <EventTriggerField
-              :id="`${id}-trigger`"
-              :event="draft"
-              :event-types="eventTypes"
-              :actions="actions"
-              :busy="busy"
-              @change="update"
-            />
+            <div class="event-editor__trigger" :class="{ 'event-editor__trigger-row': hosted }">
+              <EventTriggerField
+                :id="`${id}-trigger`"
+                :event="draft"
+                :event-types="eventTypes"
+                :actions="actions"
+                :busy="busy"
+                @change="changeTrigger"
+              />
+              <BaseButton
+                v-if="hosted"
+                size="sm"
+                aria-haspopup="dialog"
+                :disabled="busy"
+                @click="templatesOpen = true"
+              >
+                <template #icon><IconLayers /></template>
+                {{ t('automations.conditions.templates') }}
+              </BaseButton>
+            </div>
           </BaseSection>
 
           <EventConditionsSection
+            v-model:templates-open="templatesOpen"
             :event="draft"
             :unsupported-fields="unsupportedFields"
             :samples="conditionSamples"

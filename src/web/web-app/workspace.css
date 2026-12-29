@@ -477,11 +477,19 @@ a.web-download {
   display: block;
   width: 100%;
   min-width: 0;
+  max-width: 400px;
+  justify-self: center;
   height: 40px;
+  border-radius: 20px;
+  overflow: hidden;
   border: 0;
   color-scheme: normal;
 }
 .web-google iframe.web-google__ready { opacity: 1; }
+.web-google iframe.web-google__ready:focus-within {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
 
 .web-desktop-code {
   background: var(--color-bg-field);

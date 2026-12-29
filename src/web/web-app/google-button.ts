@@ -30,53 +30,59 @@ function setup(event: MessageEvent<unknown>) {
     || typeof nonce !== 'string' || !/^[0-9a-f]{64}$/.test(nonce)) return;
   window.removeEventListener('message', setup);
 
-  const failed = () => parent.postMessage({ type: 'studio:google-error' }, location.origin);
+  try {
+    const provider: Window & { google?: { accounts: { id: Identity } } } = window;
+    const identity = provider.google?.accounts.id;
+    const container = document.getElementById('button');
+    if (!identity || !container) return failed();
+    identity.initialize({
+      client_id: clientId, nonce, auto_select: false,
+      callback: ({ credential }) => parent.postMessage({ type: 'studio:google-id', credential }, location.origin),
+    });
+    let width = 0;
+    const render = () => {
+      const next = Math.min(400, innerWidth);
+      if (!next || width === next) return;
+      width = next;
+      container.replaceChildren();
+      identity.renderButton(container, {
+        theme: dark === true ? 'filled_black' : 'outline', size: 'large', shape: 'pill', text: 'continue_with', width, locale,
+      });
+    };
+    render();
+    new ResizeObserver(render).observe(document.documentElement);
+    // The SDK can return normally without adding a button. Allow asynchronous
+    // rendering before replacing the empty frame with a manual retry.
+    const ready = () => parent.postMessage({ type: 'studio:google-rendered' }, location.origin);
+    if (hasButton(container)) return ready();
+    const observer = new ResizeObserver(() => {
+      if (!hasButton(container)) return;
+      observer.disconnect();
+      window.clearTimeout(timer);
+      ready();
+    });
+    const timer = window.setTimeout(() => {
+      observer.disconnect();
+      if (hasButton(container)) ready();
+      else failed();
+    }, renderGraceMs);
+    observer.observe(container);
+  } catch {
+    failed();
+  }
+}
+
+function failed() {
+  parent.postMessage({ type: 'studio:google-error' }, location.origin);
+}
+
+if (parent !== window) {
   const script = document.createElement('script');
   script.src = 'https://accounts.google.com/gsi/client';
   script.onerror = failed;
   script.onload = () => {
-    try {
-      const provider: Window & { google?: { accounts: { id: Identity } } } = window;
-      const identity = provider.google?.accounts.id;
-      const container = document.getElementById('button');
-      if (!identity || !container) return failed();
-      identity.initialize({
-        client_id: clientId, nonce, auto_select: false,
-        callback: ({ credential }) => parent.postMessage({ type: 'studio:google-id', credential }, location.origin),
-      });
-      let width = 0;
-      const render = () => {
-        const next = Math.min(400, innerWidth);
-        if (!next || width === next) return;
-        width = next;
-        container.replaceChildren();
-        identity.renderButton(container, {
-          theme: dark === true ? 'filled_black' : 'outline', size: 'large', shape: 'pill', text: 'continue_with', width, locale,
-        });
-      };
-      render();
-      new ResizeObserver(render).observe(document.documentElement);
-      // The SDK can return normally without adding a button. Allow asynchronous
-      // rendering before replacing the empty frame with a manual retry.
-      const ready = () => parent.postMessage({ type: 'studio:google-rendered' }, location.origin);
-      if (hasButton(container)) return ready();
-      const observer = new ResizeObserver(() => {
-        if (!hasButton(container)) return;
-        observer.disconnect();
-        window.clearTimeout(timer);
-        ready();
-      });
-      const timer = window.setTimeout(() => {
-        observer.disconnect();
-        if (hasButton(container)) ready();
-        else failed();
-      }, renderGraceMs);
-      observer.observe(container);
-    } catch {
-      failed();
-    }
+    window.addEventListener('message', setup);
+    parent.postMessage({ type: 'studio:google-ready' }, location.origin);
   };
   document.head.append(script);
 }
-
-if (parent !== window) window.addEventListener('message', setup);

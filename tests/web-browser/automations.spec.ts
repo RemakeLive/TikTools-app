@@ -166,7 +166,7 @@ test('hosted rules use the shared editors and persist to the account across brow
   await test.step('offer supported chat presets and retain conditions when the trigger changes', async () => {
     const editor = page.locator('.event-editor');
     const conditions = editor.locator('[data-guide="event-editor-conditions"]');
-    await conditions.getByRole('button', { name: 'Templates…' }).click();
+    await editor.getByRole('button', { name: 'Templates…' }).click();
     const catalog = page.getByRole('dialog', { name: 'Condition templates' });
     await expect(catalog.locator('.condition-template__card')).toHaveCount(7);
     for (const name of ['Specific command', 'Any command', 'Command prefix', 'Command arguments']) {

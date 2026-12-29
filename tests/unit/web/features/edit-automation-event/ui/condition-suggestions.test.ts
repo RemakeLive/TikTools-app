@@ -1,7 +1,7 @@
 import { EVENT_KIND } from '@tests/shared/index.ts';
 import { newFilter } from '@/entities/automation/lib/conditions.ts';
 import { expect, it } from 'vitest';
-import { conditionSuggestions } from '@/features/edit-automation-event/model/use-condition-rows.ts';
+import { conditionSuggestions, rebaseHostedConditions } from '@/features/edit-automation-event/model/use-condition-rows.ts';
 
 it('suggests unique action codes newest first without dropping zero or accepting objects', () => {
   const samples = [{ action: 2 }, { action: 0 }, { action: 2 }, { action: {} }, null];
@@ -36,4 +36,19 @@ it('preserves the full precision of hosted gift amounts', () => {
   const amount = '99999999999999999999';
   const samples = [{ giftAmount: amount }, { giftAmount: 5 }, { giftAmount: '01' }];
   expect(conditionSuggestions('event.data.giftAmount', samples, EVENT_KIND.liveGift)).toEqual([amount]);
+});
+
+it('moves only unsupported blank rows to the reward field when switching from gifts', () => {
+  const blank = { ...newFilter(EVENT_KIND.liveGift), path: 'event.data.giftName', as: 'gift' };
+  const configured = { ...blank, value: 'Rose' };
+  const list = { ...blank, operator: 'in', values: ['Rose'] } as const;
+  const unary = { path: 'event.data.repeatEnd', operator: 'is-true', value: '' } as const;
+  const shared = { ...blank, path: 'event.data.comment' };
+  const next = rebaseHostedConditions(EVENT_KIND.liveRoomNotice, {
+    filters: [blank, configured, unary, shared],
+    anyOf: [[blank], [{ ...list, values: [...list.values] }]],
+  });
+  const reward = { ...blank, path: 'event.data.content', operator: 'eq' };
+  expect(next.filters).toEqual([reward, configured, unary, shared]);
+  expect(next.anyOf).toEqual([[reward], [list]]);
 });
