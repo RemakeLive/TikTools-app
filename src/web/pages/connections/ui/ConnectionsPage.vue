@@ -186,29 +186,29 @@ usePersistentViewState('connections', () => ({
             <ConnectionIndicator status="connected" :label="hosted.copy.value.kickConnected" />
           </template>
           <template v-else-if="hosted && !hosted.connected.value && !hosted.busy.value" #status>
+            <span v-if="isKick && !hosted.kick.channel.value" class="kick-access__hint">
+              {{ hosted.copy.value.kickGuest }}
+            </span>
             <ConnectionIndicator data-live-empty="true" status="idle" :label="hosted.copy.value.liveEmpty" />
           </template>
           <template v-if="hosted && isKick && (hosted.kick.channel.value || (!hosted.connected.value && !hosted.busy.value))" #hint>
-            <div class="kick-access">
-              <span v-if="!hosted.kick.channel.value" class="kick-access__hint">{{ hosted.copy.value.kickGuest }}</span>
-              <BaseSwitch
-                v-if="hosted.kick.channel.value"
-                v-model="hosted.kick.autoConnect.value"
-                :disabled="hosted.busy.value || handle.trim().replace(/^@/, '').toLowerCase() !== hosted.kick.channel.value"
-              >{{ hosted.copy.value.kickResume }}</BaseSwitch>
-              <template v-if="!hosted.busy.value && !hosted.connected.value">
-                <div v-if="hosted.kick.channel.value" class="kick-access__actions">
-                  <BaseButton size="sm" @click="handle = hosted.kick.channel.value">
-                    {{ hosted.copy.value.kickLinked }} · @{{ hosted.kick.channel.value }}
-                  </BaseButton>
-                  <BaseButton variant="ghost" size="sm" @click="confirmRevoke = true">
-                    {{ hosted.copy.value.kickRevoke }}
-                  </BaseButton>
-                </div>
-                <BaseButton v-else variant="ghost" size="sm" @click="hosted.kick.change('grant')">
-                  {{ hosted.copy.value.kickAuthorize }}
+            <BaseSwitch
+              v-if="hosted.kick.channel.value"
+              v-model="hosted.kick.autoConnect.value"
+              :disabled="hosted.busy.value || handle.trim().replace(/^@/, '').toLowerCase() !== hosted.kick.channel.value"
+            >{{ hosted.copy.value.kickResume }}</BaseSwitch>
+            <div v-if="!hosted.busy.value && !hosted.connected.value" class="kick-access">
+              <template v-if="hosted.kick.channel.value">
+                <BaseButton size="sm" @click="handle = hosted.kick.channel.value">
+                  {{ hosted.copy.value.kickLinked }} · @{{ hosted.kick.channel.value }}
+                </BaseButton>
+                <BaseButton variant="ghost" size="sm" @click="confirmRevoke = true">
+                  {{ hosted.copy.value.kickRevoke }}
                 </BaseButton>
               </template>
+              <BaseButton v-else size="sm" @click="hosted.kick.change('grant')">
+                {{ hosted.copy.value.kickAuthorize }}
+              </BaseButton>
             </div>
           </template>
           <template v-else-if="hosted && hosted.status.value === hosted.copy.value.platformSession" #hint>

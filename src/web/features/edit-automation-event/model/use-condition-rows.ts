@@ -1,7 +1,7 @@
 import { computed, type Ref } from 'vue';
 import type { ConditionField, ConditionOperator, ConditionRule } from '@remakelive/ui/advanced';
-import { operatorsFor, operatorsForPath } from '@automation/behavior/fields.ts';
-import type { EventFilter, FilterOperator } from '@automation/behavior/types.ts';
+import { fieldsForTrigger, operatorsFor, operatorsForPath } from '@automation/behavior/fields.ts';
+import type { LiveEvent, EventFilter, FilterOperator } from '@automation/behavior/types.ts';
 import {
   captureAlias,
   conditionFields,
@@ -72,6 +72,23 @@ export function conditionSuggestions(path: string, samples: readonly unknown[], 
   return [...result];
 }
 
+function firstHostedFilter(trigger: string): EventFilter {
+  const fields = fieldsForTrigger(trigger).filter(field => isHostedEventField(trigger, field.path));
+  const first = fields.find(field => field.path.startsWith('event.data.')) ?? fields[0];
+  const filter = newFilter(trigger);
+  return first ? withField(trigger, filter, first.path) : filter;
+}
+
+export function rebaseHostedConditions(trigger: string, conditions: Pick<LiveEvent, 'filters' | 'anyOf'>) {
+  const first = firstHostedFilter(trigger);
+  function rebase(filter: EventFilter): EventFilter {
+    if (isHostedEventField(trigger, filter.path) || !needsValue(filter.operator)
+      || filter.value || filter.values?.length || !isHostedEventField(trigger, first.path)) return filter;
+    return { ...filter, path: first.path, operator: first.operator };
+  }
+  return { filters: conditions.filters.map(rebase), anyOf: conditions.anyOf?.map(group => group.map(rebase)) };
+}
+
 /** Project trigger-specific fields and persisted filters onto the shared condition builder. */
 export function useConditionRows(
   trigger: () => string,
@@ -85,9 +102,7 @@ export function useConditionRows(
   const byPath = computed(() => new Map(fields.value.map(field => [field.path, field])));
 
   function initialFilter(): EventFilter {
-    const filter = newFilter(trigger());
-    const first = fields.value.find(field => field.path.startsWith('event.data.')) ?? fields.value[0];
-    return hosted && first ? withField(trigger(), filter, first.path) : filter;
+    return hosted ? firstHostedFilter(trigger()) : newFilter(trigger());
   }
 
   function operator(value: FilterOperator): ConditionOperator {

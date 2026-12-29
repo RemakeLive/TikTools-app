@@ -12,3 +12,39 @@
 
 .condition-template .base-dialog__title { white-space: normal; }
 .condition-template .base-dialog__footer { flex-wrap: wrap; }
+
+.condition-template .condition-template__catalog {
+  grid-template-columns: minmax(10rem, 28%) minmax(0, 1fr);
+  align-items: start;
+}
+.condition-template__catalog .template-picker__search { grid-column: 1 / -1; }
+.condition-template__events {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.condition-template__events .base-button {
+  justify-content: space-between;
+  min-height: max(34px, var(--control-height-md));
+  height: auto;
+  padding: var(--space-3) var(--space-4);
+  text-align: start;
+}
+.condition-template__events .base-button__label { display: contents; }
+.condition-template__events .base-button__label > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.condition-template__events .base-button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--color-accent) 17%, var(--color-bg-panel));
+  color: var(--color-text);
+  box-shadow: inset 3px 0 var(--color-accent);
+}
+.condition-template__count {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+@media (width < 640px) {
+  .condition-template .condition-template__catalog { grid-template-columns: minmax(0, 1fr); }
+  .condition-template__events { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

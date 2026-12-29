@@ -8804,6 +8804,42 @@ body:has(.ui-tour-popover) .rm-spotlight {
 
 .condition-template .base-dialog__title { white-space: normal; }
 .condition-template .base-dialog__footer { flex-wrap: wrap; }
+
+.condition-template .condition-template__catalog {
+  grid-template-columns: minmax(10rem, 28%) minmax(0, 1fr);
+  align-items: start;
+}
+.condition-template__catalog .template-picker__search { grid-column: 1 / -1; }
+.condition-template__events {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.condition-template__events .base-button {
+  justify-content: space-between;
+  min-height: max(34px, var(--control-height-md));
+  height: auto;
+  padding: var(--space-3) var(--space-4);
+  text-align: start;
+}
+.condition-template__events .base-button__label { display: contents; }
+.condition-template__events .base-button__label > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.condition-template__events .base-button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--color-accent) 17%, var(--color-bg-panel));
+  color: var(--color-text);
+  box-shadow: inset 3px 0 var(--color-accent);
+}
+.condition-template__count {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+@media (width < 640px) {
+  .condition-template .condition-template__catalog { grid-template-columns: minmax(0, 1fr); }
+  .condition-template__events { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 /* src/web/features/edit-automation-event/ui/ConditionsEditor.vue. */
 .conditions__group {
   display: flex;
@@ -9021,6 +9057,16 @@ body:has(.ui-tour-popover) .rm-spotlight {
 .event-editor__provider > span {
   margin-inline-end: auto;
 }
+
+.event-editor__trigger { display: contents; }
+.event-editor__trigger-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+.event-editor__trigger-row > .base-button { min-height: var(--control-height-md); }
+.event-editor__trigger-row > .event-editor__provider { grid-column: 1 / -1; }
 /* src/web/features/edit-automation-record/ui/AutomationEditNotice.vue. */
 .automation-edit-notice__toast {
   position: fixed;
@@ -10609,7 +10655,11 @@ body:has(.ui-tour-popover) .rm-spotlight {
 }
 
 .web-live .base-panel__actions {
-  margin-left: 0;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  gap: var(--space-4) var(--space-6);
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
 .web-live .connection-indicator {
@@ -10628,23 +10678,25 @@ body:has(.ui-tour-popover) .rm-spotlight {
 
 .web-live .live-connect__handle {
   flex: 1 1 14rem;
+  max-width: 22rem;
   min-width: 0;
 }
 
 .web-live .base-panel__footer {
   align-self: start;
-  padding: var(--space-5) var(--space-5) 0 0;
+  padding: var(--space-5) var(--space-5) var(--space-5) 0;
   border-top: 0;
 }
 
-.kick-access,
-.kick-access__actions {
+.kick-access {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   min-width: 0;
   gap: var(--space-2);
   overflow-wrap: anywhere;
+  margin-inline-start: auto;
+  animation: kick-access-enter var(--duration-normal) ease-out;
 }
 
 .kick-access__hint {
@@ -10652,12 +10704,12 @@ body:has(.ui-tour-popover) .rm-spotlight {
   color: var(--color-text-muted);
 }
 
-.kick-access {
-  flex-basis: 100%;
-  padding-top: var(--space-3);
-  border-top: var(--border-width) solid var(--color-border-subtle);
-  animation: kick-access-enter var(--duration-normal) ease-out;
+.kick-access > .base-button {
+  max-width: 100%;
+  height: auto;
+  min-height: var(--control-height-md);
 }
+.kick-access .base-button__label { white-space: normal; }
 
 @keyframes kick-access-enter {
   from { opacity: 0; }
@@ -10665,6 +10717,10 @@ body:has(.ui-tour-popover) .rm-spotlight {
 }
 
 @container connections (width < 44rem) {
+  .web-live .base-panel__header { flex-wrap: wrap; }
+  .web-live .base-panel__actions { flex-basis: 100%; justify-content: flex-start; }
+  .kick-access { margin-inline-start: 0; }
+  .web-live .live-connect__handle { max-width: 100%; }
   .web-live.base-panel { grid-template-columns: minmax(0, 1fr); }
   .web-live .base-panel__footer { padding: 0 var(--space-5) var(--space-5); }
   .web-live .base-panel__footer .base-button { flex: 1 1 auto; }

@@ -169,7 +169,10 @@ async function googleButton(page: Page) {
       initialize(options) { this.options = options; },
       renderButton(container, options) {
         container.dataset.shape = options.shape;
+        container.dataset.nonce = this.options.nonce;
         const button = document.createElement('button');
+        button.style.width = options.width + 'px';
+        button.style.height = '40px';
         button.textContent = 'Continue with Google';
         button.onclick = () => this.options.callback({ credential: '${credential}' });
         container.append(button);
@@ -179,6 +182,41 @@ async function googleButton(page: Page) {
 
   return { credential, nonce };
 }
+
+test('Google loads while the challenge is pending and refreshes a visible sign-in only once', async ({ page }) => {
+  await page.clock.install();
+  const { nonce } = await googleButton(page);
+  const nextNonce = 'b'.repeat(64);
+  const pending = Promise.withResolvers<void>();
+  let challenges = 0;
+  await page.route('**/v1/google/challenge', async route => {
+    challenges++;
+    const first = challenges === 1;
+    if (first) await pending.promise;
+    await route.fulfill({ json: { nonce: first ? nonce : nextNonce, client_id: 'fixture.apps.googleusercontent.com' } });
+  });
+
+  const frame = page.locator('iframe[title="Google"]');
+  const container = page.frameLocator('iframe[title="Google"]').locator('#button');
+  const sdk = page.waitForResponse('https://accounts.google.com/gsi/client');
+  await page.goto(entry, { waitUntil: 'domcontentloaded' });
+  await sdk;
+  await expect.poll(() => challenges).toBe(1);
+  await expect(container).toBeEmpty();
+  pending.resolve();
+  await expect(frame).toHaveClass(/web-google__ready/);
+  await expect(frame).toHaveCSS('border-radius', '20px');
+  await expect(frame).toHaveCSS('height', '40px');
+  await expect(container).toHaveAttribute('data-nonce', nonce);
+
+  const expiryMs = 270_000;
+  await page.clock.fastForward(expiryMs);
+  await expect(container).toHaveAttribute('data-nonce', nextNonce);
+  await expect(frame).toHaveClass(/web-google__ready/);
+  await page.clock.fastForward(expiryMs);
+  await expect(page.getByRole('button', { name: 'Try Google again' })).toBeVisible();
+  expect(challenges).toBe(2);
+});
 
 test('Google sign-in is isolated and an existing password account is never linked implicitly', async ({ page }) => {
   const { session, credential, nonce } = await googleFixture(page);
@@ -423,6 +461,7 @@ test('changing a password submits the current password and clears the controller
 });
 
 test('selecting Google for deletion uses a dedicated challenge and requires a final click', async ({ page }) => {
+  await page.clock.install();
   await openController(page);
   const { credential, nonce } = await googleFixture(page);
   await mockAccountPlan(page, 'google');
@@ -441,6 +480,10 @@ test('selecting Google for deletion uses a dedicated challenge and requires a fi
   await page.getByRole('button', { name: 'Delete account' }).click();
   const dialog = page.getByRole('dialog', { name: 'Delete account' });
   await dialog.getByRole('checkbox').click();
+  await expect(dialog.locator('.web-google__ready')).toBeVisible();
+  const deletionExpiryMs = 105_000;
+  await page.clock.fastForward(deletionExpiryMs);
+  await dialog.getByRole('button', { name: 'Try Google again' }).click();
   const google = dialog.frameLocator('iframe[title="Google"]').getByRole('button');
   await google.click();
   await expect(dialog).toContainText('Google account selected');
