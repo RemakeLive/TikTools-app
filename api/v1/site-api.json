@@ -26398,6 +26398,7 @@
           "storedInKeychain": "Stored in the OS keychain",
           "storedInMemory": "Memory only (sign in again after restart)",
           "verify": {
+            "unverified": "Email unverified",
             "title": "Verify your email",
             "beta": "Verify once during the beta for 30 days of Pro.",
             "send": "Send code",
@@ -26412,6 +26413,10 @@
             "verified": "Email verified"
           },
           "plan": {
+            "methods": "Sign-in methods",
+            "active": "Current plan",
+            "history": "Overlay history",
+            "included": "Free and Pro both include cloud documents and live automations.",
             "plans": "Plans",
             "refresh": "Refresh plan",
             "current": "Current",
@@ -29736,6 +29741,7 @@
           "storedInKeychain": "Guardada en el llavero del sistema",
           "storedInMemory": "Solo en memoria (vuelve a iniciar sesión tras reiniciar)",
           "verify": {
+            "unverified": "Correo sin verificar",
             "title": "Verifica tu correo",
             "beta": "Verifica tu correo durante la beta y recibe 30 días de Pro una sola vez.",
             "send": "Enviar código",
@@ -29750,6 +29756,10 @@
             "verified": "Correo verificado"
           },
           "plan": {
+            "methods": "Métodos de acceso",
+            "active": "Plan actual",
+            "history": "Historial de overlays",
+            "included": "Free y Pro incluyen documentos en la nube y automatizaciones en directo.",
             "plans": "Planes",
             "refresh": "Actualizar plan",
             "current": "Actual",
@@ -33074,6 +33084,7 @@
           "storedInKeychain": "Armazenado no chaveiro do sistema",
           "storedInMemory": "Somente na memória (entre novamente após reiniciar)",
           "verify": {
+            "unverified": "E-mail não verificado",
             "title": "Verifique seu e-mail",
             "beta": "Verifique seu e-mail durante a versão beta e ganhe 30 dias de Pro uma única vez.",
             "send": "Enviar código",
@@ -33088,6 +33099,10 @@
             "verified": "E-mail verificado"
           },
           "plan": {
+            "methods": "Métodos de acesso",
+            "active": "Plano atual",
+            "history": "Histórico de overlays",
+            "included": "Free e Pro incluem documentos na nuvem e automações ao vivo.",
             "plans": "Planos",
             "refresh": "Atualizar plano",
             "current": "Atual",
@@ -36412,6 +36427,7 @@
           "storedInKeychain": "Enregistré dans le trousseau du système",
           "storedInMemory": "Mémoire uniquement (reconnectez-vous après un redémarrage)",
           "verify": {
+            "unverified": "Adresse e-mail non vérifiée",
             "title": "Vérifier votre adresse e-mail",
             "beta": "Vérifiez votre adresse pendant la bêta pour profiter une seule fois de 30 jours de Pro.",
             "send": "Envoyer un code",
@@ -36426,6 +36442,10 @@
             "verified": "Adresse e-mail vérifiée"
           },
           "plan": {
+            "methods": "Modes de connexion",
+            "active": "Offre actuelle",
+            "history": "Historique des overlays",
+            "included": "Free et Pro incluent les documents dans le cloud et les automatisations en direct.",
             "plans": "Offres",
             "refresh": "Actualiser le forfait",
             "current": "Actuel",
@@ -39750,6 +39770,7 @@
           "storedInKeychain": "存储在操作系统钥匙串中",
           "storedInMemory": "仅存储在内存中（重启后需重新登录）",
           "verify": {
+            "unverified": "邮箱未验证",
             "title": "验证邮箱",
             "beta": "在测试期间完成邮箱验证即可获赠 30 天 Pro，每个账号仅限一次。",
             "send": "发送验证码",
@@ -39764,6 +39785,10 @@
             "verified": "邮箱已验证"
           },
           "plan": {
+            "methods": "登录方式",
+            "active": "当前套餐",
+            "history": "叠加层历史记录",
+            "included": "Free 和 Pro 均支持云端文档和直播自动化。",
             "plans": "套餐",
             "refresh": "刷新套餐",
             "current": "当前",
@@ -43088,6 +43113,7 @@
           "storedInKeychain": "OSのキーチェーンに保存",
           "storedInMemory": "メモリのみに保存（再起動後は再ログインが必要）",
           "verify": {
+            "unverified": "メールアドレス未確認",
             "title": "メールアドレスの確認",
             "beta": "ベータ期間中にメールアドレスを確認すると、一度だけ Pro を 30 日間利用できます。",
             "send": "コードを送信",
@@ -43102,6 +43128,10 @@
             "verified": "メールアドレス確認済み"
           },
           "plan": {
+            "methods": "ログイン方法",
+            "active": "現在のプラン",
+            "history": "オーバーレイの履歴",
+            "included": "Free と Pro の両方で、クラウドドキュメントと配信中の自動化を利用できます。",
             "plans": "プラン",
             "refresh": "プランを更新",
             "current": "利用中",
