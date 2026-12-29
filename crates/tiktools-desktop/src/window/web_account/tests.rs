@@ -8,11 +8,15 @@ use tokio::{
 
 const EMAIL: &str = "creator@example.invalid";
 const PASSWORD: &str = "fixture only";
+const CODE: &str = "0123456789abcdef0123456789abcdef";
+const EXCHANGE: &str = "POST /v1/google/desktop/exchange";
 const TOKEN: &str = "synthetic-session-handle";
 
 fn request(action: &str) -> Value {
     let params = match action {
         "login" | "register" => json!({ "email": EMAIL, "password": PASSWORD }),
+        "googleBegin" => json!({"locale":"es"}),
+        "googleComplete" => json!({"code":CODE}),
         _ => json!({}),
     };
     json!({
@@ -25,7 +29,16 @@ fn request(action: &str) -> Value {
 fn web_account_commands_are_absent_from_the_shared_control_plane() {
     let mut router = ControlRouter::new();
     ControlApi::register_all(&mut router);
-    for action in ["login", "register", "status", "documents", "logout"] {
+    for action in [
+        "login",
+        "register",
+        "googleBegin",
+        "googleComplete",
+        "googleCancel",
+        "status",
+        "documents",
+        "logout",
+    ] {
         let call = request(action);
         assert!(handles(&call));
         assert!(router.get(call["method"].as_str().unwrap()).is_none());
@@ -40,9 +53,22 @@ async fn fixture(steps: Vec<(&'static str, u16)>) -> (WebAccount, JoinHandle<()>
     let origin = format!("http://{}", server.local_addr().unwrap());
     let account = WebAccount {
         backend: Some(Backend::authenticated(&origin).unwrap()),
-        active: Mutex::new(None),
+        launch: |url| {
+            let challenge = url
+                .strip_prefix(
+                    "https://remakelive.stream/studio/app/login.html?locale=es#desktop-google=",
+                )
+                .unwrap();
+            assert_eq!(challenge.len(), 64);
+            assert!(challenge
+                .bytes()
+                .all(|b| b.is_ascii_digit() || matches!(b, b'a'..=b'f')));
+            Ok(())
+        },
+        ..WebAccount::default()
     };
     let task = tokio::spawn(async move {
+        let mut verifier = None;
         for (route, status) in steps {
             let mut socket = BufReader::new(server.accept().await.unwrap().0);
             let mut line = String::new();
@@ -71,9 +97,18 @@ async fn fixture(steps: Vec<(&'static str, u16)>) -> (WebAccount, JoinHandle<()>
             if signing_in {
                 let mut body = vec![0; length];
                 socket.read_exact(&mut body).await.unwrap();
-                assert!(
-                    serde_json::from_slice::<Value>(&body).unwrap() == request("login")["params"]
-                );
+                let input = serde_json::from_slice::<Value>(&body).unwrap();
+                if route == EXCHANGE {
+                    let secret = input["verifier"].as_str().unwrap();
+                    assert_eq!(secret.len(), 64);
+                    assert!(secret
+                        .bytes()
+                        .all(|b| b.is_ascii_digit() || matches!(b, b'a'..=b'f')));
+                    assert!(input == json!({"code":CODE, "verifier":secret}));
+                    assert!(verifier.get_or_insert_with(|| secret.to_owned()) == secret);
+                } else {
+                    assert!(input == request("login")["params"]);
+                }
             }
             let body = match status {
                 204 => String::new(),
@@ -88,9 +123,12 @@ async fn fixture(steps: Vec<(&'static str, u16)>) -> (WebAccount, JoinHandle<()>
                     if signing_in {
                         session["token"] = json!(TOKEN);
                     }
+                    if route == EXCHANGE {
+                        session["email"] = json!(EMAIL);
+                    }
                     session.to_string()
                 }
-                _ => format!("{EMAIL} {PASSWORD} {TOKEN}"),
+                _ => format!("{EMAIL} {PASSWORD} {TOKEN} {CODE}"),
             };
             let response = format!(
                 "HTTP/1.1 {status} fixture\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
@@ -110,7 +148,7 @@ async fn call(account: &WebAccount, action: &str) -> Result<Value, String> {
     let response = account.execute(request(action)).await;
     assert!(response.id == RpcId::String("rpc-1".into()));
     let encoded = serde_json::to_string(&response).unwrap();
-    assert!(!encoded.contains(TOKEN) && !encoded.contains(PASSWORD));
+    assert!(!encoded.contains(TOKEN) && !encoded.contains(PASSWORD) && !encoded.contains(CODE));
     if let Some(error) = response.error {
         assert!(!encoded.contains(EMAIL));
         return Err(error.code);
@@ -209,12 +247,94 @@ async fn errors_are_redacted_and_logout_always_drops_the_local_handle() {
 async fn the_page_cannot_supply_an_origin_or_queue_a_second_request() {
     let account = WebAccount {
         backend: None,
-        active: Mutex::new(None),
+        ..WebAccount::default()
     };
     let mut forged = request("register");
     forged["params"]["origin"] = json!("https://example.invalid");
     let response = account.execute(forged).await;
     assert_eq!(response.error.unwrap().code, "invalid_params");
-    let _busy = account.active.lock().await;
+    let _busy = account.state.lock().await;
     assert_eq!(call(&account, "login").await.unwrap_err(), "account_busy");
+}
+
+#[tokio::test]
+async fn google_handoff_retries_with_the_same_verifier_and_keeps_the_session_native() {
+    let (account, server) = fixture(vec![
+        (EXCHANGE, 401),
+        (EXCHANGE, 429),
+        (EXCHANGE, 200),
+        ("GET /v1/session", 200),
+        ("DELETE /v1/session", 204),
+    ])
+    .await;
+    assert_eq!(
+        call(&account, "googleBegin").await.unwrap(),
+        json!({"started":true})
+    );
+    assert_eq!(
+        call(&account, "googleComplete").await.unwrap_err(),
+        "invalid_desktop_code"
+    );
+    assert_eq!(
+        call(&account, "googleComplete").await.unwrap_err(),
+        "rate_limited"
+    );
+    let signed =
+        json!({"signedIn":true,"email":EMAIL,"owner":"u-fixture","expiresAt":2_000_000_000});
+    assert_eq!(call(&account, "googleComplete").await.unwrap(), signed);
+    assert!(account.state.lock().await.pending.is_none());
+    assert_eq!(
+        call(&account, "googleBegin").await.unwrap_err(),
+        "already_signed_in"
+    );
+    assert_eq!(call(&account, "googleCancel").await.unwrap(), signed);
+    assert_eq!(call(&account, "logout").await.unwrap(), signed_out());
+    assert_eq!(
+        call(&account, "googleComplete").await.unwrap_err(),
+        "invalid_desktop_code"
+    );
+    server.await.unwrap();
+}
+
+#[tokio::test]
+async fn google_handoff_rejects_forged_urls_malformed_codes_and_expired_or_cancelled_attempts() {
+    let (mut account, server) = fixture(vec![]).await;
+    for params in [
+        json!({"locale":"en#extra"}),
+        json!({"locale":"es", "url":"https://example.invalid"}),
+    ] {
+        let mut forged = request("googleBegin");
+        forged["params"] = params;
+        assert_eq!(
+            account.execute(forged).await.error.unwrap().code,
+            "invalid_params"
+        );
+    }
+    call(&account, "googleBegin").await.unwrap();
+    let mut bad = request("googleComplete");
+    bad["params"]["code"] = json!(CODE.to_uppercase());
+    assert_eq!(
+        account.execute(bad).await.error.unwrap().code,
+        "invalid_desktop_code"
+    );
+    account.state.lock().await.pending.as_mut().unwrap().expires = Instant::now();
+    assert_eq!(
+        call(&account, "googleComplete").await.unwrap_err(),
+        "invalid_desktop_code"
+    );
+    assert!(account.state.lock().await.pending.is_none());
+    call(&account, "googleBegin").await.unwrap();
+    assert_eq!(call(&account, "googleCancel").await.unwrap(), signed_out());
+    assert_eq!(
+        call(&account, "googleComplete").await.unwrap_err(),
+        "invalid_desktop_code"
+    );
+
+    account.launch = |_| Err(std::io::ErrorKind::NotFound.into());
+    assert_eq!(
+        call(&account, "googleBegin").await.unwrap_err(),
+        "account_unavailable"
+    );
+    assert!(account.state.lock().await.pending.is_none());
+    server.await.unwrap();
 }

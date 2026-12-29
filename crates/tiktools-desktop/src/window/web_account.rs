@@ -3,9 +3,12 @@
 use reqwest::StatusCode;
 use serde::Deserialize;
 use serde_json::{json, Value};
+use std::{sync::Arc, time::Duration};
 use tiktools_control_api::{ApiError, RpcId, RpcResponse};
-use tiktools_minimal_cloud::{Authentication, Backend, Client, Credentials, Error, Session};
-use tokio::sync::Mutex;
+use tiktools_minimal_cloud::{
+    Authentication, Backend, Client, Credentials, DesktopGoogle, Error, Session,
+};
+use tokio::{sync::Mutex, time::Instant};
 
 pub(super) fn handles(request: &Value) -> bool {
     request["method"]
@@ -25,12 +28,30 @@ struct SignIn {
 struct Empty {}
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct GoogleBegin {
+    locale: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct GoogleComplete {
+    code: String,
+}
+
+#[derive(Deserialize)]
 #[serde(tag = "method", content = "params")]
 enum Command {
     #[serde(rename = "ui.webAccount.login")]
     Login(SignIn),
     #[serde(rename = "ui.webAccount.register")]
     Register(SignIn),
+    #[serde(rename = "ui.webAccount.googleBegin")]
+    GoogleBegin(GoogleBegin),
+    #[serde(rename = "ui.webAccount.googleComplete")]
+    GoogleComplete(GoogleComplete),
+    #[serde(rename = "ui.webAccount.googleCancel")]
+    GoogleCancel(Empty),
     #[serde(rename = "ui.webAccount.status")]
     Status(Empty),
     #[serde(rename = "ui.webAccount.documents")]
@@ -44,9 +65,28 @@ struct Active {
     email: String,
 }
 
+struct PendingGoogle {
+    handoff: DesktopGoogle,
+    expires: Instant,
+    cleanup: tokio::task::JoinHandle<()>,
+}
+
+impl Drop for PendingGoogle {
+    fn drop(&mut self) {
+        self.cleanup.abort();
+    }
+}
+
+#[derive(Default)]
+struct State {
+    active: Option<Active>,
+    pending: Option<PendingGoogle>,
+}
+
 pub(super) struct WebAccount {
     backend: Option<Backend>,
-    active: Mutex<Option<Active>>,
+    state: Arc<Mutex<State>>,
+    launch: fn(&str) -> std::io::Result<()>,
 }
 
 impl Default for WebAccount {
@@ -63,7 +103,11 @@ impl Default for WebAccount {
             .and_then(|port| Backend::authenticated(&format!("http://127.0.0.1:{port}")).ok());
         Self {
             backend,
-            active: Mutex::new(None),
+            state: Arc::default(),
+            #[cfg(not(any(test, feature = "e2e-cloud-origin")))]
+            launch: |url| open::that_detached(url),
+            #[cfg(any(test, feature = "e2e-cloud-origin"))]
+            launch: |_| Err(std::io::ErrorKind::Unsupported.into()),
         }
     }
 }
@@ -84,15 +128,95 @@ impl WebAccount {
         }
     }
 
+    fn google_begin(&self, locale: &str) -> Result<PendingGoogle, ApiError> {
+        if !matches!(locale, "en" | "es" | "pt" | "fr" | "ja" | "zh") {
+            return Err(invalid());
+        }
+        let backend = self.backend.clone().ok_or_else(unavailable)?;
+        let handoff = DesktopGoogle::new(backend).map_err(account_error)?;
+        let challenge = handoff.challenge();
+        let url = format!(
+            "https://remakelive.stream/studio/app/login.html?locale={locale}#desktop-google={challenge}"
+        );
+        (self.launch)(&url).map_err(|_| unavailable())?;
+
+        // Drop idle verifiers even when the account panel is never reopened.
+        let expires = Instant::now() + Duration::from_secs(5 * 60);
+        let state = Arc::downgrade(&self.state);
+        let cleanup = tokio::spawn(async move {
+            tokio::time::sleep_until(expires).await;
+            if let Some(state) = state.upgrade() {
+                let mut state = state.lock().await;
+                if state
+                    .pending
+                    .as_ref()
+                    .is_some_and(|attempt| attempt.expires <= Instant::now())
+                {
+                    state.pending = None;
+                }
+            }
+        });
+        Ok(PendingGoogle {
+            handoff,
+            expires,
+            cleanup,
+        })
+    }
+
     async fn run(&self, command: Command) -> Result<Value, ApiError> {
         // Never queue passwords or let overlapping sign-ins replace a session.
-        let mut slot = self.active.try_lock().map_err(|_| {
+        let mut state = self.state.try_lock().map_err(|_| {
             ApiError::new(
                 "account_busy",
                 "A web account request is already in progress.",
             )
         })?;
+        let State {
+            active: slot,
+            pending,
+        } = &mut *state;
+        if slot.is_some()
+            && matches!(
+                command,
+                Command::Login(_)
+                    | Command::Register(_)
+                    | Command::GoogleBegin(_)
+                    | Command::GoogleComplete(_)
+            )
+        {
+            return Err(ApiError::new(
+                "already_signed_in",
+                "Sign out before switching accounts.",
+            ));
+        }
         let (input, action) = match command {
+            Command::GoogleBegin(input) => {
+                *pending = Some(self.google_begin(&input.locale)?);
+                return Ok(json!({"started":true}));
+            }
+            Command::GoogleComplete(input) => {
+                let Some(attempt) = pending
+                    .as_ref()
+                    .filter(|attempt| Instant::now() < attempt.expires)
+                else {
+                    *pending = None;
+                    return Err(invalid_desktop_code());
+                };
+                let (client, session, email) = attempt
+                    .handoff
+                    .exchange(&input.code)
+                    .await
+                    .map_err(|error| match error {
+                        Error::InvalidInput | Error::Http(StatusCode::UNAUTHORIZED) => {
+                            invalid_desktop_code()
+                        }
+                        other => account_error(other),
+                    })?;
+                *pending = None;
+                let status = signed_in(&email, session);
+                *slot = Some(Active { client, email });
+                return Ok(status);
+            }
             Command::Login(input) => (input, Authentication::Login),
             Command::Register(input) => (input, Authentication::Register),
             Command::Documents(_) => {
@@ -108,7 +232,10 @@ impl WebAccount {
                     Err(error) => Err(account_error(error)),
                 };
             }
-            Command::Status(_) => {
+            Command::Status(_) | Command::GoogleCancel(_) => {
+                if matches!(command, Command::GoogleCancel(_)) {
+                    *pending = None;
+                }
                 let Some(active) = slot.as_ref() else {
                     return Ok(signed_out());
                 };
@@ -122,6 +249,7 @@ impl WebAccount {
                 };
             }
             Command::Logout(_) => {
+                *pending = None;
                 if let Some(active) = slot.take() {
                     match active.client.logout().await {
                         Ok(()) | Err(Error::Http(StatusCode::UNAUTHORIZED)) => {}
@@ -136,12 +264,7 @@ impl WebAccount {
                 return Ok(signed_out());
             }
         };
-        if slot.is_some() {
-            return Err(ApiError::new(
-                "already_signed_in",
-                "Sign out before switching accounts.",
-            ));
-        }
+        *pending = None;
         let backend = self.backend.clone().ok_or_else(unavailable)?;
         let email = input.email.trim().to_owned();
         if email.is_empty()
@@ -191,6 +314,13 @@ fn signed_out() -> Value {
 
 fn invalid() -> ApiError {
     ApiError::invalid_params("Invalid web account request.")
+}
+
+fn invalid_desktop_code() -> ApiError {
+    ApiError::new(
+        "invalid_desktop_code",
+        "The sign-in code is invalid or expired.",
+    )
 }
 
 fn unavailable() -> ApiError {

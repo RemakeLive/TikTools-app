@@ -3,6 +3,8 @@ mod backend;
 pub use backend::Backend;
 mod contract;
 pub use contract::*;
+mod desktop_google;
+pub use desktop_google::DesktopGoogle;
 
 use reqwest::{header::HeaderValue, RequestBuilder, StatusCode};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
@@ -146,7 +148,7 @@ impl Client {
         if Backend::authenticated(&credentials.origin)? != backend {
             return Err(Error::Configuration);
         }
-        let mut client = Self::transport(backend.origin())?;
+        let client = Self::transport(backend.origin())?;
         let endpoint = match action {
             Authentication::Login => "session",
             Authentication::Register => "register",
@@ -156,16 +158,20 @@ impl Client {
             .post(format!("{}/{endpoint}", client.origin))
             .json(&serde_json::json!({"email":credentials.email,"password":credentials.password}));
         let signed: SignedIn = client.json(request).await?;
+        client.accept_session(signed)
+    }
+
+    fn accept_session(mut self, signed: SignedIn) -> Result<(Self, Session), Error> {
         if !signed.owner.starts_with("u-")
             || signed.owner.contains(&signed.token)
             || signed.expires_at == 0
         {
             return Err(Error::Protocol);
         }
-        client.authorization = Some(bearer(&signed.token)?);
-        client.owner = Some(signed.owner.clone());
+        self.authorization = Some(bearer(&signed.token)?);
+        self.owner = Some(signed.owner.clone());
         Ok((
-            client,
+            self,
             Session {
                 owner: signed.owner,
                 expires_at: signed.expires_at,
