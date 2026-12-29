@@ -1,1 +1,0 @@
-import{L as e,z as t}from"./runtime-dom.esm-bundler-CGI1Nald.js";import{r}from"./guide-actions-BFxLuLC7.js";function n(n,i,a){let o;t(()=>{o=r(n,i,a?.value??void 0)}),e(()=>{o?.(),o=void 0})}export{n as t};
