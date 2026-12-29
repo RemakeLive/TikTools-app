@@ -106,6 +106,57 @@ pub fn run(log_path: std::path::PathBuf) -> Result<(), Box<dyn std::error::Error
     Ok(())
 }
 
+fn clear_bundle_environment(command: &mut std::process::Command) {
+    for name in [
+        "APPDIR",
+        "APPIMAGE",
+        "ARGV0",
+        "OWD",
+        "LD_LIBRARY_PATH",
+        "LD_PRELOAD",
+        "XDG_DATA_DIRS",
+        "GIO_EXTRA_MODULES",
+        "GTK_PATH",
+        "QT_PLUGIN_PATH",
+        "GST_PLUGIN_SYSTEM_PATH_1_0",
+        "GST_PLUGIN_PATH_1_0",
+        "GST_PLUGIN_SCANNER_1_0",
+    ] {
+        command.env_remove(name);
+    }
+}
+
+/// Only called with URLs constructed by the host. AppImage libraries can
+/// prevent the host's gio or KDE browser launcher from even starting.
+pub(crate) fn open_browser(url: &str) -> std::io::Result<()> {
+    #[cfg(target_os = "linux")]
+    if env::var_os("APPDIR").is_some() || env::var_os("APPIMAGE").is_some() {
+        use std::{io, os::unix::process::CommandExt, process::Stdio};
+        for mut command in open::commands(url) {
+            clear_bundle_environment(&mut command);
+            let launch = command
+                .current_dir("/")
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .process_group(0)
+                .spawn();
+            match launch {
+                Ok(mut child) => {
+                    std::thread::spawn(move || {
+                        let _ = child.wait();
+                    });
+                    return Ok(());
+                }
+                Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+                Err(error) => return Err(error),
+            }
+        }
+        return Err(io::ErrorKind::NotFound.into());
+    }
+    open::that_detached(url)
+}
+
 /// Spawn a fresh RemakeLive Studio process after the current one has fully shut down.
 /// AppImages must be relaunched from the mounted image path, not from the
 /// `current_exe()` inside the old mount, so prefer `APPIMAGE` when present.
@@ -120,20 +171,7 @@ fn relaunch_application() -> Result<(), String> {
         // Mount-relative paths from the old image would leak into the new
         // process and break its plugin/library loading (same cleanup the
         // updater applies in `tiktools-app-update::install`).
-        for name in [
-            "APPDIR",
-            "APPIMAGE",
-            "ARGV0",
-            "OWD",
-            "LD_LIBRARY_PATH",
-            "LD_PRELOAD",
-            "XDG_DATA_DIRS",
-            "GIO_EXTRA_MODULES",
-            "GTK_PATH",
-            "QT_PLUGIN_PATH",
-        ] {
-            command.env_remove(name);
-        }
+        clear_bundle_environment(&mut command);
     }
     #[cfg(windows)]
     {
@@ -244,4 +282,24 @@ fn install_plugin(
         "plugin installation was disabled in this build",
     )
     .into())
+}
+
+#[test]
+fn browser_launcher_drops_bundle_libraries_but_preserves_the_desktop_session() {
+    let mut launcher = std::process::Command::new("xdg-open");
+    launcher.env("DISPLAY", ":2");
+    clear_bundle_environment(&mut launcher);
+    let overrides: std::collections::HashMap<_, _> = launcher.get_envs().collect();
+    for name in [
+        "APPDIR",
+        "LD_LIBRARY_PATH",
+        "XDG_DATA_DIRS",
+        "GST_PLUGIN_PATH_1_0",
+    ] {
+        assert_eq!(overrides.get(std::ffi::OsStr::new(name)), Some(&None));
+    }
+    assert_eq!(
+        overrides.get(std::ffi::OsStr::new("DISPLAY")),
+        Some(&Some(std::ffi::OsStr::new(":2")))
+    );
 }
