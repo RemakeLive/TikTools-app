@@ -28,7 +28,8 @@ async function receiveActions(node: HTMLElement, settings: AlertSettings, option
 
 // This entry is built only in memory by stage-local.ts, never into the hosted app.
 async function openPlayer() {
-  if (window !== parent || location.hostname !== '127.0.0.1' || location.protocol !== 'http:') return;
+  if (window !== parent && !document.documentElement.hasAttribute('data-embed')) return;
+  if (location.hostname !== '127.0.0.1' || location.protocol !== 'http:') return;
   const key = new URLSearchParams(location.hash.slice(1)).get('key');
   if (!key || !/^[a-f0-9]{64}$/.test(key)) return;
   const session = new AbortController();

@@ -14,7 +14,8 @@ interface LocalGateway {
   close(): void;
 }
 
-const page = `<!doctype html><html><head><meta charset="utf-8">
+const page = (embed: boolean) => `<!doctype html><html${embed ? ' data-embed' : ''}><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RemakeLive Studio · Stage Alerts</title><link rel="stylesheet" href="/stage-local-player.css">
 <style>body{margin:0;overflow:hidden}main{position:absolute;left:12px;bottom:12px;width:min(640px,calc(100% - 24px));font:14px system-ui}</style>
 </head><body><main></main><script type="module" src="/stage-local-player.js"></script></body></html>`;
@@ -31,7 +32,19 @@ export function stageConfig(input: unknown, selected?: string) {
   if (settings && trigger) return { settings, trigger };
 }
 
-export async function startLocalStage(input: unknown, selected?: string) {
+// A single canonical origin, never a CSP expression, wildcard, URL path or list.
+function frameAncestor(value?: string) {
+  if (value === undefined) return "'none'";
+  const target = URL.parse(value);
+  if (target && target.origin === value && (
+    (target.protocol === 'https:' && /^[a-z0-9.-]+$/.test(target.hostname))
+    || (target.protocol === 'http:' && target.port && ['localhost', '127.0.0.1'].includes(target.hostname))
+  )) return target.origin;
+  throw Error('Expected one trusted HTTPS origin or loopback origin with port');
+}
+
+export async function startLocalStage(input: unknown, selected?: string, embedOrigin?: string) {
+  const ancestor = frameAncestor(embedOrigin);
   const config = stageConfig(input, selected);
   if (!config) throw Error('Expected Stage Alerts settings and gift, follow, chat or actions');
   const bundle = await Bun.build({
@@ -53,7 +66,7 @@ export async function startLocalStage(input: unknown, selected?: string) {
         'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
         'X-Content-Type-Options': 'nosniff', 'Cross-Origin-Resource-Policy': 'same-origin',
         'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-          + "img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; connect-src 'self' " + source.origin,
+          + `img-src data:; frame-ancestors ${ancestor}; base-uri 'none'; form-action 'none'; connect-src 'self' ${source.origin}`,
       });
       const path = new URL(request.url).pathname;
       if (path === '/settings' || path === '/actions') {
@@ -68,7 +81,7 @@ export async function startLocalStage(input: unknown, selected?: string) {
       }
       if (path === '/') {
         headers.set('Content-Type', 'text/html; charset=utf-8');
-        return new Response(page, { headers });
+        return new Response(page(embedOrigin !== undefined), { headers });
       }
       const asset = assets.get(path);
       return asset ? new Response(asset, { headers }) : new Response(null, { status: 404 });
@@ -113,7 +126,7 @@ async function main() {
   if (!file || rest.length || !process.stderr.isTTY) throw Error('Expected a private terminal and file path');
   const input = Bun.file(file);
   if (!input.size || input.size > 64 * 1024) throw Error('Expected a nonempty JSON document up to 64 KiB');
-  const stage = await startLocalStage(await input.json(), trigger);
+  const stage = await startLocalStage(await input.json(), trigger, process.env.STAGE_EMBED_ORIGIN);
   try {
     console.error('Private browser source (do not share): ' + stage.url);
     await forwardEvents(Bun.stdin.stream().pipeThrough(new TextDecoderStream()), stage.publish);
@@ -124,7 +137,7 @@ async function main() {
 
 if (import.meta.main) {
   await main().catch(() => {
-    console.error('Cannot open Stage Alerts. Use a private terminal and a Stage Alerts export.');
+    console.error('Check the private terminal, Stage Alerts export and optional STAGE_EMBED_ORIGIN.');
     console.error('tiktools api events --topics live.event | bun scripts/dev/stage-local.ts FILE [gift|follow|chat]');
     console.error('tiktools api events --topics plugin.event | bun scripts/dev/stage-local.ts FILE actions');
     process.exitCode = 1;
