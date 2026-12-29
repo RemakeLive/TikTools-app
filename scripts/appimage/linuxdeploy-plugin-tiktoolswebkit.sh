@@ -44,6 +44,31 @@ restore_provider_executables() {
   done
 }
 
+# A bundled GdkPixbuf may not have a compatible SVG loader for the host's
+# icon theme (e.g. Breeze on Arch). AppRun adds usr/share to XDG_DATA_DIRS.
+# Supply only the GTK header's fallback glyphs in hicolor. Symbolic PNGs
+# retain GTK's foreground color, including inactive and high-contrast states.
+install_header_icons() (
+  local src name path size target
+  src="$(mktemp -d)"
+  trap 'rm -rf "$src"' EXIT
+  while read -r name path; do
+    printf '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path fill-rule="evenodd" d="%s"/></svg>\n' \
+      "$path" > "$src/$name-symbolic.svg"
+    for size in 16 32 48; do
+      target="$1/usr/share/icons/hicolor/${size}x${size}/actions"
+      mkdir -p "$target"
+      gtk-encode-symbolic-svg -o "$target" "$src/$name-symbolic.svg" "${size}x${size}"
+    done
+  done <<'GLYPHS'
+open-menu M2 2h12v2H2z M2 7h12v2H2z M2 12h12v2H2z
+window-minimize M3 11h10v2H3z
+window-maximize M2 2h12v12H2z M4 4h8v8H4z
+window-restore M2 5h9v9H2z M4 7h5v5H4z M5 2h9v9h-2V4H5z
+window-close M2 4l2-2 4 4 4-4 2 2-4 4 4 4-2 2-4-4-4 4-2-2 4-4z
+GLYPHS
+)
+
 # Allow the packaging regression test to run without system WebKit helpers.
 if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then return 0; fi
 
@@ -199,6 +224,7 @@ if [[ -f "$APPDIR/usr/bin/tiktools-desktop" ]] && readelf -d "$APPDIR/usr/bin/ti
 fi
 
 restore_provider_executables "$APPDIR"
+install_header_icons "$APPDIR"
 
 # Keep the host's Wayland client stack (see the header). Mixed versions make
 # Mesa's EGL initialization fail in the WebKit web process on newer distros.
