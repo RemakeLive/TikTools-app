@@ -2587,7 +2587,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-aggregation"
-version = "4.8.0-rc.1"
+version = "4.8.0-rc.2"
 dependencies = [
  "getrandom 0.4.4",
  "schemars",
@@ -2596,7 +2596,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-app-update"
-version = "4.8.0-rc.1"
+version = "4.8.0-rc.2"
 dependencies = [
  "base64",
  "minisign-verify",
@@ -2614,7 +2614,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-cli"
-version = "4.8.0-rc.1"
+version = "4.8.0-rc.2"
 dependencies = [
  "axum",
  "futures-util",
@@ -2634,7 +2634,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-client"
-version = "4.8.0-rc.1"
+version = "4.8.0-rc.2"
 dependencies = [
  "ring",
  "ryu-js",
@@ -2649,7 +2649,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-cloud-auth"
-version = "4.8.0-rc.1"
+version = "4.8.0-rc.2"
 dependencies = [
  "cloud-client",
  "getrandom 0.4.4",
@@ -2670,7 +2670,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-cloud-sync"
-version = "4.8.0-rc.1"
+version = "4.8.0-rc.2"
 dependencies = [
  "cloud-client",
  "cloud-contracts",
@@ -2693,7 +2693,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-collaboration"
-version = "4.8.0-rc.1"
+version = "4.8.0-rc.2"
 dependencies = [
  "fs2",
  "getrandom 0.4.4",
@@ -2712,7 +2712,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-competitions"
-version = "4.8.0-rc.1"
+version = "4.8.0-rc.2"
 dependencies = [
  "getrandom 0.4.4",
  "schemars",
@@ -2722,7 +2722,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-contracts"
-version = "4.8.0-rc.1"
+version = "4.8.0-rc.2"
 dependencies = [
  "schemars",
  "serde",
@@ -2735,7 +2735,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-control-api"
-version = "4.8.0-rc.1"
+version = "4.8.0-rc.2"
 dependencies = [
  "libc",
  "remakelive-host",
@@ -2757,7 +2757,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-core"
-version = "4.8.0-rc.1"
+version = "4.8.0-rc.2"
 dependencies = [
  "base64",
  "cloud-client",
@@ -2808,7 +2808,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-desktop"
-version = "4.8.0-rc.1"
+version = "4.8.0-rc.2"
 dependencies = [
  "getrandom 0.4.4",
  "gtk",
@@ -2885,7 +2885,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-minimal-cloud"
-version = "4.8.0-rc.1"
+version = "4.8.0-rc.2"
 dependencies = [
  "reqwest",
  "ring",
@@ -3037,7 +3037,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-provider-host"
-version = "4.8.0-rc.1"
+version = "4.8.0-rc.2"
 dependencies = [
  "serde",
  "tiktools-plugin-api",
@@ -3049,7 +3049,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-provider-mock"
-version = "4.8.0-rc.1"
+version = "4.8.0-rc.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -3063,7 +3063,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-provider-registry"
-version = "4.8.0-rc.1"
+version = "4.8.0-rc.2"
 dependencies = [
  "ring",
  "semver",
@@ -3105,7 +3105,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-tls"
-version = "4.8.0-rc.1"
+version = "4.8.0-rc.2"
 dependencies = [
  "rcgen",
  "reqwest",
