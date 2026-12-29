@@ -94,7 +94,13 @@ export function createRuleRunner(read: () => HostedRules, publish: PublishAlert,
     if (input.type === 'roomUser' || input.isHistory || !input.msgId || input.msgId === '0'
       || (input.type === 'like' && !input.likeCount)
       || (input.type === 'gift' && (!input.repeatCount || (input.streakable && !input.repeatEnd)))) return;
-    const name = input.type === 'social' ? (input.action === 1 ? 'follow' : 'share')
+    // Approval transitions are visible, but only an accepted redemption can run rules.
+    if (input.type === 'redemption' && input.status !== 'accepted') {
+      admit?.(0);
+      return;
+    }
+    const name = input.type === 'redemption' ? 'room_notice'
+      : input.type === 'social' ? (input.action === 1 ? 'follow' : 'share')
       : input.type === 'member' ? 'join' : input.type;
     const type = 'live.' + name;
     const id = roomId + '/' + type + '/' + input.msgId;
@@ -107,7 +113,9 @@ export function createRuleRunner(read: () => HostedRules, publish: PublishAlert,
       id, type, timestamp: Date.now(), platform: roomId.startsWith('kick:') ? KICK_PROVIDER_ID : TIKTOK_PROVIDER_ID,
       creator: { roomId, uniqueId: creator },
       user: { ...input.user, secUid: '', avatarUrl: null, isModerator: null, isSubscriber: null, userId: null },
-      data: { ...input, user: { ...input.user }, ...(input.type === 'like' ? { count: input.likeCount } : {}) },
+      data: { ...input, user: { ...input.user },
+        ...(input.type === 'redemption' ? { content: input.rewardTitle } : {}),
+        ...(input.type === 'like' ? { count: input.likeCount } : {}) },
     };
     applyChatCommandFields(event);
     const { actions, events } = read();

@@ -622,6 +622,13 @@ export default {
     },
     events: {
       giftSent: 'a envoyé {count}× {giftName}',
+      redemption: "{title} · {cost} points de chaîne · {status}",
+      pending: "En attente",
+      accepted: "Accepté",
+      rejected: "Refusé",
+      subscription_new: "abonnement de {months} mois",
+      subscription_renewal: "renouvellement de {months} mois",
+      subscription_gifts: "abonnements offerts × {count}",
       platformGiftSent: 'a envoyé {count}× {giftName} ({amount} {unit})',
       likeSentOne: 'a envoyé {count} J’aime',
       likeSentMany: 'a envoyé {count} J’aime',

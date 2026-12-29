@@ -5,6 +5,10 @@ import { accessCopy } from '@/features/cloud-account/model/access-copy.ts';
 export const webAppCopy = {
   en: {
     ...accessCopy.en,
+    kickConnected: "Kick events connected",
+    kickLinked: "Authorized",
+    kickResume: "Reconnect on reload",
+    kickReward: "Kick reward accepted",
     kickGuest: "Guests can connect to approved channels. For your own alerts, authorize your Kick channel.",
     kickAuthorize: "Authorize my Kick channel",
     kickRevoke: "Revoke Kick access",
@@ -82,6 +86,10 @@ export const webAppCopy = {
   },
   es: {
     ...accessCopy.es,
+    kickConnected: "Eventos de Kick conectados",
+    kickLinked: "Autorizado",
+    kickResume: "Reconectar al recargar",
+    kickReward: "Canje de Kick aceptado",
     kickGuest: "Como invitado puedes conectarte a canales autorizados. Para tus propias alertas, autoriza tu canal de Kick.",
     kickAuthorize: "Autorizar mi canal de Kick",
     kickRevoke: "Revocar acceso a Kick",
@@ -159,6 +167,10 @@ export const webAppCopy = {
   },
   pt: {
     ...accessCopy.pt,
+    kickConnected: "Eventos da Kick conectados",
+    kickLinked: "Autorizado",
+    kickResume: "Reconectar ao recarregar",
+    kickReward: "Resgate da Kick aceito",
     kickGuest: "Como visitante, você pode conectar canais autorizados. Para seus próprios alertas, autorize seu canal da Kick.",
     kickAuthorize: "Autorizar meu canal da Kick",
     kickRevoke: "Revogar acesso à Kick",
@@ -236,6 +248,10 @@ export const webAppCopy = {
   },
   fr: {
     ...accessCopy.fr,
+    kickConnected: "Événements Kick connectés",
+    kickLinked: "Autorisé",
+    kickResume: "Reconnecter au rechargement",
+    kickReward: "Échange Kick accepté",
     kickGuest: "Les invités peuvent se connecter aux chaînes approuvées. Pour vos alertes, autorisez votre chaîne Kick.",
     kickAuthorize: "Autoriser ma chaîne Kick",
     kickRevoke: "Révoquer l’accès à Kick",
@@ -313,6 +329,10 @@ export const webAppCopy = {
   },
   zh: {
     ...accessCopy.zh,
+    kickConnected: "Kick 事件已连接",
+    kickLinked: "已授权",
+    kickResume: "刷新时重新连接",
+    kickReward: "Kick 奖励兑换已批准",
     kickGuest: "访客可连接已批准的频道。若要接收自己的提醒，请授权你的 Kick 频道。",
     kickAuthorize: "授权我的 Kick 频道",
     kickRevoke: "撤销 Kick 授权",
@@ -390,6 +410,10 @@ export const webAppCopy = {
   },
   ja: {
     ...accessCopy.ja,
+    kickConnected: "Kick イベントに接続済み",
+    kickLinked: "認証済み",
+    kickResume: "再読み込み時に再接続",
+    kickReward: "Kick 報酬の交換が承認された",
     kickGuest: "ゲストは承認済みのチャンネルに接続できます。自分の通知を受け取るには Kick チャンネルを認証してください。",
     kickAuthorize: "自分の Kick チャンネルを認証",
     kickRevoke: "Kick のアクセスを取り消す",

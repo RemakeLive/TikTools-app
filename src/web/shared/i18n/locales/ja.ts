@@ -620,6 +620,13 @@ export default {
     },
     events: {
       giftSent: "{giftName}を{count}個贈りました",
+      redemption: "{title} · {cost} チャンネルポイント · {status}",
+      pending: "保留中",
+      accepted: "承認済み",
+      rejected: "却下",
+      subscription_new: "{months} か月登録しました",
+      subscription_renewal: "{months} か月更新しました",
+      subscription_gifts: "サブスクを {count} 件贈りました",
       platformGiftSent: "{giftName}を{count}個贈りました（{amount} {unit}）",
       likeSentOne: "{count}回いいねしました",
       likeSentMany: "{count}回いいねしました",

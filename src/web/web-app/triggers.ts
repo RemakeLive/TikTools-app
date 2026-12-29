@@ -3,7 +3,7 @@ import type { LiveEvent } from '@automation/behavior/types.ts';
 
 /** Only topics emitted by the authenticated public feed can drive web rules. */
 export const HOSTED_TRIGGERS = [
-  'live.chat', 'live.gift', 'live.follow', 'live.like', 'live.share', 'live.join',
+  'live.chat', 'live.gift', 'live.follow', 'live.like', 'live.share', 'live.join', 'live.subscription', 'live.room_notice',
 ] as const satisfies readonly BuiltinEventType[];
 
 export type HostedTrigger = typeof HOSTED_TRIGGERS[number];
@@ -22,6 +22,8 @@ const relayFields: Record<HostedTrigger, readonly string[]> = {
   'live.follow': ['event.data.action'],
   'live.share': ['event.data.action'],
   'live.join': [],
+  'live.subscription': ['event.data.months', 'event.data.memberCount', 'event.data.gifted'],
+  'live.room_notice': ['event.data.content'],
 };
 
 export function isHostedEventField(trigger: string, path: string): boolean {

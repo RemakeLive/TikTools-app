@@ -11,7 +11,9 @@ export type WebLiveEvent = { msgId: string; isHistory: false } & (
   | { type: 'roomUser'; viewerCount: number }
   | ({ user: Sender } & (
     | { type: 'chat'; comment: string }
-    | { type: 'gift'; giftName: string; repeatCount: number; streakable: boolean; repeatEnd: boolean }
+    | { type: 'gift'; giftName: string; giftAmount?: string; comment?: string; repeatCount: number; streakable: boolean; repeatEnd: boolean }
+    | { type: 'redemption'; status: 'pending' | 'accepted' | 'rejected'; cost: number; rewardTitle: string; comment: string }
+    | { type: 'subscription'; subscriptionKind: 'new' | 'renewal' | 'gifts'; months?: number; memberCount: number; gifted: boolean }
     | { type: 'like'; likeCount: number }
     | { type: 'member' }
     | { type: 'social'; action: 1 | 3 }
@@ -22,7 +24,7 @@ function count(value: unknown, fallback = 0): number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : fallback;
 }
 
-export function readObservation(value: unknown): WebLiveEvent | undefined {
+export function readObservation(value: unknown, platform: LivePlatform = 'tiktok'): WebLiveEvent | undefined {
   if (!isPlainRecord(value) || value.isHistory !== false || typeof value.msgId !== 'string'
     || !value.msgId || value.msgId === '0') return;
   const identity = { msgId: value.msgId, isHistory: false } as const;
@@ -35,7 +37,32 @@ export function readObservation(value: unknown): WebLiveEvent | undefined {
     case 'chat':
       if (typeof value.comment === 'string') return { ...actor, type: 'chat', comment: value.comment };
       break;
+    case 'redemption': {
+      const { status, rewardTitle, cost, comment } = value;
+      if (platform !== 'kick' || (status !== 'accepted' && status !== 'pending' && status !== 'rejected')
+        || typeof rewardTitle !== 'string' || !rewardTitle.trim() || rewardTitle.length > 256
+        || typeof comment !== 'string' || comment.length > 2048 || count(cost, -1) < 0) return;
+      return { ...actor, type: 'redemption', status, cost: count(cost), rewardTitle, comment };
+    }
+    case 'subscription': {
+      if (platform !== 'kick') return;
+      const { subscriptionKind } = value;
+      if (subscriptionKind === 'gifts' && count(value.memberCount)) {
+        return { ...actor, type: 'subscription', subscriptionKind, gifted: true, memberCount: count(value.memberCount) };
+      }
+      if ((subscriptionKind === 'new' || subscriptionKind === 'renewal') && count(value.months)) {
+        return { ...actor, type: 'subscription', subscriptionKind, gifted: false, memberCount: 1, months: count(value.months) };
+      }
+      return;
+    }
     case 'gift':
+      if (platform === 'kick' && value.giftAmount !== undefined) {
+        if (typeof value.giftName !== 'string' || !value.giftName.trim() || typeof value.giftAmount !== 'string'
+          || !/^[1-9]\d{0,19}$/.test(value.giftAmount)) return;
+        const comment = typeof value.comment === 'string' && value.comment.length <= 2048 ? value.comment : '';
+        return { ...actor, type: 'gift', giftName: value.giftName, giftAmount: value.giftAmount, comment,
+          repeatCount: 1, streakable: false, repeatEnd: true };
+      }
       if (typeof value.giftName === 'string') return {
         ...actor, type: 'gift', giftName: value.giftName, repeatCount: count(value.repeatCount, 1),
         streakable: value.streakable === true, repeatEnd: value.repeatEnd === true,
@@ -88,7 +115,8 @@ const kickIdentity = /^kick:[1-9]\d{0,19}$/;
 
 function validKickEvent(event: WebLiveEvent): boolean {
   if (event.type === 'roomUser' || !kickIdentity.test(event.user.uniqueId)) return false;
-  return event.type === 'chat' || event.type === 'gift' || (event.type === 'social' && event.action === 1);
+  return event.type === 'chat' || event.type === 'gift' || event.type === 'redemption'
+    || event.type === 'subscription' || (event.type === 'social' && event.action === 1);
 }
 
 /** Credentials travel only in the authenticated request to the account backend. */
@@ -144,7 +172,7 @@ export async function connectWebLive(
         clearTimeout(timer);
         timer = setTimeout(close, idleLimitMs);
         if (frame.type !== 'event') continue;
-        const event = readObservation(frame.event);
+        const event = readObservation(frame.event, platform);
         if (event && (platform !== 'kick' || validKickEvent(event))) receive(room, event);
       }
     }

@@ -133,23 +133,37 @@ export function useWebActivity() {
       uniqueId, firstSeen: now, points: 0, isSubscriber: false,
       totalLikes: 0, totalCoins: 0, totalChats: 0, totalShares: 0, gifts: 0,
     };
-    const rate = Number(rates[name]);
+    const regular = name !== 'subscription' && name !== 'redemption';
+    const rate = regular ? Number(rates[name]) : 0;
     const delta = (Number.isSafeInteger(rate) && rate > 0 && rate <= 10000 ? rate * count : 0) + bonus;
     const total = previous.points + delta;
     const level = Math.floor(total / points.pointsConfig.pointsPerLevel);
     const likes = previous.totalLikes + (event.type === 'like' ? count : 0);
     const row: UiEvent = {
       ...(roomId.startsWith('kick:') ? { platform: 'provider:' + KICK_PROVIDER_ID } : {}),
-      kind: event.type, roomId, author: uniqueId, nickname, msgId: event.msgId, creatorId: connection.activeCreator,
-      text: event.type === 'chat' ? event.comment : '', i18nKey: labels[name], points: total, pointsDelta: delta, level,
+      kind: event.type === 'redemption' ? 'room_notice' : event.type === 'subscription' ? 'subscribe' : event.type,
+      roomId, author: uniqueId, nickname, msgId: event.msgId, creatorId: connection.activeCreator,
+      text: 'comment' in event ? event.comment ?? '' : '', i18nKey: regular ? labels[name] : name, points: total, pointsDelta: delta, level,
     };
     if (event.type === 'like') Object.assign(row, { likeUserTotal: likes, likeCount: count, likeViewerKey: uniqueId });
     if (event.type === 'gift') row.giftDetails = {
       name: event.giftName, count: event.repeatCount, diamonds: 0,
       streakable: event.streakable, repeatEnd: event.repeatEnd,
     };
+    if (event.type === 'gift' && event.giftAmount) {
+      row.i18nKey = 'platformGiftSent';
+      row.i18nParams = { amount: event.giftAmount, unit: 'KICKs', comment: row.text };
+    }
+    if (event.type === 'redemption') {
+      row.text = [event.rewardTitle, event.comment].filter(Boolean).join(' · ');
+      row.i18nParams = { title: event.rewardTitle, cost: event.cost, status: event.status, comment: event.comment };
+    }
+    if (event.type === 'subscription') {
+      row.i18nParams = { kind: event.subscriptionKind, count: event.memberCount, months: event.months ?? 0 };
+    }
     if (!feed.pushFeedEvent(row)) return false;
-    record(now, name, count);
+    if (regular) record(now, name, count);
+    else pending ??= setTimeout(refresh, rankingDelay);
     if (viewers.size >= maxParticipants && !viewers.has(uniqueId)) {
       const oldest = viewers.keys().next().value;
       if (oldest) viewers.delete(oldest);

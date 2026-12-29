@@ -267,3 +267,23 @@ test('export rejects orphaned actions and event templates exceeding the import l
   data.events = [{ ...rule, actionIds: pack.actionIds }];
   expect(exportableProfile(data, pack, 'Default')).toBeUndefined();
 });
+
+test('only an accepted Kick reward publishes one alert and its input never becomes a chat command', () => {
+  const { host, publish } = setup();
+  const reward = {
+    ...message, type: 'redemption', cost: 25, rewardTitle: 'Wave', comment: '!hello',
+  } as const;
+  const notice = {
+    ...rule, id: 'reward', trigger: 'live.room_notice',
+    filters: [{ path: 'event.data.content', operator: 'eq-text', value: reward.rewardTitle }],
+  } as const;
+  host.rules.events.push({ ...notice, filters: [...notice.filters] });
+  const room = 'kick:22';
+  host.observe(room, 'channel', { ...reward, status: 'pending', msgId: 'before' });
+  host.observe(room, 'channel', { ...reward, status: 'rejected', msgId: 'denied' });
+  expect(publish).not.toHaveBeenCalled();
+  host.observe(room, 'channel', { ...reward, status: 'accepted' });
+  host.observe(room, 'channel', { ...reward, status: 'accepted' });
+  expect(publish).toHaveBeenCalledOnce();
+  host.close();
+});

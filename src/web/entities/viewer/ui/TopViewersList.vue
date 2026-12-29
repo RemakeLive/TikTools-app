@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { TopViewerPayload, ViewerRecord } from '@/types.ts';
@@ -25,7 +26,12 @@ const SOURCE_LABELS = {
   tiktok_room: 'feed.viewers.sourceTikTok',
   loyalty_points: 'feed.viewers.sourcePoints',
 } as const;
-const caption = computed(() => (entries.value[0] ? t(SOURCE_LABELS[entries.value[0].provenance]) : ''));
+const hosted = useHostedWorkspace();
+const caption = computed(() => {
+  const source = entries.value[0]?.provenance;
+  if (source === 'tiktok_room' && hosted) return t(SOURCE_LABELS.loyalty_points);
+  return source ? t(SOURCE_LABELS[source]) : '';
+});
 </script>
 
 <template>

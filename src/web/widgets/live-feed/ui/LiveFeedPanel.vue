@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
 import { AdaptiveHeader, Badge } from '@remakelive/ui';
 import { storeToRefs } from 'pinia';
 import { computed, markRaw, nextTick, onActivated, ref, shallowRef, toRef, useTemplateRef, watch } from 'vue';
@@ -60,7 +61,9 @@ const connection = useConnectionStore();
 const { filter, searchQuery, autoScroll, unreadCount, renderLimit, imagesEnabled, liveViewers } = storeToRefs(store);
 const { status } = storeToRefs(connection);
 const { row: rowMotion } = useFeedMotion(toRef(() => props.events));
+const hosted = useHostedWorkspace();
 const panelTitle = computed(() => {
+  if (hosted?.platform.value === 'kick' && hosted.connected.value) return hosted.copy.value.kickConnected;
   if (props.providerName) return `${t('feed.title')} · ${props.providerName}`;
   return status.value === 'connected' ? t('feed.liveTitle', { count: liveViewers.value }) : t('feed.title');
 });

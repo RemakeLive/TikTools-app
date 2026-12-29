@@ -97,7 +97,8 @@ let attempt = 0;
 watch(page, () => { if (!liveBusy.value) status.value = ''; });
 const liveBusy = ref(false);
 const platform = ref<LivePlatform>('tiktok');
-const kick = useKickAccess(client, platform, liveHandle, status, t, connectLive);
+const storage = accountStorage();
+const kick = useKickAccess(client, platform, liveHandle, status, t, connectLive, storage);
 const catalog = ref<WebPluginListing[]>([...WEB_PLUGIN_CATALOG]);
 const installed = reactive(new Set<string>());
 const inference = useInferencePlugins({
@@ -111,7 +112,6 @@ const copied = ref(false);
 const pluginReady = ref(false);
 const live = createLiveSessionController();
 const sourcePanel = ref<InstanceType<typeof StageSource>>();
-const storage = accountStorage();
 const sources = stageSources(client, storage);
 const sessionKey = 'tiktools-web-session';
 const expiryKey = sessionKey + '-expiry';
@@ -339,6 +339,7 @@ async function loadWorkspace(owner: number, session?: WebSession): Promise<void>
   if (owner !== account) return;
   // Closing the frame while documents are pending must cancel this sign-in.
   if (session) {
+    kick.forget();
     storage.setItem(sessionKey, session.token);
     storage.setItem(expiryKey, String(session.expiresAt));
     storage.setItem(displayEmailKey, accountEmail.value);
@@ -461,6 +462,7 @@ function resetWorkspace(notify = true): void {
   stopTour();
   restoring.value = false;
   window.clearTimeout(expiryTimer);
+  kick.forget();
   storage.removeItem(expiryKey);
   storage.removeItem(displayEmailKey);
   const wasOpen = signedIn.value;
@@ -560,6 +562,8 @@ async function connectLive(): Promise<void> {
     const connected = await live.connect(
       (isCurrent, signal) => connectWebLive(client, handle, signal, room => {
         if (!isCurrent()) return;
+        if (source === 'kick') kick.remember(handle);
+        else kick.forget();
         activity.start(handle, room);
         liveConnected.value = true;
       }, (room, event) => {
@@ -594,6 +598,7 @@ async function connectLive(): Promise<void> {
       424: t.value.platformSession, 429: t.value.tooMany,
     };
     if (source === 'kick') {
+      if (code === 403) void kick.change('inspect');
       messages[403] = t.value.kickGuest;
       messages[503] = t.value.kickUnavailable;
       messages[424] = t.value.kickFailed;
@@ -606,6 +611,7 @@ async function connectLive(): Promise<void> {
 
 function disconnectLive(accountReset = false): void {
   attempt++;
+  if (!accountReset) kick.pause();
   if (accountReset || kick.pending.value) kick.cancel();
   live.disconnect();
   control.current?.disconnect();
@@ -820,6 +826,7 @@ onMounted(() => {
   void loadWorkspace(owner).then(async () => {
     if (owner !== account) return;
     restoring.value = false;
+    if (!loginOnly) kick.restore();
     await restoreOverlay(owner);
   }).catch(error => {
     if (owner !== account) return;

@@ -45,6 +45,20 @@
   border-top: 0;
 }
 
+.kick-access {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.kick-access__hint {
+  flex-basis: 100%;
+  color: var(--color-text-muted);
+}
+
 @container connections (width < 38rem) {
   .web-live.base-panel { grid-template-columns: minmax(0, 1fr); }
   .web-live .base-panel__footer { padding: 0 var(--space-5) var(--space-5); }

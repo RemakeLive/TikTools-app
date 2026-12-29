@@ -33,7 +33,10 @@ export function createStageFeed(receive: (signal: OverlaySignal) => void) {
     if (item.type === 'gift' && item.streakable && !item.repeatEnd) return;
     if (item.type !== 'chat' && item.type !== 'gift' && !(item.type === 'social' && item.action === 1)) return;
     const type = item.type === 'social' ? 'live.follow' : 'live.' + item.type;
-    const data = item.type === 'gift' ? { giftName: item.giftName, repeatCount: item.repeatCount }
+    const data = item.type === 'gift' ? {
+      giftName: 'giftAmount' in item && item.giftAmount ? item.giftName + ' · ' + item.giftAmount + ' KICKs' : item.giftName,
+      repeatCount: item.repeatCount, comment: 'comment' in item ? item.comment : '',
+    }
       : item.type === 'chat' ? { comment: item.comment } : {};
     const user = { nickname: item.user.nickname, uniqueId: item.user.uniqueId };
     const id = room + '/' + type + '/' + item.msgId;

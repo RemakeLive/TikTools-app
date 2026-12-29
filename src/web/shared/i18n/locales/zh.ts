@@ -620,6 +620,13 @@ export default {
     },
     events: {
       giftSent: "送出 {count}× {giftName}",
+      redemption: "{title} · {cost} 频道积分 · {status}",
+      pending: "待处理",
+      accepted: "已接受",
+      rejected: "已拒绝",
+      subscription_new: "订阅了 {months} 个月",
+      subscription_renewal: "续订了 {months} 个月",
+      subscription_gifts: "赠送了 {count} 份订阅",
       platformGiftSent: "送出 {count}× {giftName}（{amount} {unit}）",
       likeSentOne: "送出 {count} 个赞",
       likeSentMany: "送出 {count} 个赞",
