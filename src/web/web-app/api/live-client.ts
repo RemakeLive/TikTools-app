@@ -1,4 +1,5 @@
 import { isPlainRecord } from '@/shared/api/control-wire.ts';
+import type { LivePlatform } from './discovery.ts';
 import { WebBackendError, type WebBackendClient } from './backend-client.ts';
 
 interface Sender {
@@ -83,6 +84,13 @@ async function* frames(body: ReadableStream<Uint8Array>) {
   }
 }
 
+const kickIdentity = /^kick:[1-9]\d{0,19}$/;
+
+function validKickEvent(event: WebLiveEvent): boolean {
+  if (event.type === 'roomUser' || !kickIdentity.test(event.user.uniqueId)) return false;
+  return event.type === 'chat' || event.type === 'gift' || (event.type === 'social' && event.action === 1);
+}
+
 /** Credentials travel only in the authenticated request to the account backend. */
 export async function connectWebLive(
   client: WebBackendClient,
@@ -90,6 +98,7 @@ export async function connectWebLive(
   signal: AbortSignal,
   onRoom: (room: string) => void,
   receive: (room: string, event: WebLiveEvent) => void,
+  platform: LivePlatform = 'tiktok',
 ): Promise<WebLiveSession> {
   if (!client.sessionToken) throw new WebBackendError(401, 'Sign in first');
   const controller = new AbortController();
@@ -106,7 +115,7 @@ export async function connectWebLive(
     handler?.(reason);
   };
   try {
-    const response = await fetch(client.origin + '/v1/live/tiktok', {
+    const response = await fetch(client.origin + (platform === 'kick' ? '/v1/live/kick' : '/v1/live/tiktok'), {
       method: 'POST', redirect: 'error', credentials: 'omit', cache: 'no-store', signal: combined,
       headers: { authorization: 'Bearer ' + client.sessionToken, 'content-type': 'application/json' },
       body: JSON.stringify({ uniqueId }),
@@ -121,6 +130,7 @@ export async function connectWebLive(
     }
     combined.throwIfAborted();
     const room = first.roomId;
+    if ((platform === 'kick') !== kickIdentity.test(room)) throw new Error('Unexpected LIVE provider');
     clearTimeout(timer);
     timer = setTimeout(close, idleLimitMs);
     onRoom(room);
@@ -135,7 +145,7 @@ export async function connectWebLive(
         timer = setTimeout(close, idleLimitMs);
         if (frame.type !== 'event') continue;
         const event = readObservation(frame.event);
-        if (event) receive(room, event);
+        if (event && (platform !== 'kick' || validKickEvent(event))) receive(room, event);
       }
     }
     void listen().then(stop, stop);

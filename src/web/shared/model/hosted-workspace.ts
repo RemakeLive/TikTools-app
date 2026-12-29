@@ -1,6 +1,8 @@
 import type { DiscoverLiveChannels } from '@/entities/live-room/api/live-rooms-api.ts';
 import { inject, type ComputedRef, type InjectionKey, type Ref } from 'vue';
 import type { PluginNavigationPage } from '@automation/plugins/declarative.ts';
+import type { LivePlatform } from '@/web-app/api/discovery.ts';
+import type { useKickAccess } from '@/web-app/kick-access.ts';
 import type { HostedMembership } from '@/web-app/api/plan.ts';
 import type { useWebActivity } from '@/web-app/activity.ts';
 import type { WebAppCopy } from '@/web-app/copy.ts';
@@ -14,6 +16,8 @@ export interface HostedWorkspace {
   home: ComputedRef<string>;
   email: Ref<string>;
   profiles: HostedProfiles;
+  platform: Ref<LivePlatform>;
+  kick: ReturnType<typeof useKickAccess>;
   handle: Ref<string>;
   busy: Ref<boolean>;
   connected: Ref<boolean>;

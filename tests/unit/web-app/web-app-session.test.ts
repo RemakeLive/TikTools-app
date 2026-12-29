@@ -197,3 +197,39 @@ test('closing the hosted app keeps the last viewer search out of browser storage
   expect(localStorage.getItem(VIEW_STATE_STORAGE_KEY)).toBe(initial);
   expect(appStorage()).toBe(localStorage);
 });
+
+test('selecting Kick clears TikTok results and connects a guest without opening the consent window', async () => {
+  sessionStorage.setItem(sessionKey, 'saved-token');
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
+    const url = requestUrl(input);
+    if (url.endsWith('/v1/documents') || url.endsWith('/v1/catalog')) return json([]);
+    if (url.endsWith('/v1/live/tiktok/search')) {
+      return json({ rooms: [{ uniqueId: 'tiktok_demo', roomId: '18', nickname: 'Tiktok demo', title: '', viewers: 2 }] });
+    }
+    if (url.endsWith('/v1/live/kick/authorize')) return json({ uniqueId: null });
+    if (url.endsWith('/v1/live/kick/feed')) return json({ channels: [{ uniqueId: 'kick-demo', nickname: 'Kick demo', viewerCount: 9 }] });
+    return json({}, 404);
+  });
+  const open = vi.fn();
+  vi.stubGlobal('open', open);
+  live.connectWebLive.mockResolvedValue(fakeLiveSession());
+  const wrapper = mountWithPlugins(WebApp, { global: { plugins: [installWorkspace] } });
+  try {
+    await vi.waitFor(() => expect(wrapper.text()).toContain('tiktok_demo'));
+    const kick = wrapper.findAll('.web-live button').find(button => button.text() === 'Kick');
+    if (!kick) throw new Error('Expected Kick platform control');
+    await wrapper.get('#live-handle').setValue('@tiktok_demo');
+    await kick.trigger('click');
+    await vi.waitFor(() => expect(wrapper.text()).toContain('kick-demo'));
+    expect(wrapper.get<HTMLInputElement>('#live-handle').element.value).toBe('');
+    expect(wrapper.text()).not.toContain('tiktok_demo');
+    await wrapper.get('#live-handle').setValue('@Kick-Demo');
+    await wrapper.get('.web-live form').trigger('submit');
+    expect(live.connectWebLive).toHaveBeenCalledWith(
+      expect.anything(), 'kick-demo', expect.anything(), expect.any(Function), expect.any(Function), 'kick',
+    );
+    expect(open).not.toHaveBeenCalled();
+  } finally {
+    wrapper.unmount();
+  }
+});

@@ -4,6 +4,12 @@ import { isPlainRecord } from '@/shared/api/control-wire.ts';
 import type { LiveChannel } from '@/types.ts';
 import { WebBackendError, type WebBackendClient } from './backend-client.ts';
 
+export const KICK_PROVIDER_ID = 'org.remakelive.kick';
+export type LivePlatform = 'tiktok' | 'kick';
+export function validKickHandle(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-z0-9_-]{1,25}$/.test(value);
+}
+
 export function validLiveHandle(handle: string, origin: string): boolean {
   if (handle === 'local-test') return new URL(origin).hostname === '127.0.0.1';
   return /^[a-zA-Z0-9._]{1,24}$/.test(handle) && !handle.endsWith('.');
@@ -23,11 +29,30 @@ function readRoom(value: unknown, origin: string): LiveChannel {
   return { uniqueId, roomId, nickname, title, viewers };
 }
 
+function kickRooms(value: unknown, keyword: string, offset: number, limit: number) {
+  if (!isPlainRecord(value) || !Array.isArray(value.channels) || value.channels.length > 25) return invalidPage();
+  const needle = keyword.trim().replace(/^@/, '').toLowerCase();
+  const rooms = value.channels.map((channel: unknown): LiveChannel => {
+    if (!isPlainRecord(channel)) return invalidPage();
+    const { uniqueId, nickname, viewerCount } = channel;
+    if (!validKickHandle(uniqueId) || typeof nickname !== 'string' || typeof viewerCount !== 'number'
+      || !Number.isSafeInteger(viewerCount) || viewerCount < 0) return invalidPage();
+    // The directory is a snapshot. Only the stream handshake can establish a broadcaster ID.
+    return { uniqueId, nickname, viewers: viewerCount, title: '', roomId: '' };
+  }).filter(room => room.uniqueId.includes(needle) || room.nickname.toLowerCase().includes(needle));
+  return {
+    rooms: rooms.slice(offset, offset + limit),
+    nextOffset: offset + limit < rooms.length ? offset + limit : undefined,
+    source: 'kick', fetchedAt: Date.now(),
+  };
+}
+
 /** Adapt account-scoped public discovery to the same explorer used by the desktop host. */
-export function webLiveDiscovery(client: WebBackendClient): DiscoverLiveChannels {
+export function webLiveDiscovery(client: WebBackendClient, platform: () => LivePlatform = () => 'tiktok'): DiscoverLiveChannels {
   return async ({ keyword, offset, limit }, signal) => {
     let payload: unknown;
     try {
+      if (platform() === 'kick') return kickRooms(await client.kickFeed(signal), keyword, offset, limit);
       payload = await client.searchLiveChannels(keyword, offset, signal);
     } catch (error) {
       if (error instanceof WebBackendError && error.status === 429) {

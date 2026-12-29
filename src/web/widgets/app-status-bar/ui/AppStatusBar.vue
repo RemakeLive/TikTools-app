@@ -12,6 +12,7 @@ const props = withDefaults(defineProps<{
   status: ConnectionStatus;
   creator: string;
   nativeAvailable?: boolean;
+  relayProvider?: { id: string; name: string };
   providers?: readonly LiveConnection[];
   hideControls?: boolean;
   reconnectAttempt?: number | null;
@@ -32,7 +33,8 @@ const sessions = computed<readonly LiveConnection[]>(() => {
   if (!props.nativeAvailable && !nativeActive.value) return props.providers;
   return [{
     id: 'native',
-    platform: t('connections.live.title'),
+    platform: props.relayProvider?.name ?? t('connections.live.title'),
+    providerId: props.relayProvider?.id,
     channel: props.creator ? `@${props.creator.replace(/^@/, '')}` : '',
     status: props.status,
   }, ...props.providers];

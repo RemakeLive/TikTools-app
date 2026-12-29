@@ -10,6 +10,7 @@ import { planEvent } from './rule-plan.ts';
 import { applyChatCommandFields } from '@automation/behavior/chat-command.ts';
 import { renderTemplate } from '@automation/behavior/templates.ts';
 import { sampleEventForType } from '@automation/event-registry.ts';
+import { KICK_PROVIDER_ID } from './api/discovery.ts';
 import { TIKTOK_PROVIDER_ID } from '@automation/live-topics.ts';
 import type { AutomationEvent } from '@automation/types.ts';
 import { isJsonObject } from '@shared/json.ts';
@@ -103,7 +104,8 @@ export function createRuleRunner(read: () => HostedRules, publish: PublishAlert,
     seen.set(id, connection);
     if (seen.size > 4096) seen.delete(seen.keys().next().value ?? '');
     const event: AutomationEvent = {
-      id, type, timestamp: Date.now(), platform: TIKTOK_PROVIDER_ID, creator: { roomId, uniqueId: creator },
+      id, type, timestamp: Date.now(), platform: roomId.startsWith('kick:') ? KICK_PROVIDER_ID : TIKTOK_PROVIDER_ID,
+      creator: { roomId, uniqueId: creator },
       user: { ...input.user, secUid: '', avatarUrl: null, isModerator: null, isSubscriber: null, userId: null },
       data: { ...input, user: { ...input.user }, ...(input.type === 'like' ? { count: input.likeCount } : {}) },
     };

@@ -42,6 +42,7 @@ import AppNavigation from '@/widgets/app-navigation/ui/AppNavigation.vue';
 import CommandPalette from './CommandPalette.vue';
 import AppStatusBar from '@/widgets/app-status-bar/ui/AppStatusBar.vue';
 import { mergePluginNavigationPages } from '../../../automation/plugins/declarative.ts';
+import { KICK_PROVIDER_ID } from '@/web-app/api/discovery.ts';
 import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
 import { useAppRuntime } from '../model/use-app-runtime.ts';
 import { legacyTwitchPluginId, pluginPageRouteName, tabLocation } from '../router/tab-routes.ts';
@@ -124,6 +125,10 @@ const cachedTabPages = [
 ];
 
 function openFeed(session: LiveConnection): void {
+  if (hosted) {
+    void router.push(tabLocation(hosted.connected.value ? 'feed' : 'connect'));
+    return;
+  }
   if (session.status === 'idle' || session.status === 'disconnected' || session.status === 'error') {
     void router.push({ name: 'connections', query: { provider: session.providerId ?? TIKTOK_PROVIDER_ID } });
     return;
@@ -268,6 +273,7 @@ if (desktopShell) {
         :hide-controls="routeTab === 'connect'"
         :providers="providerConnections"
         :creator="activeCreator"
+        :relay-provider="hosted?.platform.value === 'kick' ? { id: KICK_PROVIDER_ID, name: 'Kick' } : undefined"
         :native-available="nativeAvailable"
         :reconnect-attempt="reconnectAttempt"
         :reconnect-delay-ms="reconnectDelayMs"
