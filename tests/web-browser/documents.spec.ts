@@ -11,6 +11,7 @@ test('cloud documents only replace preferences after review and keep the saved r
   await page.getByRole('button', { name: 'Save preferences' }).click();
   await expect(page.getByRole('status', { name: 'RemakeLive Studio web' })).toContainText('Preferences saved');
   await page.getByRole('tab', { name: 'Account & Cloud' }).click();
+  await page.getByRole('radio', { name: 'My documents' }).click();
 
   await test.step('search, reset and inspect a saved version without editing it', async () => {
     const search = page.getByRole('searchbox', { name: 'Search documents…' });
@@ -95,6 +96,8 @@ test('account plans show the active supporter grant and keep documents usable on
   expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   expect(await profile.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await expect(panel.locator('.hosted-plan__compare')).toBeVisible();
+  await page.getByRole('radio', { name: 'My documents' }).click();
+  await expect(panel).toBeHidden();
   await page.getByRole('button', { name: 'Import JSON' }).click();
   await expect(page.getByRole('dialog', { name: 'Import JSON' })).toBeVisible();
 });

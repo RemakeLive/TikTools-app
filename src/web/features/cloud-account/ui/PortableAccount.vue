@@ -5,6 +5,10 @@ import { SettingsSection } from '@remakelive/ui';
 import { isLocale } from '@/shared/i18n/supported-locales.ts';
 import { downloadFile, downloadTextFile } from '@/shared/lib/download-file.ts';
 import { formatBytes } from '@/shared/lib/format-bytes.ts';
+import { guideAction } from '@/features/guided-help/model/guide-vocabulary.ts';
+import { useGuideActions } from '@/features/guided-help/model/use-guide-actions.ts';
+import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
+import IconUser from '@/shared/ui/icon/icons/IconUser.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseImportDialog from '@/shared/ui/import-dialog/BaseImportDialog.vue';
@@ -39,6 +43,21 @@ const { locale, t } = useI18n();
 const language = computed(() => isLocale(locale.value) ? locale.value : 'en');
 const copy = computed(() => accessCopy[language.value]);
 const labels = computed(() => documentCopy[language.value]);
+const section = ref<'account' | 'documents'>('account');
+const sections = computed(() => [
+  { value: 'account', label: t('account.group'), icon: IconUser },
+  { value: 'documents', label: t('cloudLibrary.mine'), icon: IconCloud },
+] as const);
+const guideOwner = useTemplateRef<HTMLElement>('guideOwner');
+function reveal(target: typeof section.value) {
+  if (!props.membership || section.value === target) return false;
+  section.value = target;
+  return true;
+}
+useGuideActions('account', {
+  [guideAction.account.showProfile]: () => reveal('account'),
+  [guideAction.account.showDocuments]: () => reveal('documents'),
+}, guideOwner);
 const planPanel = useTemplateRef<InstanceType<typeof HostedPlanPanel>>('planPanel');
 const review = shallowRef<DocumentReview>();
 const opened = ref(false);
@@ -130,9 +149,17 @@ async function save() {
 </script>
 
 <template>
-  <div class="cloud-workspace portable-account" data-guide-scope="account">
-    <HostedPlanPanel v-if="membership" :key="email" ref="planPanel" :api="membership" :email="email" />
+  <div class="cloud-workspace portable-account" ref="guideOwner" data-guide-scope="account">
+    <BaseSegmented
+      v-if="membership" v-model="section" :options="sections"
+      :aria-label="t('settingsLayout.labels.account')" class="portable-account__navigation"
+    />
+    <div v-if="membership" v-show="section === 'account'" class="portable-account__overview">
+      <HostedPlanPanel :key="email" ref="planPanel" :api="membership" :email="email" />
+      <HostedPrivacy v-if="planPanel?.membership" :api="membership" :membership="planPanel.membership" />
+    </div>
     <div
+      v-show="!membership || section === 'documents'"
       class="cloud-workspace__grid"
       :class="{
         'portable-account__grid--export': !membership && files && portable.length,
@@ -186,7 +213,6 @@ async function save() {
         <p class="cloud-account__muted">{{ labels.archiveHint }}</p>
       </SettingsSection>
     </div>
-    <HostedPrivacy v-if="membership && planPanel?.membership" :api="membership" :membership="planPanel.membership" />
     <BaseImportDialog
       v-if="files && opened"
       v-model:open="opened"

@@ -8171,7 +8171,8 @@ body:has(.ui-tour-popover) .rm-spotlight {
   .portable-account__grid--export .portable-account__documents { grid-column: 2; grid-row: 1 / span 2; }
   .portable-account__export { align-self: start; }
 }
-.portable-account:has(.hosted-plan) { gap: var(--space-6); }
+.portable-account__navigation { align-self: flex-start; max-width: 100%; }
+.portable-account__overview { display: grid; gap: var(--space-6); min-width: 0; }
 .portable-account__grid--hosted { grid-template-columns: minmax(0, 1fr); align-items: start; }
 .hosted-plan {
   display: grid;
@@ -8181,11 +8182,14 @@ body:has(.ui-tour-popover) .rm-spotlight {
   overflow-wrap: anywhere;
 }
 @container (width >= 760px) {
-  .hosted-plan,
-  .portable-account__grid--hosted:has(.portable-account__export) {
+  .hosted-plan {
     grid-template-columns: minmax(19rem, 2fr) minmax(0, 3fr);
   }
-  .portable-account__grid--hosted .portable-account__export { grid-area: 1 / 1; }
+  .portable-account__grid--hosted .portable-account__export .rm-settings-section__body {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .portable-account__grid--hosted .portable-account__export .base-button { grid-area: 1 / 3; }
 }
 .hosted-profile {
   display: flex;
