@@ -8107,6 +8107,24 @@ body:has(.ui-tour-popover) .rm-spotlight {
   padding: clamp(var(--space-5), 4cqi, var(--space-7));
 }
 
+.account-access__providers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-4);
+  min-width: 0;
+  margin: var(--space-5) 0 0;
+  padding: var(--space-5) 0 0;
+  border: none;
+  border-top: 1px solid var(--color-border-subtle);
+}
+.account-access__providers legend {
+  margin-inline: auto;
+  padding-inline: var(--space-5);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.account-access__providers button { min-height: var(--control-height-touch); }
+
 .desktop-account__switch {
   justify-self: start;
   max-width: 100%;
@@ -8119,6 +8137,7 @@ body:has(.ui-tour-popover) .rm-spotlight {
   max-width: 62rem;
 }
 
+.portable-account .cloud-workspace__grid { gap: var(--space-6); }
 .portable-account__documents .rm-settings-section__body { padding: 0; }
 .portable-account__documents .rm-settings-section__body > p { padding: var(--space-5) var(--space-6); }
 .portable-account .account-summary {
@@ -8133,8 +8152,8 @@ body:has(.ui-tour-popover) .rm-spotlight {
 }
 .portable-account__export .rm-settings-section__body {
   display: grid;
-  gap: var(--space-4);
-  padding-block: var(--space-5);
+  gap: var(--space-5);
+  padding-block: var(--space-6);
 }
 .portable-account__totals {
   display: flex;
@@ -8146,7 +8165,7 @@ body:has(.ui-tour-popover) .rm-spotlight {
 }
 .portable-account__totals strong { font-size: var(--font-size-lg); }
 .portable-account__toolbar {
-  padding: var(--space-4) var(--space-6);
+  padding: var(--space-5) var(--space-6);
   border-bottom: var(--border-width) solid var(--color-border-subtle);
 }
 .portable-account__toolbar .compact-select {
@@ -8731,15 +8750,15 @@ body:has(.ui-tour-popover) .rm-spotlight {
 .event-editor__body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-4);
+  gap: var(--space-5);
+  padding: var(--space-5);
 }
 
 /* Two columns that wrap on narrow widths: what triggers it | what it runs. */
 .event-editor__columns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
-  gap: var(--space-4);
+  gap: var(--space-5);
   align-items: start;
 }
 
@@ -8757,7 +8776,7 @@ body:has(.ui-tour-popover) .rm-spotlight {
 .event-editor__column {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-5);
   min-width: 0;
 }
 

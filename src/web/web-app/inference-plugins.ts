@@ -29,5 +29,5 @@ export function selection(plugin: Manifest, record: CloudRecord): boolean {
   return row.enabled && row.version === plugin.version;
 }
 
-export type WorkerRequest = { engine: Engine; files?: File[] } | { text: string; lang: string };
-export type WorkerResult = { progress: number } | 'ready' | 'skipped' | 'error' | Speech | Verdict;
+export type WorkerRequest = { cancel: true } | { engine: Engine; files?: File[] } | { text: string; lang: string };
+export type WorkerResult = { synthesis: number } | { progress: number } | 'ready' | 'skipped' | 'error' | Speech | Verdict;

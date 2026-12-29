@@ -764,8 +764,10 @@ onUnmounted(() => configureAppStorage(undefined));
     <section v-else-if="!signedIn" class="web-login" aria-labelledby="sign-in-title">
       <AccountAccessForm v-model:issue="loginIssue" :busy="busy" :authenticate="signIn" />
       <footer class="web-login__desktop">
-        <p>{{ t.desktopAccess }}</p>
-        <WebResourceLink resource="download">{{ t.downloadDesktop }}</WebResourceLink>
+        <WebResourceLink resource="download" :aria-label="t.downloadDesktop" aria-describedby="desktop-access">
+          {{ t.downloadDesktop }}
+          <small id="desktop-access">{{ t.desktopAccess }}</small>
+        </WebResourceLink>
       </footer>
     </section>
 

@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { stageManifest } from '@tiktools/stage-alerts';
 import { triggerOptions } from '@/entities/automation/lib/automation-records.ts';
 import { createControlClient } from '@/shared/api/control-client.ts';
-import { unpackStage } from '@demo/alerts/install.ts';
-import { stageDigest, stageSize } from '@demo/alerts/release.ts';
+import { matchesStageManifest, unpackStage } from '@demo/alerts/install.ts';
+import { stageDigest, stageSize, stageVersion } from '@demo/alerts/release.ts';
 import { defaultAlerts } from '@demo/alerts/settings.ts';
 import { overlayPreviewId } from '@demo/fixtures/catalog.ts';
 import { createDemoHost } from '@demo/runtime/host.ts';
@@ -315,6 +315,14 @@ describe('public demo host', () => {
     } finally {
       dispose();
     }
+  });
+
+  it('accepts the pinned Stage archive only when the browser plugin contract matches', () => {
+    const archive = { ...stageManifest, version: stageVersion, repository: 'https://example.test/archive' };
+    expect(matchesStageManifest(archive)).toBe(true);
+    expect(matchesStageManifest({ ...archive, version: 'invalid' })).toBe(false);
+    expect(matchesStageManifest({ ...archive, capabilities: [] })).toBe(false);
+    expect(matchesStageManifest({ ...archive, ui: { ...archive.ui, entry: 'other.html' } })).toBe(false);
   });
 
   it('rejects a corrupt package before activating Stage or issuing an install receipt', async () => {

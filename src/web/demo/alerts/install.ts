@@ -1,9 +1,17 @@
 import { webEntry } from '@tiktools/plugin-sdk/web';
 import { pluginId, stageManifest } from '@tiktools/stage-alerts';
-import { stageDigest, stageVersion, stageSize } from './release.ts';
+import { canonicalJson } from '@/shared/lib/canonical-json.ts';
+import { stageDigest, stageVersion, stageSize, stageWebVersion } from './release.ts';
 
 declare const __STAGE_ARCHIVE__: string;
 
+export function matchesStageManifest(manifest: Record<string, unknown>): boolean {
+  if (manifest.version !== stageVersion || stageManifest.version !== stageWebVersion) return false;
+  // The archive predates the repository rename. Everything else, including
+  // permissions, UI entry points and actions, must match the browser package.
+  const contract = { ...manifest, version: stageManifest.version, repository: stageManifest.repository };
+  return canonicalJson(contract) === canonicalJson(stageManifest);
+}
 
 export async function installStage() {
   return unpackStage(Uint8Array.from(atob(__STAGE_ARCHIVE__), c => c.charCodeAt(0)));
@@ -37,8 +45,7 @@ export async function unpackStage(bytes: Uint8Array<ArrayBuffer>) {
   }
   const manifest = JSON.parse(await read('plugin.json'));
   const entry = webEntry(manifest);
-  if (entry !== 'ui/dist/index.html'
-    || manifest.id !== pluginId || manifest.version !== stageVersion || stageManifest.version !== stageVersion) {
+  if (entry !== 'ui/dist/index.html' || !matchesStageManifest(manifest)) {
     throw new Error('Unexpected Stage manifest');
   }
   await read(entry);

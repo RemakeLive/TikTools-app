@@ -27,12 +27,12 @@
         "@playwright/test": "^1.66.1",
         "@remakelive/stage-engine": "https://github.com/RemakeLive/stage-engine/releases/download/stage-engine-v0.1.1/remakelive-stage-engine-0.1.1.tgz",
         "@remakelive/stage-studio": "https://github.com/RemakeLive/stage-engine/releases/download/stage-studio-v0.1.2/remakelive-stage-studio-0.1.2.tgz",
-        "@tiktools/browser-inference": "https://github.com/RemakeLive/remakelive-studio-plugins/releases/download/browser-inference-v0.1.1/tiktools-browser-inference-0.1.1.tgz",
+        "@tiktools/browser-inference": "https://github.com/RemakeLive/remakelive-studio-plugins/releases/download/browser-inference-v0.1.2/tiktools-browser-inference-0.1.2.tgz",
         "@tiktools/overlay-sdk": "https://github.com/RemakeLive/remakelive-studio-plugin-sdk/releases/download/overlay-sdk-v0.2.0/tiktools-overlay-sdk-0.2.0.tgz",
         "@tiktools/plugin-sdk": "https://github.com/RemakeLive/remakelive-studio-plugin-sdk/releases/download/plugin-sdk-v4.1.0/tiktools-plugin-sdk-4.1.0.tgz",
         "@tiktools/plugin-ui": "https://github.com/RemakeLive/remakelive-studio-plugin-sdk/releases/download/web-sdk-v4.0.6-ui-v4.4.8/tiktools-plugin-ui-4.4.8.tgz",
         "@tiktools/plugin-ui-host": "https://github.com/RemakeLive/remakelive-studio-plugin-sdk/releases/download/web-host-v4.4.8/tiktools-plugin-ui-host-4.4.8.tgz",
-        "@tiktools/stage-alerts": "https://github.com/RemakeLive/remakelive-studio-plugins/releases/download/stage-alerts-v0.7.2/tiktools-stage-alerts-0.7.2.tgz",
+        "@tiktools/stage-alerts": "https://github.com/RemakeLive/remakelive-studio-plugins/releases/download/stage-alerts-web-v0.7.3/tiktools-stage-alerts-0.7.3.tgz",
         "@types/bun": "1.5.0",
         "@types/node": "^26.6.12",
         "@types/qrcode": "1.5.6",
@@ -194,7 +194,7 @@
 
     "@rolldown/pluginutils": ["@rolldown/pluginutils@1.0.1", "", {}, "sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw=="],
 
-    "@tiktools/browser-inference": ["@tiktools/browser-inference@https://github.com/RemakeLive/remakelive-studio-plugins/releases/download/browser-inference-v0.1.1/tiktools-browser-inference-0.1.1.tgz", { "dependencies": { "@huggingface/tokenizers": "0.3.0" } }, "sha512-OXIefbeWL+dVbrF05xYQuA+pPm2vi/qKtfewIzLh7DDBJU/lSXg5AV2SItFuyCdLxMnuqlP/NM3O6l/MufAqmw=="],
+    "@tiktools/browser-inference": ["@tiktools/browser-inference@https://github.com/RemakeLive/remakelive-studio-plugins/releases/download/browser-inference-v0.1.2/tiktools-browser-inference-0.1.2.tgz", { "dependencies": { "@huggingface/tokenizers": "0.3.0" } }, "sha512-fsHS7chGJP7T7tZko/mBJoh5XPouGIhxo7W6VIaXsM9KUKfXPwEItxaDwIeBjp4ub9npFa9YL7GbkWzx6fJU1g=="],
 
     "@tiktools/overlay-sdk": ["@tiktools/overlay-sdk@https://github.com/RemakeLive/remakelive-studio-plugin-sdk/releases/download/overlay-sdk-v0.2.0/tiktools-overlay-sdk-0.2.0.tgz", { "bin": { "tiktools-overlay": "local.mjs" } }, "sha512-ddGZqMLvH3wDigpMlgZnQEIz1iG+LX8+F+VnYMKuKMnvme2Rz5BRxfJok30tk2DjUUAynnCfEQcWXliWiECyVA=="],
 
@@ -204,7 +204,7 @@
 
     "@tiktools/plugin-ui-host": ["@tiktools/plugin-ui-host@https://github.com/RemakeLive/remakelive-studio-plugin-sdk/releases/download/web-host-v4.4.8/tiktools-plugin-ui-host-4.4.8.tgz", {}, "sha512-87gL2cfDlNcr0C/mzbAz8+Wa+nFSId7BN8BUJT4zP9EP5Bf4nz7H+F1rU+TOmAIdKQoTYkFdXUEKVvnAP3ZifQ=="],
 
-    "@tiktools/stage-alerts": ["@tiktools/stage-alerts@https://github.com/RemakeLive/remakelive-studio-plugins/releases/download/stage-alerts-v0.7.2/tiktools-stage-alerts-0.7.2.tgz", { "dependencies": { "@remakelive/stage-engine": "https://github.com/RemakeLive/stage-engine/releases/download/stage-engine-v0.1.1/remakelive-stage-engine-0.1.1.tgz", "@tiktools/overlay-sdk": "https://github.com/RemakeLive/remakelive-studio-plugin-sdk/releases/download/overlay-sdk-v0.2.0/tiktools-overlay-sdk-0.2.0.tgz", "@tiktools/plugin-sdk": "https://github.com/RemakeLive/remakelive-studio-plugin-sdk/releases/download/plugin-sdk-v4.1.0/tiktools-plugin-sdk-4.1.0.tgz" }, "peerDependencies": { "vue": "3.5.48" } }, "sha512-sZPYGefzglWQYrwkbcg6yHNAPE5nssNDPKFe95Px60Cj6PQqCdDN0hgEe2eJWRQjAPltCjL/mkyaNBJ2YyAbeg=="],
+    "@tiktools/stage-alerts": ["@tiktools/stage-alerts@https://github.com/RemakeLive/remakelive-studio-plugins/releases/download/stage-alerts-web-v0.7.3/tiktools-stage-alerts-0.7.3.tgz", { "dependencies": { "@remakelive/stage-engine": "https://github.com/RemakeLive/stage-engine/releases/download/stage-engine-v0.1.1/remakelive-stage-engine-0.1.1.tgz", "@tiktools/overlay-sdk": "https://github.com/RemakeLive/remakelive-studio-plugin-sdk/releases/download/overlay-sdk-v0.2.0/tiktools-overlay-sdk-0.2.0.tgz", "@tiktools/plugin-sdk": "https://github.com/RemakeLive/remakelive-studio-plugin-sdk/releases/download/plugin-sdk-v4.1.0/tiktools-plugin-sdk-4.1.0.tgz" }, "peerDependencies": { "vue": "3.5.48" } }, "sha512-DknDGJOe0yVdvymvV2GI7XrriwEVN9hkvolYG0KtNeXTqSYP3xg67/FCs7tnSjRYtpnje3Hx+HwRTrKm36KPAw=="],
 
     "@types/bun": ["@types/bun@1.5.0", "", { "dependencies": { "bun-types": "1.5.0" } }, "sha512-0M9ZFP/obsQnRCvch2JAtu4i4NOCs3Joij6C/vIeAnAql2Af90NZbgrFIOY/5KCZPQ0ModYyEfF6iCD95zsawQ=="],
 
