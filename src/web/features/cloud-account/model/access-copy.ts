@@ -1,7 +1,7 @@
 import type { Locale } from '@/shared/i18n/supported-locales.ts';
 import { minPasswordLength, maxPasswordLength } from './password.ts';
 
-export type AccessIssue = 'passwordRule' | 'registrationDisabled' | 'registrationFailed' | 'registrationUnknown'
+export type AccessIssue = 'originalMethod' | 'passwordRule' | 'registrationDisabled' | 'registrationFailed' | 'registrationUnknown'
   | 'loginFailed' | 'loginLimited' | 'backendUnavailable' | 'logoutUnconfirmed';
 
 export const accessCopy = {
@@ -17,6 +17,8 @@ export const accessCopy = {
     title: 'RemakeLive Studio web',
     subtitle: 'You need an account to open your web workspace.',
     registerSubtitle: 'Save your rules and overlays in the cloud.',
+    retryGoogle: 'Try Google again',
+    originalMethod: 'This email already has an account. Use the original sign-in method.',
     otherMethods: 'Other ways to continue',
     desktopAccess: 'Use the app without signing in.',
     email: 'Email',
@@ -45,6 +47,8 @@ export const accessCopy = {
     title: 'RemakeLive Studio web',
     subtitle: 'Necesitas una cuenta para abrir tu espacio de trabajo.',
     registerSubtitle: 'Guarda tus reglas y overlays en la nube.',
+    retryGoogle: 'Reintentar con Google',
+    originalMethod: 'Ya hay una cuenta con este correo. Usa el método de acceso original.',
     otherMethods: 'Otras formas de continuar',
     desktopAccess: 'Úsala sin iniciar sesión.',
     email: 'Correo',
@@ -73,6 +77,8 @@ export const accessCopy = {
     title: 'RemakeLive Studio web',
     subtitle: 'Você precisa de uma conta para acessar a versão web.',
     registerSubtitle: 'Salve suas regras e sobreposições na nuvem.',
+    retryGoogle: 'Tentar com o Google novamente',
+    originalMethod: 'Já existe uma conta com este e-mail. Use o método de acesso original.',
     otherMethods: 'Outras formas de continuar',
     desktopAccess: 'Use o aplicativo sem fazer login.',
     email: 'E-mail',
@@ -101,6 +107,8 @@ export const accessCopy = {
     title: 'RemakeLive Studio web',
     subtitle: 'Un compte est nécessaire pour accéder à la version web.',
     registerSubtitle: 'Enregistrez vos règles et vos overlays dans le cloud.',
+    retryGoogle: 'Réessayer avec Google',
+    originalMethod: 'Un compte existe déjà pour cet e-mail. Utilisez le mode de connexion initial.',
     otherMethods: 'Autres moyens de continuer',
     desktopAccess: 'Utilisez l’application sans vous connecter.',
     email: 'E-mail',
@@ -129,6 +137,8 @@ export const accessCopy = {
     title: 'RemakeLive Studio 网页版',
     subtitle: '登录后即可使用网页版。',
     registerSubtitle: '将规则和叠加层保存到云端。',
+    retryGoogle: '重试 Google 登录',
+    originalMethod: '此邮箱已有账号。请使用原来的登录方式。',
     otherMethods: '其他方式',
     desktopAccess: '无需登录即可使用。',
     email: '邮箱',
@@ -157,6 +167,8 @@ export const accessCopy = {
     title: 'RemakeLive Studio ウェブ',
     subtitle: 'ウェブ版の利用にはアカウントが必要です。',
     registerSubtitle: 'ルールとオーバーレイをクラウドに保存できます。',
+    retryGoogle: 'Google で再試行',
+    originalMethod: 'このメールアドレスは登録済みです。以前の方法でログインしてください。',
     otherMethods: 'その他の方法',
     desktopAccess: 'ログインせずに使えます。',
     email: 'メール',

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { hostedAccount } from '../shared/hosted-account.ts';
 import { entry, openController, openTab, signIn } from './workspace.ts';
 
 for (const document of ['plugin.html', 'overlay.html']) {
@@ -138,4 +139,114 @@ test('the shared workspace clears tab searches when another account opens in the
   await openTab(page, 'Points');
   await expect(search).toHaveValue('');
   expect(errors).toEqual([]);
+});
+
+test('Google sign-in is isolated and an existing password account is never linked implicitly', async ({ page }) => {
+  // Only the Google exchange is simulated. Documents and the automatic LIVE
+  // directory lookup must use a session accepted by the disposable backend.
+  const controller = await page.context().newPage();
+  await openController(controller);
+  const session = await controller.evaluate(() => {
+    const token = sessionStorage.getItem('tiktools-web-session');
+    const expiry = sessionStorage.getItem('tiktools-web-session-expiry');
+    if (!token || !expiry) throw new Error('Missing test session');
+    return { token, expires_at: Number(expiry) };
+  });
+  await controller.close();
+  const nonce = 'a'.repeat(64);
+  const credential = 'fixture-google-credential';
+  const submitted: unknown[] = [];
+  await page.route('**/v1/auth/providers', route => route.fulfill({ json: { google: true } }));
+  await page.route('**/v1/google/challenge', route => route.fulfill({
+    json: { nonce, client_id: 'fixture.apps.googleusercontent.com' },
+  }));
+  await page.route('**/v1/google/session', route => {
+    submitted.push(route.request().postDataJSON());
+    if (submitted.length === 1) return route.fulfill({ status: 409, json: {} });
+    return route.fulfill({ json: { ...hostedAccount, ...session } });
+  });
+  await page.route('https://accounts.google.com/gsi/client', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: `window.google = { accounts: { id: {
+      initialize(options) { this.options = options; },
+      renderButton(container) {
+        const button = document.createElement('button');
+        button.textContent = 'Continue with Google';
+        button.onclick = () => this.options.callback({ credential: '${credential}' });
+        container.append(button);
+      }
+    } } };`,
+  }));
+
+  await page.goto(entry);
+  const button = page.frameLocator('iframe[title="Google"]').getByRole('button');
+  await expect(button).toBeVisible();
+  await page.evaluate(() => window.postMessage({ type: 'studio:google-id', credential: 'wrong-source' }, location.origin));
+  await button.click();
+  await expect(page.getByText(/Use the original sign-in method/)).toBeVisible();
+  expect(submitted).toEqual([{ credential, nonce }]);
+  await expect(page.getByLabel('Password')).toBeEnabled();
+  await page.getByRole('button', { name: 'Try Google again' }).click();
+  await button.click();
+  await expect(page.getByRole('textbox', { name: 'Creator', exact: true })).toBeVisible();
+  await expect(page.locator('iframe[title="Google"]')).toHaveCount(0);
+  const stored = await page.evaluate(token => sessionStorage.getItem('tiktools-web-session') === token, session.token);
+  expect(stored).toBe(true);
+  await page.reload();
+  await expect(page.locator('#live-handle')).toBeVisible();
+});
+
+test('a transient provider failure allows one manual retry and disabled Google never loads', async ({ page }) => {
+  let discoveries = 0;
+  const unexpected: string[] = [];
+  await page.route('**/v1/auth/providers', route => {
+    discoveries += 1;
+    return discoveries === 1
+      ? route.fulfill({ status: 503, json: {} })
+      : route.fulfill({ json: { google: false } });
+  });
+  await page.route('**/v1/google/**', route => {
+    unexpected.push('challenge');
+    return route.abort();
+  });
+  await page.route('https://accounts.google.com/**', route => {
+    unexpected.push('provider');
+    return route.abort();
+  });
+
+  await page.goto(entry);
+  const retry = page.getByRole('button', { name: 'Try Google again' });
+  await expect(retry).toBeVisible();
+  expect(discoveries).toBe(1);
+  const disabled = page.waitForResponse(response => response.url().endsWith('/v1/auth/providers') && response.status() === 200);
+  await retry.click();
+  await disabled;
+  await page.getByLabel('Email').fill('visitor@example.test');
+  await expect(page.getByLabel('Password')).toBeEnabled();
+  await expect(retry).toHaveCount(0);
+  await expect(page.locator('iframe[title="Google"]')).toHaveCount(0);
+  expect(discoveries).toBe(2);
+  expect(unexpected).toEqual([]);
+});
+
+test('an SDK that renders nothing offers a retry and leaves password login usable', async ({ page }) => {
+  await page.route('**/v1/auth/providers', route => route.fulfill({ json: { google: true } }));
+  await page.route('**/v1/google/challenge', route => route.fulfill({
+    json: { nonce: 'b'.repeat(64), client_id: 'fixture.apps.googleusercontent.com' },
+  }));
+  await page.route('https://accounts.google.com/gsi/client', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: 'window.google = { accounts: { id: { initialize() {}, renderButton() {} } } };',
+  }));
+  await page.route('**/v1/session', route => route.fulfill({ status: 401, json: {} }));
+
+  const sdk = page.waitForResponse('https://accounts.google.com/gsi/client');
+  await page.goto(entry);
+  await sdk;
+  await expect(page.getByRole('button', { name: 'Try Google again' })).toBeVisible();
+  await expect(page.locator('iframe[title="Google"]')).toHaveCount(0);
+  await page.getByLabel('Email').fill('visitor@example.test');
+  await page.getByLabel('Password').fill('wrong-password');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('status', { name: 'RemakeLive Studio web' })).toContainText('Sign-in failed');
 });

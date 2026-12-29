@@ -212,6 +212,7 @@ function changeAccent(value: AppAccent | undefined): void {
             :email="hosted.email.value"
             :documents="hosted.documents.rows.value"
             :files="hosted.documents"
+            :membership="hosted.membership"
             :busy="hosted.saving.value"
           />
           <DesktopWebAccount v-else-if="desktopAccount">

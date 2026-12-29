@@ -21,7 +21,7 @@ function webAppCspPlugin(): Plugin {
       order: 'pre',
       handler: html => ({
         tags: [{ tag: 'link', attrs: { rel: 'icon', type: 'image/svg+xml', href: 'data:image/svg+xml;base64,' + icon } }],
-        html: html.includes('overlay-main.ts') || html.includes('plugin-main.ts')
+        html: html.includes('google-button.ts') ? html : html.includes('overlay-main.ts') || html.includes('plugin-main.ts')
           ? html.replace("connect-src 'none';", html.includes('overlay-main.ts')
             ? `connect-src ${overlay} ${overlay.replace('https://', 'wss://').replace('http://', 'ws://')};`
             : "connect-src 'none';")
@@ -83,6 +83,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         index: resolve(root, 'index.html'),
+        google: resolve(root, 'google.html'),
         overlay: resolve(root, 'overlay.html'),
         plugin: resolve(root, 'plugin.html'),
       },
