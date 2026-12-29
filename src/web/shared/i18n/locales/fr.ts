@@ -157,6 +157,7 @@ export default {
     storedInKeychain: 'Enregistré dans le trousseau du système',
     storedInMemory: 'Mémoire uniquement (reconnectez-vous après un redémarrage)',
     verify: {
+      unverified: 'Adresse e-mail non vérifiée',
       title: 'Vérifier votre adresse e-mail',
       beta: 'Vérifiez votre adresse pendant la bêta pour profiter une seule fois de 30 jours de Pro.',
       send: 'Envoyer un code',
@@ -171,6 +172,10 @@ export default {
       verified: 'Adresse e-mail vérifiée',
     },
     plan: {
+      methods: 'Modes de connexion',
+      active: 'Offre actuelle',
+      history: 'Historique des overlays',
+      included: 'Free et Pro incluent les documents dans le cloud et les automatisations en direct.',
       plans: 'Offres',
       refresh: 'Actualiser le forfait',
       current: 'Actuel',

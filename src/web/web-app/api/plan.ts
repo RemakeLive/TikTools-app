@@ -5,6 +5,8 @@ export type HostedPlan = {
   readonly owner: string;
   readonly email: string;
   readonly verified: boolean;
+  readonly hasPassword?: boolean;
+  readonly googleLinked?: boolean;
   readonly verificationEnabled: boolean;
   readonly betaAvailable: boolean;
 } & (
@@ -12,7 +14,11 @@ export type HostedPlan = {
   | { readonly plan: 'pro'; readonly source: 'beta' | 'supporter'; readonly expiresAt: number }
 );
 
+export type DeletionProof = { password: string } | { credential: string; nonce: string };
+
 export interface HostedMembership {
+  deleteChallenge?(signal: AbortSignal): Promise<{ clientId: string; nonce: string }>;
+  deleteAccount?(proof: DeletionProof): Promise<void>;
   load(signal: AbortSignal): Promise<HostedPlan | undefined>;
   requestVerification(signal: AbortSignal): Promise<{ expiresIn: number; retryAfter: number }>;
   confirmVerification(code: string, signal: AbortSignal): Promise<void>;
@@ -45,7 +51,12 @@ export function parseHostedPlan(value: unknown): HostedPlan | undefined {
   if (typeof owner !== 'string' || !ownerPattern.test(owner) || typeof email !== 'string' || !email.trim()
     || typeof verified !== 'boolean' || typeof verificationEnabled !== 'boolean' || typeof betaAvailable !== 'boolean'
     || (verified && betaAvailable)) return;
-  const account = { owner, email, verified, verificationEnabled, betaAvailable, limits: { free, pro } };
+  const account = {
+    owner, email, verified, verificationEnabled, betaAvailable, limits: { free, pro },
+    // Older deployments omit the methods. Never infer them from verification.
+    ...(typeof value.has_password === 'boolean' ? { hasPassword: value.has_password } : {}),
+    ...(typeof value.google_linked === 'boolean' ? { googleLinked: value.google_linked } : {}),
+  };
   if (plan === 'free' && source === 'free' && expiresAt === null) {
     return { ...account, plan, source, expiresAt };
   }

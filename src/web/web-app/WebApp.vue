@@ -217,6 +217,12 @@ provide(hostedWorkspaceKey, {
   email: accountEmail, profiles: profiles.controls,
   membership: {
     load: signal => client.getPlan(signal),
+    deleteChallenge: signal => client.deleteChallenge(signal),
+    async deleteAccount(proof) {
+      const owner = account;
+      await client.deleteAccount(proof);
+      if (owner === account) resetWorkspace();
+    },
     requestVerification: signal => client.requestEmailVerification(signal),
     confirmVerification: (code, signal) => client.confirmEmailVerification(code, signal),
   },

@@ -1,6 +1,7 @@
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, expect, it, vi } from 'vitest';
 import { hostedAccount } from '@tests/shared/hosted-account.ts';
+import { accessCopy } from '@/features/cloud-account/model/access-copy.ts';
 import { translator } from '@/shared/i18n/test-message.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import HostedPlanPanel from '@/features/cloud-account/ui/HostedPlanPanel.vue';
@@ -47,11 +48,15 @@ it('uses the server limits, labels only the active plan and refreshes at the end
     t('account.plan.soon'),
   ]);
   const expires = new Date(expiresAt * 1000).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' });
-  expect(wrapper.text()).toContain(t('account.plan.beta', { expires }));
+  const profilePlan = wrapper.get('.hosted-profile__plan');
+  expect(profilePlan.get('strong').text()).toBe('Pro');
+  expect(profilePlan.text()).toContain(t('account.plan.beta', { expires }));
+  expect(wrapper.get('.hosted-plan__included').text()).toBe(t('account.plan.included'));
 
   await vi.advanceTimersByTimeAsync(durationMs);
   expect(load).toHaveBeenCalledTimes(2);
   expect(wrapper.get('dt').text()).toContain(t('account.plan.current'));
+  expect(wrapper.get('.hosted-profile__plan strong').text()).toBe('Free');
   expect(wrapper.text()).not.toContain(expires);
 });
 
@@ -59,7 +64,7 @@ it('shows a recoverable error without guessing a plan and hides the panel on an 
   const load = vi.fn().mockRejectedValueOnce(new Error()).mockResolvedValueOnce(undefined);
   const { wrapper } = render(load);
   await flushPromises();
-  expect(wrapper.get('[role="status"]').text()).toContain(t('account.plan.unavailable'));
+  expect(wrapper.get('.hosted-plan__compare [role="status"]').text()).toContain(t('account.plan.unavailable'));
   expect(wrapper.find('dl').exists()).toBe(false);
   await wrapper.get('button').trigger('click');
   await flushPromises();
@@ -73,6 +78,7 @@ it('requests a code on demand and refreshes the server plan after confirmation',
     .mockResolvedValueOnce(free);
   const { wrapper, requestVerification, confirmVerification } = render(load);
   await flushPromises();
+  expect(wrapper.get('.account-summary').text()).toContain(t('account.verify.unverified'));
   expect(wrapper.text()).toContain(t('account.verify.beta'));
   expect(requestVerification).not.toHaveBeenCalled();
   await wrapper.get('form button').trigger('click');
@@ -95,7 +101,7 @@ it('requests a code on demand and refreshes the server plan after confirmation',
   expect(confirmVerification).toHaveBeenCalledWith(code, expect.anything());
   expect(load).toHaveBeenCalledTimes(2);
   expect(wrapper.find('input').exists()).toBe(false);
-  expect(wrapper.text()).toContain(t('account.verify.verified'));
+  expect(wrapper.get('.account-summary').text()).toContain(t('account.verify.verified'));
   expect(wrapper.text()).not.toContain(t('account.plan.beta', { expires: '' }));
 });
 
@@ -105,6 +111,7 @@ it('keeps disabled verification hidden and copies only the opaque account ID', a
   const { wrapper } = render(async () => ({ ...free, verified: false, verificationEnabled: false }));
   await flushPromises();
   expect(wrapper.find('form').exists()).toBe(false);
+  expect(wrapper.find('.hosted-profile__methods').exists()).toBe(false);
   expect(wrapper.text()).not.toContain(free.owner);
   const copy = wrapper.get('.hosted-plan__support button');
   await copy.trigger('click');
@@ -157,4 +164,26 @@ it('shows a payment link with the manual review terms only after membership load
   expect(wrapper.text()).toContain(t('account.plan.paypalReview'));
   expect(wrapper.text()).toContain(t('account.plan.copyId'));
   expect(wrapper.get('dt').text()).toContain(t('account.plan.current'));
+});
+
+it.each([
+  { hasPassword: true, googleLinked: true, methods: [accessCopy.en.password, 'Google'] },
+  { hasPassword: true, googleLinked: false, methods: [accessCopy.en.password] },
+  { hasPassword: false, googleLinked: true, methods: ['Google'] },
+])('lists only confirmed login methods ($methods) next to the verified email', async ({ hasPassword, googleLinked, methods }) => {
+  const { wrapper } = render(async () => ({ ...free, hasPassword, googleLinked }));
+  await flushPromises();
+  const profile = wrapper.get('.hosted-profile');
+  expect(profile.get('.account-summary__name').text()).toBe(free.email);
+  expect(profile.get('.account-summary__status').text()).toContain(t('account.verify.verified'));
+  expect(profile.findAll('.hosted-profile__methods li').map(item => item.text())).toEqual(methods);
+});
+
+it('keeps the session identity available on a deployment without plans', async () => {
+  const api = { load: async () => undefined, requestVerification: vi.fn(), confirmVerification: vi.fn() };
+  const wrapper = mountWithPlugins(HostedPlanPanel, { props: { email: free.email, api } });
+  await flushPromises();
+  expect(wrapper.get('.account-summary__name').text()).toBe(free.email);
+  expect(wrapper.text()).not.toContain(t('account.verify.verified'));
+  expect(wrapper.find('.hosted-plan').exists()).toBe(false);
 });

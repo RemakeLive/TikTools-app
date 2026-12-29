@@ -56,7 +56,9 @@ const planName = computed(() => {
         class="account-summary__handle"
       >{{ handle }}</span>
       <span class="account-summary__status">
-        <BaseStatus tone="success" :label="t('account.signedIn')" />
+        <slot name="status">
+          <BaseStatus tone="success" :label="t('account.signedIn')" />
+        </slot>
         <Badge
           v-if="planName"
           class="account-summary__plan"

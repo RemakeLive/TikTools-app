@@ -75,7 +75,7 @@ test('account plans show the active supporter grant and keep documents usable on
   const oneDay = 24 * 60 * 60;
   await page.route('**/v1/plan', route => route.fulfill({
     json: {
-      ...verifiedAccount,
+      ...verifiedAccount, has_password: true, google_linked: true,
       plan: 'pro', source: 'supporter', expires_at: Math.floor(Date.now() / 1000) + oneDay,
       overlay_history_limits: { free: 128, pro: 512 },
     },
@@ -83,11 +83,73 @@ test('account plans show the active supporter grant and keep documents usable on
   await openTab(page, 'Settings');
   await page.getByRole('tab', { name: 'Account & Cloud' }).click();
   const panel = page.locator('.hosted-plan');
-  await expect(panel).toContainText('supporter');
+  const profile = panel.locator('.hosted-profile');
+  await expect(profile.locator('.account-summary')).toContainText(verifiedAccount.email);
+  await expect(profile.locator('.account-summary')).toContainText('Email verified');
+  await expect(profile.locator('.hosted-profile__methods li')).toHaveText(['Password', 'Google']);
+  await expect(profile.locator('.hosted-profile__plan strong')).toHaveText('Pro');
+  await expect(profile.locator('.hosted-profile__plan')).toContainText('supporter');
   await expect(panel.locator('dt').filter({ hasText: 'Pro' })).toContainText('Current');
   await expect(panel.locator('dd')).toHaveText(['128 events', '512 events', 'Coming soon']);
   await page.setViewportSize({ width: 360, height: 720 });
   expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  expect(await profile.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await expect(panel.locator('.hosted-plan__compare')).toBeVisible();
   await page.getByRole('button', { name: 'Import JSON' }).click();
   await expect(page.getByRole('dialog', { name: 'Import JSON' })).toBeVisible();
+});
+
+test('profile export excludes credentials and account deletion needs explicit confirmation and a fresh password', async ({ page }) => {
+  await openController(page);
+  await page.route('**/v1/plan', route => route.fulfill({
+    json: {
+      ...verifiedAccount, has_password: true, google_linked: false, plan: 'free', source: 'free',
+      expires_at: null, overlay_history_limits: { free: 128, pro: 512 },
+    },
+  }));
+  const submissions: unknown[] = [];
+  await page.route('**/v1/account/delete', route => {
+    submissions.push(route.request().postDataJSON());
+    return route.fulfill({ status: submissions.length === 1 ? 403 : 204 });
+  });
+  await openTab(page, 'Settings');
+  await page.getByRole('tab', { name: 'Account & Cloud' }).click();
+  await page.setViewportSize({ width: 360, height: 720 });
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download profile' }).click();
+  const file = await readFile(await (await download).path(), 'utf8');
+  expect(JSON.parse(file)).toEqual({
+    owner: verifiedAccount.owner, email: verifiedAccount.email, verified: true,
+    hasPassword: true, googleLinked: false, plan: 'free', source: 'free',
+    expiresAt: null, limits: { free: 128, pro: 512 },
+  });
+
+  const start = page.getByRole('button', { name: 'Delete account' });
+  await start.click();
+  const dialog = page.getByRole('dialog', { name: 'Delete account' });
+  const submit = dialog.getByRole('button', { name: 'Delete account' });
+  await expect(submit).toBeDisabled();
+  await dialog.getByRole('checkbox').click();
+  await expect(submit).toBeDisabled();
+  await dialog.getByLabel('Password', { exact: true }).fill('cancelled');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(submissions).toEqual([]);
+
+  await start.click();
+  await dialog.getByRole('checkbox').click();
+  const field = dialog.getByLabel('Password', { exact: true });
+  await expect(field).toHaveValue('');
+  await field.fill('incorrect');
+  await submit.click();
+  await expect(dialog.getByRole('alert')).toContainText('verify your identity');
+  await expect(field).toHaveValue('');
+  await field.fill('confirmed');
+  await submit.click();
+  await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
+  expect(submissions).toEqual([
+    { password: 'incorrect', confirm: 'DELETE' },
+    { password: 'confirmed', confirm: 'DELETE' },
+  ]);
+  expect(await page.evaluate(() => sessionStorage.getItem('tiktools-web-session'))).toBeNull();
 });

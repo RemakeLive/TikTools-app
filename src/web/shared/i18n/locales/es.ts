@@ -157,6 +157,7 @@ export default {
     storedInKeychain: 'Guardada en el llavero del sistema',
     storedInMemory: 'Solo en memoria (vuelve a iniciar sesión tras reiniciar)',
     verify: {
+      unverified: 'Correo sin verificar',
       title: 'Verifica tu correo',
       beta: 'Verifica tu correo durante la beta y recibe 30 días de Pro una sola vez.',
       send: 'Enviar código',
@@ -171,6 +172,10 @@ export default {
       verified: 'Correo verificado',
     },
     plan: {
+      methods: 'Métodos de acceso',
+      active: 'Plan actual',
+      history: 'Historial de overlays',
+      included: 'Free y Pro incluyen documentos en la nube y automatizaciones en directo.',
       plans: 'Planes',
       refresh: 'Actualizar plan',
       current: 'Actual',

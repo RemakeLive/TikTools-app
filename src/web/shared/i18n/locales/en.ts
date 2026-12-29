@@ -155,6 +155,7 @@ export default {
     storedInKeychain: 'Stored in the OS keychain',
     storedInMemory: 'Memory only (sign in again after restart)',
     verify: {
+      unverified: 'Email unverified',
       title: 'Verify your email',
       beta: 'Verify once during the beta for 30 days of Pro.',
       send: 'Send code',
@@ -169,6 +170,10 @@ export default {
       verified: 'Email verified',
     },
     plan: {
+      methods: 'Sign-in methods',
+      active: 'Current plan',
+      history: 'Overlay history',
+      included: 'Free and Pro both include cloud documents and live automations.',
       plans: 'Plans',
       refresh: 'Refresh plan',
       current: 'Current',
