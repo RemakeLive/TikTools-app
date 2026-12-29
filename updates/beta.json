@@ -1,14 +1,14 @@
 {
-  "version": "4.8.0-rc.2",
+  "version": "4.8.0-rc.3",
   "platforms": {
     "windows-x86_64": {
-      "url": "https://github.com/RemakeLive/remakelive-studio/releases/download/v4.8.0-rc.2/RemakeLive-Studio-4.8.0-rc.2-windows-x86_64-installer.exe",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIGNhcmdvLXBhY2thZ2VyIHNlY3JldCBrZXkKUlVSRTd4VWVEZHRLMVpHdVZCaDZNczFtRkxtUko3OHhMMDBOaGpMNm16ZkhKYmFhakE1T05aY0VEREp4TUZFb2JYaEFiR1dNOGpLY3c2R2ZzVTBvR0xhK3lIWW9TYXdadGdVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTIwMTU3CWZpbGU6UmVtYWtlTGl2ZS1TdHVkaW8tNC44LjAtcmMuMi13aW5kb3dzLXg4Nl82NC1pbnN0YWxsZXIuZXhlCjM5OU9vRUErQkFiL3BYMEpPdUZJbzJUUG8wYldHbGQ3NkFraFpDdlJ2K2ZodVZGemlaVEY4Q1V2Y3JSa2didDdyRExzRVZScGllUGlGcUF5YnJ4MkFBPT0K",
+      "url": "https://github.com/RemakeLive/remakelive-studio/releases/download/v4.8.0-rc.3/RemakeLive-Studio-4.8.0-rc.3-windows-x86_64-installer.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIGNhcmdvLXBhY2thZ2VyIHNlY3JldCBrZXkKUlVSRTd4VWVEZHRLMWZ3K05ic1NOZ3JXU0VsVmEzMWE2RjVkZFliOURLWlVlYkhlVDdTZE1zN0FKWmxIRjlGYUxDNTNMYUs2STV0YzNQcCtld0gyZXh0QjFFQXgzck5EckFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTU0Nzc1CWZpbGU6UmVtYWtlTGl2ZS1TdHVkaW8tNC44LjAtcmMuMy13aW5kb3dzLXg4Nl82NC1pbnN0YWxsZXIuZXhlCkdIS1dJcHhXVkYwL1ZZM3kySGZ3OGdtbjJibDI4Yi9qQkVBTkI5VU1GL2p5Y3ptMjExY3l6K2hVdk5IeTJxQlQwdGFrTDRSS3VXd3hvUTM2ZkJiaUNRPT0K",
       "format": "nsis"
     },
     "linux-x86_64": {
-      "url": "https://github.com/RemakeLive/remakelive-studio/releases/download/v4.8.0-rc.2/RemakeLive-Studio-4.8.0-rc.2-x86_64-installer.AppImage",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIGNhcmdvLXBhY2thZ2VyIHNlY3JldCBrZXkKUlVSRTd4VWVEZHRLMVRiZFdkTVhKdDhsUE04K283SVdvZ2YyeDNXT1h2bW56N0k4Yk1tYTNsVVc2NXMwWTY2L1B5ZWtaSHF3N1hTRHhXUWh6dDM0RU42ZGhBMkVGS2czeFFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTIwMTU4CWZpbGU6UmVtYWtlTGl2ZS1TdHVkaW8tNC44LjAtcmMuMi14ODZfNjQtaW5zdGFsbGVyLkFwcEltYWdlCjZqdmVpWGYvRFlOa2Fkc1E2TlcxZnVwY253bjlsNFAwMWlwQm1za3VvOFY2ZVVNYzdMS1NVTGlLUkRLM2NzTm9BUW5rS05Ma0o3NWQ4dWt2U2lGWkNnPT0K",
+      "url": "https://github.com/RemakeLive/remakelive-studio/releases/download/v4.8.0-rc.3/RemakeLive-Studio-4.8.0-rc.3-x86_64-installer.AppImage",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIGNhcmdvLXBhY2thZ2VyIHNlY3JldCBrZXkKUlVSRTd4VWVEZHRLMVlpbG5RY0crMGdxRUs0c2FLMC90TG9qbW5HSGhZdStqMlFrOFhzckZYdjhDcm5hSkFuc0d0aTViYjNDbVNIYU1TaThhcFVPT2k3bGgwREl6a2hTc2c4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTU0Nzc1CWZpbGU6UmVtYWtlTGl2ZS1TdHVkaW8tNC44LjAtcmMuMy14ODZfNjQtaW5zdGFsbGVyLkFwcEltYWdlCjVrRXdZeWhiVHNaYVcyNXQvdUpHN0ZYajBZeHkxQ0paRkVrc3lUOFJtR0lLN2J1RXBNdnBMWTFrbXErd2FVckxCVCtsZlAyVUM5WFdkVlBWTmp3a0RBPT0K",
       "format": "appimage"
     }
   }
