@@ -26,6 +26,7 @@ const props = defineProps<{
   status: ConnectionStatus;
   recents?: readonly string[];
   handleMaxLength?: number;
+  allowEmptyHandle?: boolean;
   error: string;
   reconnectAttempt?: number | null;
   reconnectDelayMs?: number | null;
@@ -66,7 +67,7 @@ const recentItems = computed<MenuEntry[]>(() =>
 );
 
 function submit(): void {
-  if (!locked.value && handle.value.trim()) emit('connect');
+  if (!locked.value && (props.allowEmptyHandle || handle.value.trim())) emit('connect');
 }
 
 // Embedded demos disallow native form submission. Preserve IME confirmation
@@ -236,7 +237,7 @@ useGuideTaskState(() => ({ 'connection.connected': props.status === 'connected' 
           type="submit"
           :form="formId"
           data-guide="connection-submit"
-          :disabled="!handle.trim()"
+          :disabled="!allowEmptyHandle && !handle.trim()"
           @click.prevent="submit"
         >
           {{ t('connection.connect') }}

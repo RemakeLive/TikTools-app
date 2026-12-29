@@ -63,3 +63,35 @@ test('Kick restores the authorized channel and reconnects only by request', asyn
   await expect(channel).toHaveValue('guest-channel');
   await expect(form.getByRole('button', { name: 'Connect', exact: true })).toBeEnabled();
 });
+
+test('Connect offers Kick consent when a channel needs access and keeps the Studio session', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = window.fetch;
+    const fixture = (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+      if (url.pathname === '/v1/live/kick/authorize') {
+        if (init?.method === 'POST') return Promise.resolve(new Response(null, { status: 503 }));
+        return Promise.resolve(Response.json({ uniqueId: null }));
+      }
+      if (url.pathname === '/v1/live/kick/feed') return Promise.resolve(Response.json({ channels: [] }));
+      if (url.pathname === '/v1/live/kick') return Promise.resolve(new Response(null, { status: 403 }));
+      return original(input, init);
+    };
+    Object.defineProperty(window, 'fetch', { configurable: true, writable: true, value: fixture });
+  });
+  await openController(page);
+  const form = page.locator('.web-live');
+  await form.getByText('Kick', { exact: true }).click();
+  const connect = form.getByRole('button', { name: 'Connect', exact: true });
+  const consent = page.getByRole('dialog', { name: 'Authorize my Kick channel' });
+  await connect.click();
+  await expect(consent).toContainText('Studio is signed in');
+  await consent.getByRole('button', { name: 'Cancel' }).click();
+  await form.locator('#live-handle').fill('private-channel');
+  await connect.click();
+  await expect(consent).toBeVisible();
+  await expect(page.getByText(/Guests can connect to approved channels/)).toHaveCount(1);
+  await consent.getByRole('button', { name: 'Continue with Kick' }).click();
+  await expect(page.getByText('Kick is unavailable on this server.')).toBeVisible();
+  await expect(form.locator('#live-handle')).toHaveValue('private-channel');
+});

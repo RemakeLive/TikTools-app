@@ -10,6 +10,7 @@ export function useKickAccess(client: WebBackendClient, platform: Ref<LivePlatfo
   const saved = 'studio-kick-channel';
   const resume = 'studio-kick-resume';
   const channel = ref('');
+  const prompt = ref(false);
   const autoConnect = ref(false);
   let restoring = false;
   let edited = false;
@@ -42,6 +43,7 @@ export function useKickAccess(client: WebBackendClient, platform: Ref<LivePlatfo
   let current: AbortController | undefined;
 
   function cancel() {
+    prompt.value = false;
     current?.abort();
     current = undefined;
     pending.value = false;
@@ -54,17 +56,18 @@ export function useKickAccess(client: WebBackendClient, platform: Ref<LivePlatfo
     const resumeChannel = restoring && storage.getItem(resume) === handle.value ? handle.value : null;
     if (restoring) pause();
     pending.value = action !== 'inspect';
+    if (pending.value) status.value = '';
     try {
       let slug: string | null = null;
       if (action === 'grant') slug = await authorizeKick(client, request.signal);
       else if (action === 'revoke') await client.kickAuthorization('DELETE', request.signal);
       else slug = kickChannel(await client.kickAuthorization('GET', request.signal));
-      if (current !== request) return;
+      if (current !== request) return false;
       channel.value = slug ?? '';
       if (action === 'inspect') {
-        if (edited || !slug || (handle.value && handle.value !== slug)) return;
+        if (edited || !slug || (handle.value && handle.value !== slug)) return true;
         handle.value = slug;
-        if (slug !== resumeChannel) return;
+        if (slug !== resumeChannel) return true;
         autoConnect.value = true;
       } else {
         if (action === 'revoke') forget();
@@ -72,9 +75,13 @@ export function useKickAccess(client: WebBackendClient, platform: Ref<LivePlatfo
         status.value = '';
       }
     } catch (error) {
-      if (current !== request) return;
+      if (current !== request) return false;
       if (error instanceof WebBackendError && error.status === 503) status.value = copy.value.kickUnavailable;
       else if (error instanceof WebBackendError && error.status === 429) status.value = copy.value.tooMany;
+      else if (action === 'grant' && error instanceof WebBackendError && error.status === 409) {
+        if (!await change('inspect') || platform.value !== 'kick') return;
+        if (!channel.value) status.value = copy.value.kickFailed;
+      } else if (error instanceof WebBackendError && error.status !== 401) status.value = copy.value.kickService;
       else if (action !== 'inspect') status.value = copy.value.kickFailed;
       return;
     } finally {
@@ -100,5 +107,12 @@ export function useKickAccess(client: WebBackendClient, platform: Ref<LivePlatfo
     }
   }, { flush: 'sync' });
 
-  return { channel, pending, autoConnect, change, cancel, remember, restore, pause, forget };
+  async function denied(requested: string) {
+    if (!await change('inspect')) return;
+    if (platform.value !== 'kick' || handle.value.trim().replace(/^@/, '').toLowerCase() !== requested || status.value) return;
+    if (!channel.value) prompt.value = true;
+    else status.value = copy.value.kickPrivate;
+  }
+
+  return { channel, prompt, denied, pending, autoConnect, change, cancel, remember, restore, pause, forget };
 }

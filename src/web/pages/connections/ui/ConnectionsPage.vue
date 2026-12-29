@@ -162,6 +162,7 @@ usePersistentViewState('connections', () => ({
           :monitor-busy="connection.monitorBusy"
           :monitor-error="connection.monitorError || connection.monitorStatus?.lastError || ''"
           :recents="hosted ? undefined : connection.recents"
+          :allow-empty-handle="Boolean(hosted && isKick)"
           :handle-max-length="isKick ? 26 : hosted ? 25 : undefined"
           :error="connection.error"
           :reconnect-attempt="connection.reconnectAttempt"
@@ -198,7 +199,7 @@ usePersistentViewState('connections', () => ({
           <template v-else-if="hosted && !hosted.connected.value && !hosted.busy.value" #status>
             <ConnectionIndicator data-live-empty="true" status="idle" :label="hosted.copy.value.liveEmpty" />
           </template>
-          <template v-if="hosted && isKick && !hosted.connected.value" #hint>
+          <template v-if="hosted && isKick && (hosted.kick.channel.value || !hosted.connected.value)" #hint>
             <BaseSwitch
               v-if="hosted.kick.channel.value"
               v-model="hosted.kick.autoConnect.value"
@@ -223,6 +224,14 @@ usePersistentViewState('connections', () => ({
         />
       </template>
     </ProviderManagerPanel>
+    <BaseConfirmDialog
+      v-if="hosted && isKick"
+      v-model:open="hosted.kick.prompt.value"
+      :title="hosted.copy.value.kickAuthorize"
+      :message="hosted.copy.value.kickConsent"
+      :confirm-label="hosted.copy.value.kickContinue"
+      @confirm="hosted.kick.change('grant')"
+    />
     <BaseConfirmDialog
       v-if="hosted && isKick"
       v-model:open="confirmRevoke"
