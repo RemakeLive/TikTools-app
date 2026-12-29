@@ -218,6 +218,27 @@ export async function verifyAppImageWebKit(appDir: string): Promise<void> {
   }
 }
 
+/** The GTK shell must still have title controls without a host SVG loader. */
+export async function verifyAppImageHeaderIcons(appDir: string): Promise<void> {
+  const names = ['open-menu', 'window-minimize', 'window-maximize', 'window-restore', 'window-close'];
+  const pngHeader = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
+  for (const size of [16, 32, 48]) {
+    const actions = join(appDir, 'usr/share/icons/hicolor', `${size}x${size}`, 'actions');
+    for (const name of names) {
+      const path = join(actions, `${name}-symbolic.symbolic.png`);
+      if (!(await lstat(path).catch(() => undefined))?.isFile()) {
+        throw new Error(`AppImage is missing ${size}px GTK icon ${name}`);
+      }
+      const png = await readFile(path);
+      // Check the PNG signature and IHDR dimensions, bit depth and RGBA color type.
+      if (png.length < 33 || !png.subarray(0, 16).equals(pngHeader) ||
+          png.readUInt32BE(16) !== size || png.readUInt32BE(20) !== size || png[24] !== 8 || png[25] !== 6) {
+        throw new Error(`Invalid ${size}px GTK icon ${name}`);
+      }
+    }
+  }
+}
+
 /** dlopen-only X11 keyboard libraries must resolve from the AppImage itself. */
 export async function verifyAppImageXkb(appDir: string): Promise<void> {
   const libDir = join(appDir, 'usr', 'lib');
@@ -297,6 +318,7 @@ export async function verifyInstaller(staging: string, installer: string, format
       await run([installer, '--appimage-extract'], temp);
       await verifyLinuxDesktop(join(temp, 'squashfs-root'));
       await verifyAppImageAppRun(join(temp, 'squashfs-root'));
+      await verifyAppImageHeaderIcons(join(temp, 'squashfs-root'));
       await verifyAppImageGlibcBaseline(join(temp, 'squashfs-root'));
       await verifyAppImageWebKit(join(temp, 'squashfs-root'));
       await verifyAppImageXkb(join(temp, 'squashfs-root'));

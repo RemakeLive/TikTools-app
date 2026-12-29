@@ -236,7 +236,7 @@ host. This experiment leaves Actions credentials and the offline adapter unchang
 
 ## Other
 
-`appimage/linuxdeploy-plugin-tiktoolswebkit.sh` stays a shell script on purpose: linuxdeploy executes it on Linux packaging hosts only, and `package-installers.ts` copies it into the packager cache. `appimage/gstreamer-plugins.txt` lists the GStreamer plugins bundled into the AppImage.
+`appimage/linuxdeploy-plugin-tiktoolswebkit.sh` stays a shell script on purpose: linuxdeploy executes it on Linux packaging hosts only, and `package-installers.ts` copies it into the packager cache. `appimage/gstreamer-plugins.txt` lists the GStreamer plugins bundled into the AppImage. AppImage builds also need `gtk-encode-symbolic-svg` and an SVG loader (`libgtk-3-bin` and `librsvg2-common` on Ubuntu) to generate native title bar fallbacks for desktops with SVG-only icon themes.
 
 ## Bundle LIVE providers
 

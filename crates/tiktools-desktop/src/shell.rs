@@ -144,6 +144,17 @@ pub fn create_gtk_shell_window(
 ) -> (gtk::Window, gtk::Box, gtk::MenuBar) {
     let window = gtk::Window::new(gtk::WindowType::Toplevel);
     window.set_default_size(width, height);
+    // A standalone AppImage has no installed desktop entry to supply this icon.
+    let size = crate::icon::SIZE as i32;
+    window.set_icon(Some(&gtk::gdk_pixbuf::Pixbuf::from_mut_slice(
+        crate::icon::rgba(),
+        gtk::gdk_pixbuf::Colorspace::Rgb,
+        true,
+        8,
+        size,
+        size,
+        size * 4,
+    )));
 
     let header = gtk::HeaderBar::new();
     header.set_title(Some(title));

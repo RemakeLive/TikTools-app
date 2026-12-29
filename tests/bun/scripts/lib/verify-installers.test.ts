@@ -7,6 +7,7 @@ import {
   declaresToolchain,
   verifyAppImageAppRun,
   verifyAppImageGlibcBaseline,
+  verifyAppImageHeaderIcons,
   verifyAppImageWebKit,
   verifyAppImageKeyring,
   verifyDebDependencies,
@@ -212,3 +213,28 @@ test.skipIf(process.platform !== 'linux' || !Bun.which('cc') || !Bun.which('read
     await expect(verifyAppImageKeyring(root)).resolves.toBeUndefined();
   } finally { await rm(root, { recursive: true, force: true }); }
 });
+
+test.skipIf(process.platform !== 'linux' || !Bun.which('gtk-encode-symbolic-svg'))(
+  'AppImage supplies symbolic GTK controls at each scale and rejects missing or undersized icons',
+  async () => {
+    const appDir = await mkdtemp(join(tmpdir(), 'header icons-'));
+    const plugin = repositoryPath('scripts/appimage/linuxdeploy-plugin-tiktoolswebkit.sh');
+    const icon = (size: number) => join(
+      appDir, 'usr/share/icons/hicolor', `${size}x${size}`, 'actions/window-restore-symbolic.symbolic.png',
+    );
+    try {
+      const result = Bun.spawnSync([
+        'bash', '-c', 'source "$1"; install_header_icons "$2"', 'fixture', plugin, appDir,
+      ]);
+      if (result.exitCode !== 0) throw new Error(result.stderr.toString());
+      await expect(verifyAppImageHeaderIcons(appDir)).resolves.toBeUndefined();
+
+      await copyFile(icon(16), icon(32));
+      await expect(verifyAppImageHeaderIcons(appDir)).rejects.toThrow('Invalid 32px GTK icon window-restore');
+      await rm(icon(32));
+      await expect(verifyAppImageHeaderIcons(appDir)).rejects.toThrow('missing 32px GTK icon window-restore');
+    } finally {
+      await rm(appDir, { recursive: true, force: true });
+    }
+  },
+);
