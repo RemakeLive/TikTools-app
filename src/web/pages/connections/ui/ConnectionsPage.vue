@@ -199,7 +199,7 @@ usePersistentViewState('connections', () => ({
           <template v-else-if="hosted && !hosted.connected.value && !hosted.busy.value" #status>
             <ConnectionIndicator data-live-empty="true" status="idle" :label="hosted.copy.value.liveEmpty" />
           </template>
-          <template v-if="hosted && isKick && !hosted.connected.value" #hint>
+          <template v-if="hosted && isKick && (hosted.kick.channel.value || !hosted.connected.value)" #hint>
             <BaseSwitch
               v-if="hosted.kick.channel.value"
               v-model="hosted.kick.autoConnect.value"

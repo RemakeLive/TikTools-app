@@ -70,7 +70,7 @@ test('opted-in streams recover after a timeout but stop on revocation and manual
     const stream = fakeSession();
     const open = vi.fn(async () => stream.session);
     const closed = vi.fn();
-    const retry = vi.fn();
+    const retry = vi.fn(() => true);
     await live.connect(open, closed, retry);
     stream.drop('timeout');
     await vi.runAllTimersAsync();

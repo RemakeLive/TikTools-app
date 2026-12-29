@@ -5,7 +5,7 @@ export interface LiveSessionController {
   connect(
     open: (isCurrent: () => boolean, signal: AbortSignal) => Promise<WebLiveSession>,
     onClosed: (reason?: string) => void,
-    onRetry?: () => void,
+    onRetry?: () => boolean,
   ): Promise<boolean>;
   disconnect(): void;
 }
@@ -35,8 +35,7 @@ export function createLiveSessionController(): LiveSessionController {
         session?.setCloseHandler(null);
         session = undefined;
         const delay = delays[retries++];
-        if (onRetry && delay !== undefined && (!reason || reason === 'interrupted' || reason === 'timeout')) {
-          onRetry();
+        if (onRetry && delay !== undefined && (!reason || reason === 'interrupted' || reason === 'timeout') && onRetry()) {
           const timer = setTimeout(() => {
             attempt.signal.removeEventListener('abort', cancel);
             if (active()) void start(true);

@@ -111,6 +111,10 @@ const overlayUrl = ref('');
 const copied = ref(false);
 const pluginReady = ref(false);
 const live = createLiveSessionController();
+watch(kick.autoConnect, enabled => {
+  if (!enabled) kick.pause();
+  else if (liveConnected.value && platform.value === 'kick') kick.remember(activity.connection.activeCreator);
+});
 const sourcePanel = ref<InstanceType<typeof StageSource>>();
 const sources = stageSources(client, storage);
 const sessionKey = 'tiktools-web-session';
@@ -602,8 +606,11 @@ async function connectLive(): Promise<void> {
         if (source === 'kick' && reason === 'revoked') void kick.change('inspect');
         status.value = reason === 'limited' ? t.value.trafficLimit : t.value.liveEnded;
       },
-      source === 'kick' && kick.autoConnect.value && handle === kick.channel.value
-        ? () => { status.value = t.value.liveConnecting; } : undefined,
+      source === 'kick' ? () => {
+        if (!kick.autoConnect.value || handle !== kick.channel.value) return false;
+        status.value = t.value.liveConnecting;
+        return true;
+      } : undefined,
     );
     if (!connected) return;
     status.value = '';

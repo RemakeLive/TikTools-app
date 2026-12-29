@@ -79,9 +79,8 @@ export function useKickAccess(client: WebBackendClient, platform: Ref<LivePlatfo
       if (error instanceof WebBackendError && error.status === 503) status.value = copy.value.kickUnavailable;
       else if (error instanceof WebBackendError && error.status === 429) status.value = copy.value.tooMany;
       else if (action === 'grant' && error instanceof WebBackendError && error.status === 409) {
-        await change('inspect');
-        if (channel.value) handle.value = channel.value;
-        else status.value = copy.value.kickFailed;
+        if (!await change('inspect') || platform.value !== 'kick') return;
+        if (!channel.value) status.value = copy.value.kickFailed;
       } else if (error instanceof WebBackendError && error.status !== 401) status.value = copy.value.kickService;
       else if (action !== 'inspect') status.value = copy.value.kickFailed;
       return;
