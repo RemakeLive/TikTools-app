@@ -1,4 +1,5 @@
-// The UI and desktop installer come from the same immutable release asset.
+// The demo installs the same archive as Windows. The web renderer ships independently.
+export const stageWebVersion = '0.7.3';
 export const stageVersion = '0.7.2';
 export const stageDigest = 'f93656247ca0e832ae1ba7840a09161c10477eae4571569d6316ece90a9acef3';
 export const stageSize = 120673;
