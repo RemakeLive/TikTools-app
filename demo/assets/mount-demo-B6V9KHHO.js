@@ -1,0 +1,1 @@
+export{t as bootDemo}from"./mount-demo-Da9Cli66.js";
