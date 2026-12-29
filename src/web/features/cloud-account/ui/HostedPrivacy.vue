@@ -7,6 +7,8 @@ import { downloadTextFile } from '@/shared/lib/download-file.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
+import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
+import IconShield from '@/shared/ui/icon/icons/IconShield.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import IconDownload from '@/shared/ui/icon/icons/IconDownload.vue';
 import { WebBackendError } from '@/web-app/api/backend-client.ts';
@@ -27,7 +29,12 @@ const pending = ref(false);
 const password = ref('');
 const selected = shallowRef<{ credential: string; nonce: string }>();
 const error = ref<'retry' | 'wait' | 'failed'>();
-const useGoogle = ref(false);
+const method = ref<'password' | 'google'>('password');
+const useGoogle = computed(() => method.value === 'google');
+const methods = computed(() => [
+  { value: 'password', label: passwordLabel.value },
+  { value: 'google', label: 'Google' },
+] as const);
 
 function download() {
   const { owner, email, verified, hasPassword, googleLinked, plan, source, expiresAt, limits } = props.membership;
@@ -44,14 +51,26 @@ function resetProof() {
 
 watch(open, () => {
   confirmed.value = false;
-  useGoogle.value = !props.membership.hasPassword;
+  method.value = props.membership.hasPassword ? 'password' : 'google';
   resetProof();
 });
 watch([useGoogle, confirmed], resetProof);
+// A deletion challenge is shorter-lived than a login challenge. Discard a
+// selected credential even if the dialog is left open on the last step.
+watch(selected, (proof, _, onCleanup) => {
+  if (!proof) return;
+  const timeout = window.setTimeout(() => {
+    selected.value = undefined;
+    error.value = 'retry';
+  }, 90_000);
+  onCleanup(() => window.clearTimeout(timeout));
+});
 watch(() => props.membership.owner, () => { open.value = false; });
 
 async function selectGoogle(credential: string, nonce: string) {
-  if (open.value && confirmed.value && useGoogle.value) selected.value = { credential, nonce };
+  if (!open.value || !confirmed.value || !useGoogle.value) return;
+  error.value = undefined;
+  selected.value = { credential, nonce };
 }
 
 async function remove() {
@@ -74,9 +93,13 @@ async function remove() {
 
 <template>
   <SettingsSection :title="copy.title" class="hosted-privacy">
+    <template #icon><IconShield /></template>
     <div class="hosted-privacy__row">
       <p class="cloud-account__muted">{{ copy.hint }}</p>
-      <BaseButton @click="download"><IconDownload aria-hidden="true" />{{ copy.download }}</BaseButton>
+      <BaseButton @click="download">
+        <template #icon><IconDownload :size="16" /></template>
+        {{ copy.download }}
+      </BaseButton>
       <BaseButton
         v-if="api.deleteAccount && (membership.hasPassword || google)"
         variant="ghost" class="hosted-privacy__remove" @click="open = true"
@@ -89,17 +112,21 @@ async function remove() {
         <BaseCheckbox v-model="confirmed" :disabled="pending">{{ copy.confirm }}</BaseCheckbox>
         <template v-if="confirmed && !pending">
           <p>{{ copy.verify }}</p>
-          <BaseButton v-if="google && membership.hasPassword" @click="useGoogle = !useGoogle">
-            {{ useGoogle ? passwordLabel : 'Google' }}
-          </BaseButton>
+          <BaseSegmented
+            v-if="google && membership.hasPassword" v-model="method"
+            :options="methods" :aria-label="t('account.plan.methods')"
+          />
           <template v-if="useGoogle && google">
             <p v-if="selected" role="status">{{ copy.ready }}</p>
-            <GoogleAccess v-else :locale="language" :busy="pending" :challenge="google" :authenticate="selectGoogle" />
+            <GoogleAccess
+              v-else-if="error !== 'wait'" :locale="language" :busy="pending" :challenge="google"
+              :authenticate="selectGoogle" :retry-after-ms="105_000"
+            />
           </template>
-          <label v-else-if="membership.hasPassword">
-            {{ passwordLabel }}
+          <div v-else-if="membership.hasPassword" class="hosted-privacy__password">
+            <span v-if="!google">{{ passwordLabel }}</span>
             <BaseTextField v-model="password" :aria-label="passwordLabel" type="password" autocomplete="current-password" revealable />
-          </label>
+          </div>
         </template>
         <p v-if="error" class="hosted-plan__error" role="alert">{{ copy[error] }}</p>
       </div>

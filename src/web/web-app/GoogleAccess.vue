@@ -8,6 +8,7 @@ import type { GoogleChallenge } from './api/backend-client.ts';
 
 const props = defineProps<{
   locale: Locale;
+  retryAfterMs?: number;
   busy: boolean;
   challenge: (signal: AbortSignal) => Promise<GoogleChallenge>;
   authenticate: (credential: string, nonce: string) => Promise<void>;
@@ -62,8 +63,8 @@ async function receive(event: MessageEvent<unknown>) {
   if (type === 'studio:google-rendered') {
     window.clearTimeout(timeout);
     rendered.value = true;
-    // Offer a fresh challenge only on request. The server expires it after five minutes.
-    timeout = window.setTimeout(unavailable, 270_000);
+    // Offer a fresh challenge only on request. Deletion challenges have a shorter lifetime.
+    timeout = window.setTimeout(unavailable, props.retryAfterMs ?? 270_000);
     return;
   }
   if (props.busy || type !== 'studio:google-id' || typeof credential !== 'string' || !credential) return;

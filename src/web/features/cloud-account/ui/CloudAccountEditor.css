@@ -238,7 +238,7 @@
 .hosted-profile__plan { padding: var(--space-5); border-radius: var(--radius-md); background: var(--color-bg-panel-header); }
 .hosted-profile__plan strong { font-size: var(--font-size-lg); }
 .hosted-profile__plan p, .hosted-plan__support p { flex-basis: 100%; }
-.hosted-plan__support { justify-content: start; margin-top: auto; }
+.hosted-plan__support { justify-content: start; margin-top: auto; row-gap: var(--space-4); }
 .hosted-plan .rm-settings-section__heading { flex-basis: 8rem; }
 .hosted-plan .rm-settings-section__body { padding: clamp(var(--space-6), 2.5cqi, var(--space-7)); }
 .hosted-plan__compare .rm-settings-section__body > strong + p { margin-top: var(--space-2); }
@@ -376,6 +376,7 @@
   .cloud-workspace__practice .base-button { width: 100%; min-height: 44px; }
 }
 
+.hosted-privacy .rm-settings-section__body { padding-block: var(--space-6); }
 .hosted-privacy__row {
   display: flex;
   align-items: center;
@@ -384,7 +385,7 @@
 }
 .hosted-privacy__row p { flex: 1 1 22rem; margin: 0; }
 .hosted-privacy__row .hosted-privacy__remove { color: var(--color-text-danger); }
-.hosted-privacy__confirm, .hosted-privacy__confirm label {
+.hosted-privacy__confirm, .hosted-privacy__password {
   display: grid;
   gap: var(--space-5);
   min-width: 0;
