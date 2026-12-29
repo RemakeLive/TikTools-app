@@ -1,0 +1,1 @@
+export{t as bootDemo}from"./mount-demo-Do9HzD5T.js";
