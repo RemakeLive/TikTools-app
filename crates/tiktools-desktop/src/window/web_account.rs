@@ -105,7 +105,7 @@ impl Default for WebAccount {
             backend,
             state: Arc::default(),
             #[cfg(not(any(test, feature = "e2e-cloud-origin")))]
-            launch: |url| open::that_detached(url),
+            launch: crate::app::open_browser,
             #[cfg(any(test, feature = "e2e-cloud-origin"))]
             launch: |_| Err(std::io::ErrorKind::Unsupported.into()),
         }
