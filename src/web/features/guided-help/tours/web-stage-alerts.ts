@@ -46,7 +46,7 @@ export default defineHostedTour({
       pt: ['Confira a prévia', 'A prévia mostra o rascunho. A saída aguarda um sinal.'],
       fr: ['Vérifier l’aperçu', 'L’aperçu affiche le brouillon. La sortie attend un signal.'],
       ja: ['プレビューを確認', '下書きはプレビューに表示されます。出力は信号を待ちます。'],
-      zh: ['查看预览', '预览显示草稿，输出等待信号。'],
+      zh: ['查看预览', '预览显示当前草稿，叠加层输出会在收到提醒后显示内容。'],
     },
     source: {
       en: ['Add a browser source', 'Open Browser source. Paste the full private URL into a browser or link source in your streaming app. If it leaks, rotate the token and replace the URL.'],
