@@ -15,7 +15,7 @@ const overlay = overlayRelayOrigin(process.env.VITE_TIKTOOLS_WEB_OVERLAY || proc
 
 function webAppCspPlugin(): Plugin {
   // Standalone player tabs otherwise probe /favicon.ico outside the protected frame.
-  const icon = readFileSync(resolve(root, '../icon.svg')).toString('base64');
+  const icon = readFileSync(resolve(root, '../shared/ui/icon/studio-signal.svg')).toString('base64');
   return {
     name: 'web-app-csp',
     transformIndexHtml: {

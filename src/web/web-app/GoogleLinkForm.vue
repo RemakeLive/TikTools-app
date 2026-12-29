@@ -38,15 +38,16 @@ onBeforeUnmount(() => window.clearTimeout(expiry));
 
 <template>
   <div class="account-access">
-    <form class="rm-account-form web-link-form" aria-labelledby="sign-in-title" :aria-busy="busy" @submit.prevent="submit">
+    <form class="rm-account-form" aria-labelledby="sign-in-title" :aria-busy="busy" @submit.prevent="submit">
       <div>
         <h2 id="sign-in-title">{{ labels.linkGoogle }}</h2>
         <p id="link-hint">{{ labels.linkHint }}</p>
       </div>
-      <div class="web-link-form__identity">
-        <IconLink aria-hidden="true" />
-        <bdi>{{ email }}</bdi>
-        <input type="hidden" name="username" autocomplete="username" :value="email" />
+      <div class="rm-account-form__field">
+        <label for="google-address">{{ labels.email }}</label>
+        <BaseTextField id="google-address" :model-value="email" name="username" type="email" autocomplete="username" readonly>
+          <template #prefix><IconLink aria-hidden="true" /></template>
+        </BaseTextField>
       </div>
       <div class="rm-account-form__field">
         <label for="studio-password">{{ labels.studioPassword }}</label>

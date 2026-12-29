@@ -232,7 +232,8 @@ test('a matching Google address requires an explicit password confirmation befor
     })).toBe(true);
     await google.click();
     await expect(password).toBeFocused();
-    await expect(page.getByText(hostedAccount.email, { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Email')).toHaveValue(hostedAccount.email);
+    await expect(page.getByLabel('Email')).not.toBeEditable();
     await expect(link).toBeDisabled();
     await expect(frame).toHaveCount(0);
     await expect(page.locator('#live-handle')).toHaveCount(0);

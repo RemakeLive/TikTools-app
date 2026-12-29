@@ -25,7 +25,7 @@ body #app { overflow: auto; }
 .web-app .web-heading { justify-content: space-between; }
 .web-heading h1 { font-size: 1rem; margin: 0; }
 .web-heading h1 { display: flex; align-items: center; gap: var(--space-4); }
-.web-heading h1::before { content: ''; width: 26px; height: 26px; background: url('../icon.svg') center/contain no-repeat; }
+.web-heading h1::before { content: ''; width: 26px; height: 26px; background: url('../shared/ui/icon/studio-signal.svg') center/contain no-repeat; }
 .web-app p { margin: 0; color: var(--color-text-muted); line-height: 1.5; }
 .web-row { display: flex; flex-wrap: wrap; gap: var(--space-5); align-items: center; }
 .web-field { display: grid; gap: var(--space-3); min-width: 0; flex: 1 1 14rem; }
@@ -177,7 +177,10 @@ body #app { overflow: auto; }
   gap: var(--space-6);
 }
 .web-app--embedded { padding: 0; min-height: auto; max-width: none; }
-.web-app--login .web-heading { gap: var(--space-4); }
+.web-app--login .web-heading { gap: var(--space-4); justify-content: space-between; }
+@media (width < 380px) {
+  .web-app--login .web-heading { justify-content: center; }
+}
 .web-app--login .web-heading > a { color: var(--color-text-muted); }
 .web-app--login .web-heading h1 a { text-decoration: none; color: var(--color-text); }
 .web-account-links, .web-account-links a {
@@ -226,16 +229,6 @@ body #app { overflow: auto; }
   margin-top: var(--space-1);
   font-size: 15px;
 }
-.web-link-form__identity {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-4);
-  background: var(--color-bg-field);
-  padding: var(--space-5);
-  border-radius: var(--radius-md);
-}
-.web-link-form__identity svg { flex: none; color: var(--color-text-muted); }
 .web-login__desktop {
   padding: var(--space-4) var(--space-6);
   background: color-mix(in srgb, var(--color-bg-app) 55%, var(--color-bg-panel));
