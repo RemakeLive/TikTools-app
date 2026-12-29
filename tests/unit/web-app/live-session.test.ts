@@ -75,7 +75,7 @@ test('opted-in streams recover after a timeout but stop on revocation and manual
     stream.drop('timeout');
     await vi.runAllTimersAsync();
     expect(open).toHaveBeenCalledTimes(2);
-    expect(retry).toHaveBeenCalledOnce();
+    expect(retry).toHaveBeenCalledTimes(2);
     stream.drop('revoked');
     await vi.runAllTimersAsync();
     expect(closed).toHaveBeenCalledWith('revoked');
@@ -84,6 +84,25 @@ test('opted-in streams recover after a timeout but stop on revocation and manual
     live.disconnect();
     await vi.runAllTimersAsync();
     expect(open).toHaveBeenCalledTimes(3);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('turning reconnect off during backoff stops the queued attempt', async () => {
+  vi.useFakeTimers();
+  try {
+    const live = createLiveSessionController();
+    const stream = fakeSession();
+    const open = vi.fn(async () => stream.session);
+    const closed = vi.fn();
+    let enabled = true;
+    await live.connect(open, closed, () => enabled);
+    stream.drop('interrupted');
+    enabled = false;
+    await vi.runAllTimersAsync();
+    expect(open).toHaveBeenCalledOnce();
+    expect(closed).toHaveBeenCalledWith('interrupted');
   } finally {
     vi.useRealTimers();
   }

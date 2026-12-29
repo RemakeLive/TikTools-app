@@ -38,7 +38,12 @@ export function createLiveSessionController(): LiveSessionController {
         if (onRetry && delay !== undefined && (!reason || reason === 'interrupted' || reason === 'timeout') && onRetry()) {
           const timer = setTimeout(() => {
             attempt.signal.removeEventListener('abort', cancel);
-            if (active()) void start(true);
+            if (!active()) return;
+            if (onRetry()) void start(true);
+            else {
+              disconnect();
+              onClosed(reason);
+            }
           }, delay);
           const cancel = () => clearTimeout(timer);
           attempt.signal.addEventListener('abort', cancel, { once: true });
