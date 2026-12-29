@@ -149,7 +149,9 @@ test('hosted rules use the shared editors and persist to the account across brow
     const editor = page.locator('.event-editor');
     await editor.getByRole('textbox', { name: 'Name', exact: true }).fill(eventName);
     await editor.locator('[data-guide="event-editor-trigger"]').click();
-    await expect(page.getByRole('option')).toHaveCount(6);
+    await expect(page.getByRole('option')).toHaveCount(8);
+    await expect(page.getByRole('option', { name: 'Kick reward accepted', exact: true })).toBeVisible();
+    await expect(page.getByRole('option', { name: 'Someone subscribes', exact: true })).toBeVisible();
     await page.getByRole('option', { name: 'Someone comments', exact: true }).click();
     await editor.getByRole('checkbox', { name: moderate }).check();
     await expect(editor.getByRole('alert')).toContainText('For moderation');

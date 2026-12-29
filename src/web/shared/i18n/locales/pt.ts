@@ -622,6 +622,13 @@ export default {
     },
     events: {
       giftSent: 'enviou {count}× {giftName}',
+      redemption: "{title} · {cost} pontos do canal · {status}",
+      pending: "Pendente",
+      accepted: "Aceito",
+      rejected: "Recusado",
+      subscription_new: "assinou por {months} mês(es)",
+      subscription_renewal: "renovou por {months} mês(es)",
+      subscription_gifts: "deu assinaturas × {count}",
       platformGiftSent: 'enviou {count}× {giftName} ({amount} {unit})',
       likeSentOne: 'enviou {count} curtida',
       likeSentMany: 'enviou {count} curtidas',

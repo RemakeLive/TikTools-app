@@ -663,3 +663,29 @@ async fn extended_plugin_ingress_requires_v2_session_capability_and_stable_sourc
     core.shutdown().await;
     let _ = std::fs::remove_dir_all(root);
 }
+
+#[test]
+fn provider_gift_messages_stay_on_the_single_currency_event() {
+    let mut event: LiveEnvelope = serde_json::from_value(json!({
+        "schemaVersion":1,"platform":"test","connectionId":"c","sessionId":"s",
+        "channel":{"id":"42","platform":"test","handle":"owner","roomId":"channel"},
+        "user":{"id":"7","platform":"test","handle":"viewer","displayName":"Viewer"},
+        "sourceEventId":"g1","occurredAt":1,"receivedAt":1,"isHistory":false,
+        "payload":{"kind":"gift","id":"star","name":"Star","count":1,"unit":"credits","amount":"500"},
+        "extensions":{"giftMessage":"Hello!"}
+    })).unwrap();
+    let row = project::ui_event(&event, "g1").unwrap();
+    assert_eq!(row["i18nParams"]["comment"], "Hello!");
+    assert_eq!(row["giftDetails"]["amount"], "500");
+    assert_eq!(row["giftDetails"]["count"], 1);
+    assert_eq!(
+        project::automation_envelope(&event, "g1")["data"]["comment"],
+        "Hello!"
+    );
+    event
+        .extensions
+        .insert("giftMessage".into(), json!("x".repeat(2049)));
+    assert!(project::ui_event(&event, "g1").unwrap()["i18nParams"]
+        .get("comment")
+        .is_none());
+}

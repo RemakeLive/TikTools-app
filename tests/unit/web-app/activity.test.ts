@@ -88,3 +88,39 @@ test('the public session fills the shared tables and clears pending events on di
   expect(activity.rates.like).toBe(2);
   expect(calls).toEqual([]);
 });
+
+test('Kick gifts retain their exact currency and note while channel points never change loyalty totals', () => {
+  const { activity } = session();
+  const room = 'kick:33';
+  const actor = { user: { uniqueId: 'kick:2', nickname: 'Joe' }, isHistory: false } as const;
+  activity.reset();
+  activity.start('host', room);
+  activity.push(room, {
+    ...actor, type: 'gift', msgId: 'gift01', giftName: 'Star', giftAmount: '500', comment: 'Nice!',
+    repeatCount: 1, streakable: false, repeatEnd: true,
+  });
+  activity.push(room, {
+    ...actor, type: 'redemption', msgId: 'reward1', rewardTitle: 'Wave', cost: 750, status: 'accepted', comment: '',
+  });
+  vi.runOnlyPendingTimers();
+  expect(activity.analytics.summary?.totals).toMatchObject({ gifts: 1, giftEvents: 1, chats: 0, diamonds: 0 });
+  expect(activity.points.leaderboard[0]?.points).toBe(activity.rates.gift);
+  expect(activity.feed.events).toHaveLength(2);
+  expect(activity.feed.events.find(event => event.kind === 'gift')?.i18nParams).toMatchObject({
+    amount: '500', unit: 'KICKs', comment: 'Nice!',
+  });
+  activity.reset(true);
+});
+
+test('approval of a pending reward with the same identity appears exactly once', () => {
+  const { activity } = session();
+  const reward = {
+    type: 'redemption', msgId: 'same', isHistory: false, user: { uniqueId: 'kick:27', nickname: 'Ana' },
+    rewardTitle: 'Wave', cost: 20, comment: '',
+  } as const;
+  const accepted = { ...reward, status: 'accepted' } as const;
+  expect(activity.push('42', { ...reward, status: 'pending' })).toBe(true);
+  expect(activity.push('42', accepted)).toBe(true);
+  expect(activity.push('42', accepted)).toBe(false);
+  activity.reset(true);
+});

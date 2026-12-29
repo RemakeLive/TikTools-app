@@ -25,6 +25,14 @@ fn automation_user(
     })
 }
 
+fn gift_message(event: &LiveEnvelope) -> Option<&str> {
+    event
+        .extensions
+        .get("giftMessage")?
+        .as_str()
+        .filter(|s| !s.trim().is_empty() && s.len() <= 2048 && !s.contains('\0'))
+}
+
 fn automation_data(event: &LiveEnvelope) -> Value {
     let mut data = match &event.payload {
         LivePayload::Chat { comment } => json!({
@@ -116,6 +124,11 @@ fn automation_data(event: &LiveEnvelope) -> Value {
         }),
     };
     if let Some(object) = data.as_object_mut() {
+        if matches!(event.payload, LivePayload::Gift { .. }) {
+            if let Some(note) = gift_message(event) {
+                object.insert("comment".into(), json!(note));
+            }
+        }
         object.insert("method".into(), json!(event.payload.event_type()));
         object.insert(
             "msgId".into(),
@@ -286,6 +299,10 @@ pub(super) fn ui_event(event: &LiveEnvelope, correlation: &str) -> Option<Value>
         amount,
     } = &event.payload
     {
+        if let Some(note) = gift_message(event) {
+            ui["i18nParams"]["comment"] = json!(note);
+            ui["text"] = json!(format!("{text} · {note}"));
+        }
         ui["giftDetails"] = json!({
             "giftId":id,
             "name":name,

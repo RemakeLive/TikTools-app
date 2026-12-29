@@ -56,7 +56,7 @@ const metrics = computed(() => {
   };
   if (event.kind === 'gift') {
     add('giftCount', event.giftDetails?.count, IconGift, false, true);
-    add('giftDiamonds', event.giftDetails?.diamonds, IconDiamond, false, event.i18nKey !== 'platformGiftSent');
+    if (event.i18nKey !== 'platformGiftSent') add('giftDiamonds', event.giftDetails?.diamonds, IconDiamond, false, true);
   }
   if (event.kind === 'like') {
     add('likeCount', event.likeCount, IconHeart);

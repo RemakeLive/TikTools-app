@@ -46,7 +46,8 @@ const triggerOptions = computed(() => {
     .filter(option => !hosted || isHostedTrigger(option.value))
     .map((option) => ({
       value: option.value,
-      label: option.plugin ? `${option.label} (${option.plugin})` : option.label,
+      label: hosted && option.value === 'live.room_notice' ? hosted.copy.value.kickReward
+        : option.plugin ? `${option.label} (${option.plugin})` : option.label,
     }));
   // Legacy provider triggers remain readable without offering them for new rules.
   const value = props.event.trigger;
