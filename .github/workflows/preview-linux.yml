@@ -1,0 +1,258 @@
+name: Linux desktop preview
+on:
+  push:
+    branches: [preview/linux-desktop-google]
+permissions:
+  contents: read
+env:
+  BUN_VERSION: 1.5.0
+  RUSTUP_TOOLCHAIN: 1.100.1
+jobs:
+  build:
+    timeout-minutes: 120
+    name: package (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+    # The AppImage payload must be linked against glibc 2.35 even though the
+    # hosted runner is newer. The *userland*, not the runner label, sets the
+    # symbol ceiling; GitHub treats {"image": null} as "no container", so the
+    # Windows matrix leg keeps running directly on the runner.
+    container: ${{ fromJSON(matrix.container) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            platform: linux-x86_64
+            container: '{"image":"ubuntu:22.04"}'
+    env:
+      # linuxdeploy re-enters itself through the WebKit input plugin; set the
+      # extraction flags at job scope so the nested call inherits them.
+      APPIMAGE_EXTRACT_AND_RUN: '1'
+      NO_CLEANUP: '1'
+      TIKTOOLS_PREBUILT_TOOLS: '1'
+    steps:
+      - name: Bootstrap container tools
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # ubuntu:22.04 has no git/curl, which actions/checkout and rustup
+          # need before the regular dependency step can install them.
+          apt-get update
+          # unzip is required by setup-bun, which extracts the Bun distribution
+          # before the full dependency step runs.
+          DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
+            git ca-certificates curl xz-utils unzip
+
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node for the Cargo wrapper
+        if: runner.os == 'Linux'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Install frontend dependencies from the lockfile
+        run: bun ci
+
+      - name: Check the embedded tour engine matches the pinned package
+        run: bun scripts/ci/check-plugin-ui-host-resources.ts
+
+      - name: Build frontend assets
+        run: bun scripts/task.ts frontend-build
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        timeout-minutes: 30
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Inside ubuntu:22.04 the job runs as root and has no sudo. Keep the
+          # sudo path for anyone reproducing this step on a hosted runner.
+          if command -v sudo >/dev/null 2>&1; then SUDO=sudo; else SUDO=; fi
+          # Exported once: inline `VAR=value` after `time` is executed as a
+          # command when SUDO is empty inside the container (exit 127).
+          export DEBIAN_FRONTEND=noninteractive
+          # Avoid hanging indefinitely on an unresponsive Ubuntu package mirror.
+          apt_opts=(
+            -o Acquire::Retries=2
+            -o Acquire::http::Timeout=30
+            -o Acquire::https::Timeout=30
+          )
+          echo "::group::Refresh APT indexes"
+          time $SUDO apt-get "${apt_opts[@]}" update
+          echo "::endgroup::"
+          echo "::group::Install native build dependencies"
+          # jammy's libwebkit2gtk-4.1-dev comes from jammy-security as 2.50.4,
+          # which satisfies wry 0.57 while keeping the glibc ceiling at 2.35.
+          time $SUDO apt-get "${apt_opts[@]}" install --no-install-recommends -y \
+            libssl-dev libasound2-dev \
+            libayatana-appindicator3-1 \
+            libgtk-3-dev libgtk-3-bin librsvg2-common libsecret-1-0 \
+            libwebkit2gtk-4.1-dev libjavascriptcoregtk-4.1-dev libsoup-3.0-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav \
+            libxdo-dev \
+            libxkbcommon-x11-0 libxkbcommon-x11-dev \
+            xvfb xauth dbus-x11 \
+            build-essential cmake clang python3 \
+            file patchelf zsync squashfs-tools desktop-file-utils \
+            pkg-config
+          echo "::endgroup::"
+
+      - name: Use a short Cargo home on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        # Vize snapshot fixture paths exceed Windows MAX_PATH below the default
+        # C:\Users\runneradmin\.cargo directory. C:\c keeps every checkout below it.
+        run: |
+          "CARGO_HOME=C:\c" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "C:\c\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+      - name: Install current Rust in the container
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # rustup is baked into the hosted runner image, not into ubuntu:22.04.
+          curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs \
+            | sh -s -- -y --profile minimal --default-toolchain "${{ env.RUSTUP_TOOLCHAIN }}"
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Install current Rust
+        if: runner.os != 'Linux'
+        run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal
+
+      - name: Set up MSVC developer environment
+        if: runner.os == 'Windows'
+        uses: TheMrMilchmann/setup-msvc-dev@b01428496a7be6ea8716337c299ffccc9fadc0c8 # v4.1.1
+        with:
+          arch: x64
+
+      - name: Install mold Windows linker
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/ci/install-windows-mold.ps1
+
+      - name: Install native Perl for vendored OpenSSL
+        if: runner.os == 'Windows'
+        run: choco install strawberryperl --no-progress -y
+
+      - name: Cache Cargo dependency inputs (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            C:/c/registry/index
+            C:/c/registry/cache
+            C:/c/git/db
+            C:/c/bin/cargo-packager.exe
+          # Windows release compilation uses an isolated Forge target. Do not
+          # restore target/: a stock-Cargo artifact with matching Cargo inputs
+          # could otherwise be mistaken for the verified compiler output.
+          # Keep this key stable across source-only commits; Cargo decides which
+          # restored dependency inputs are stale, while exact hits avoid duplicate uploads.
+          key: cargo-release-v3-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-${{ hashFiles('Cargo.lock', 'providers/tiktok/Cargo.lock', 'providers.lock') }}
+          restore-keys: |
+            cargo-release-v3-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-
+
+      - name: Cache Cargo dependencies and build output
+        if: runner.os == 'Linux'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/cargo-packager
+            target
+          # A container build must never restore target/ objects linked on the
+          # newer host userland: they would still carry GLIBC_2.38/2.39 symbols.
+          # Keep this key stable across source-only commits; Cargo decides which
+          # restored artifacts are stale, while exact hits avoid duplicate uploads.
+          key: cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-${{ hashFiles('Cargo.lock', 'providers/tiktok/Cargo.lock', 'providers.lock') }}
+          restore-keys: |
+            cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-
+
+      - name: Build Windows release desktop binary with verified Forge
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          RUSTUP_TOOLCHAIN: 1.100.1-x86_64-pc-windows-msvc
+        run: ./scripts/ci/forge-windows-pilot.ps1 -Mode Release
+
+      - name: Build Linux release desktop binary
+        if: runner.os != 'Windows'
+        run: node scripts/build/cargo-with-linker.mjs build -p tiktools-desktop --release --locked
+
+      - name: Install pinned cargo-packager
+        run: node scripts/release/ensure-cargo-packager.mjs
+
+      - name: Validate compiled desktop version before packaging
+        env:
+          RELEASE_TAG: v4.8.0-rc.2
+        run: bun scripts/release/check-version.ts --binary
+
+      - name: Verify Windows release uses the GUI subsystem
+        if: runner.os == 'Windows'
+        run: bun scripts/release/check-windows-pe.ts target/release/tiktools-desktop.exe
+
+      - name: Assemble and validate portable package
+        env:
+          RELEASE_TAG: v4.8.0-rc.2
+          RELEASE_PLATFORM: ${{ matrix.platform }}
+        run: bun scripts/task.ts package
+
+      - name: Package and verify desktop installers
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+          # Nested linuxdeploy calls share their extraction cache. Defer
+          # cleanup to the disposable runner so the child cannot remove it
+          # while its parent is still creating the AppImage.
+          NO_CLEANUP: '1'
+          RUST_LOG: cargo_packager=debug
+          RELEASE_TAG: v4.8.0-rc.2
+          RELEASE_PLATFORM: ${{ matrix.platform }}
+        run: bun scripts/release/package-installers.ts
+
+      - name: Test clean Windows install and upgrade from TikTools RC1
+        if: runner.os == 'Windows'
+        shell: pwsh
+        timeout-minutes: 8
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: ./scripts/ci/smoke-manual-windows.ps1
+
+      - name: Start the packaged Linux AppImage with an isolated profile
+        if: runner.os == 'Linux'
+        timeout-minutes: 2
+        env:
+          GDK_BACKEND: x11
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          WEBKIT_DISABLE_DMABUF_RENDERER: '1'
+        run: |
+          version="4.8.0-rc.2"
+          dbus-run-session -- xvfb-run -a bun scripts/release/smoke-appimage.ts \
+            "release/RemakeLive-Studio-${version}-x86_64-installer.AppImage" "$version" --extracted-mode
+
+      - name: Identify this test build separately
+        run: |
+          cd release
+          mv RemakeLive-Studio-*-x86_64-installer.AppImage RemakeLive-Studio-preview-x86_64.AppImage
+          sha256sum RemakeLive-Studio-preview-x86_64.AppImage | tee SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: linux-desktop-preview
+          path: |
+            release/RemakeLive-Studio-preview-x86_64.AppImage
+            release/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
