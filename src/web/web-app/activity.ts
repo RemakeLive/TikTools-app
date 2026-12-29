@@ -88,8 +88,15 @@ export function useWebActivity() {
     feed.likeLeaders = board.filter(v => v.totalLikes > 0).sort((a, b) => b.totalLikes - a.totalLikes)
       .slice(0, 50).map((v, i) => ({ ...ranked(v, i), score: v.totalLikes }));
   }
+  // Keep only non-personal condition candidates for the current channel.
+  const samples = reactive(new Map<string, Record<string, string | number>[]>());
+  function remember(trigger: string, data: Record<string, string | number>) {
+    const values = samples.get(trigger) ?? [];
+    samples.set(trigger, [...values.slice(-31), data]);
+  }
   function reset(account = false) {
     clearTimeout(pending);
+    samples.clear();
     startedAt = 0;
     days.clear();
     hours.clear();
@@ -164,6 +171,13 @@ export function useWebActivity() {
       row.i18nParams = { kind: event.subscriptionKind, count: event.memberCount, months: event.months ?? 0 };
     }
     if (!feed.pushFeedEvent(row)) return false;
+    if (event.type === 'redemption') remember('live.room_notice', { content: event.rewardTitle, cost: event.cost });
+    if (event.type === 'gift') remember('live.gift', {
+      repeatCount: event.repeatCount, ...(event.giftAmount ? { giftAmount: event.giftAmount } : {}),
+    });
+    if (event.type === 'subscription') remember('live.subscription', {
+      memberCount: event.memberCount, ...(event.months ? { months: event.months } : {}),
+    });
     if (regular) record(now, name, count);
     else pending ??= setTimeout(refresh, rankingDelay);
     if (viewers.size >= maxParticipants && !viewers.has(uniqueId)) {
@@ -178,5 +192,5 @@ export function useWebActivity() {
     });
     return true;
   }
-  return { connection, feed, points, analytics, rates, start, push, reset };
+  return { connection, feed, points, analytics, rates, samples, start, push, reset };
 }

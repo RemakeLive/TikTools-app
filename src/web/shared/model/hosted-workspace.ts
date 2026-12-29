@@ -26,6 +26,7 @@ export interface HostedWorkspace {
   status: Ref<string>;
   copy: ComputedRef<WebAppCopy>;
   rates: ReturnType<typeof useWebActivity>['rates'];
+  conditionSamples: ReturnType<typeof useWebActivity>['samples'];
   neuralSpeech: ComputedRef<boolean>;
   plugins: HostedPlugins;
   pluginPages: ComputedRef<PluginNavigationPage[]>;

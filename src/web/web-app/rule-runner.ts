@@ -9,7 +9,7 @@ import { speechQueue } from './speech-queue.ts';
 import { planEvent } from './rule-plan.ts';
 import { applyChatCommandFields } from '@automation/behavior/chat-command.ts';
 import { renderTemplate } from '@automation/behavior/templates.ts';
-import { sampleEventForType } from '@automation/event-registry.ts';
+import { relaySample } from './relay-fields.ts';
 import { KICK_PROVIDER_ID } from './api/discovery.ts';
 import { TIKTOK_PROVIDER_ID } from '@automation/live-topics.ts';
 import type { AutomationEvent } from '@automation/types.ts';
@@ -161,7 +161,7 @@ export function createRuleRunner(read: () => HostedRules, publish: PublishAlert,
     const trigger = supportedEvent(row) ? row.trigger : params.trigger ?? 'live.chat';
     if (typeof trigger !== 'string' || !isHostedTrigger(trigger)) throw new ControlCallError('invalid_params', 'Unsupported trigger.');
     const source = params.event === undefined ? 'sample' : 'custom';
-    const event: AutomationEvent = source === 'sample' ? sampleEventForType(trigger)
+    const event: AutomationEvent = source === 'sample' ? relaySample(trigger, supportedEvent(row) ? row : undefined)
       : { id: crypto.randomUUID(), type: trigger, timestamp: Date.now(), data: {} };
     if (source === 'custom') {
       if (!isJsonObject(params.event) || !isJsonObject(params.event.data) ||

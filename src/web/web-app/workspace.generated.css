@@ -441,6 +441,26 @@ a.web-download {
   .web-engine__row button { min-height: var(--control-height-touch); }
 }
 
+.web-session-progress {
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-5);
+  color: var(--color-text-muted);
+}
+.web-session-progress::before {
+  content: '';
+  width: 32px;
+  height: 32px;
+  background: url('../shared/ui/icon/studio-signal.svg') center/contain no-repeat;
+}
+.web-session-progress progress { height: 4px; accent-color: var(--color-accent); }
+.web-login .account-access { animation: access-enter var(--duration-normal) ease-out; }
+@keyframes access-enter {
+  from { opacity: 0; transform: translateY(var(--motion-shift)); }
+  to { opacity: 1; transform: none; }
+}
 .web-google {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -452,13 +472,17 @@ a.web-download {
 .web-google progress, .web-google iframe { grid-area: 1 / 1; }
 .web-google progress { justify-self: center; height: 4px; accent-color: var(--color-accent); }
 .web-google iframe {
+  opacity: 0;
+  transition: opacity var(--duration-normal) ease-out;
+  background: transparent;
   display: block;
   width: 100%;
   min-width: 0;
   height: 40px;
   border: 0;
-  border-radius: var(--radius-sm);
+  color-scheme: normal;
 }
+.web-google iframe.web-google__ready { opacity: 1; }
 
 .web-desktop-code {
   background: var(--color-bg-field);

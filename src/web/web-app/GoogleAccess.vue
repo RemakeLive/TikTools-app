@@ -88,7 +88,7 @@ onBeforeUnmount(() => {
   <div class="web-google" :aria-busy="busy || (!rendered && !retry)">
     <progress v-if="!rendered && !retry" aria-label="Google" />
     <iframe
-      v-if="current" ref="frame" :key="current.nonce" :inert="busy" title="Google"
+      v-if="current" ref="frame" :key="current.nonce" :inert="busy || !rendered" :class="{ 'web-google__ready': rendered }" title="Google"
       allow="identity-credentials-get" :src="source" @load="initialize"
     />
     <BaseButton v-else-if="retry" :disabled="busy" @click="start">{{ accessCopy[locale].retryGoogle }}</BaseButton>

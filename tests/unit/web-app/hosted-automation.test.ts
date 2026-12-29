@@ -1,3 +1,5 @@
+import { registerRelayFields, relaySample } from '@/web-app/relay-fields.ts';
+import { fieldsForTrigger } from '@automation/behavior/fields.ts';
 import { EVENT_KIND } from '@tests/shared/events.ts';
 import { RPC } from '@tests/shared/rpc.ts';
 import { defined } from '@tests/shared/index.ts';
@@ -274,16 +276,39 @@ test('only an accepted Kick reward publishes one alert and its input never becom
     ...message, type: 'redemption', cost: 25, rewardTitle: 'Wave', comment: '!hello',
   } as const;
   const notice = {
-    ...rule, id: 'reward', trigger: 'live.room_notice',
-    filters: [{ path: 'event.data.content', operator: 'eq-text', value: reward.rewardTitle }],
+    ...rule, id: 'reward', trigger: EVENT_KIND.liveRoomNotice,
+    filters: [
+      { path: 'event.data.content', operator: 'eq-text', value: reward.rewardTitle },
+      { path: 'event.data.cost', operator: 'gte', value: '25' },
+      { path: 'event.data.comment', operator: 'contains', value: 'hello' },
+    ],
   } as const;
   host.rules.events.push({ ...notice, filters: [...notice.filters] });
   const room = 'kick:22';
   host.observe(room, 'channel', { ...reward, status: 'pending', msgId: 'before' });
   host.observe(room, 'channel', { ...reward, status: 'rejected', msgId: 'denied' });
+  host.observe(room, 'channel', { ...reward, status: 'accepted', cost: 24, msgId: 'too-cheap' });
   expect(publish).not.toHaveBeenCalled();
   host.observe(room, 'channel', { ...reward, status: 'accepted' });
   host.observe(room, 'channel', { ...reward, status: 'accepted' });
   expect(publish).toHaveBeenCalledOnce();
   host.close();
+});
+
+test('hosted field overrides end with the workspace and gift samples reflect the rule currency', () => {
+  const reward = EVENT_KIND.liveRoomNotice;
+  const gift = EVENT_KIND.liveGift;
+  const before = fieldsForTrigger(reward);
+  const release = registerRelayFields();
+  try {
+    expect(fieldsForTrigger(reward)).toContainEqual(expect.objectContaining({ path: 'event.data.cost', kind: 'number' }));
+    expect(relaySample(gift).data).not.toHaveProperty('giftAmount');
+    const filters = [{ path: 'event.data.giftAmount', operator: 'eq-text', value: '500' }] as const;
+    const sample = relaySample(gift, { ...rule, trigger: gift, filters: [...filters] });
+    expect(sample.data).toMatchObject({ giftAmount: '500', comment: 'Hello!' });
+    expect(sample.data).not.toHaveProperty('diamondCount');
+  } finally {
+    release();
+  }
+  expect(fieldsForTrigger(reward)).toEqual(before);
 });

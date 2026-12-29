@@ -167,7 +167,8 @@ async function googleButton(page: Page) {
     contentType: 'application/javascript',
     body: `window.google = { accounts: { id: {
       initialize(options) { this.options = options; },
-      renderButton(container) {
+      renderButton(container, options) {
+        container.dataset.shape = options.shape;
         const button = document.createElement('button');
         button.textContent = 'Continue with Google';
         button.onclick = () => this.options.callback({ credential: '${credential}' });
@@ -191,6 +192,7 @@ test('Google sign-in is isolated and an existing password account is never linke
   await page.goto(entry);
   const button = page.frameLocator('iframe[title="Google"]').getByRole('button');
   await expect(button).toBeVisible();
+  await expect(page.frameLocator('iframe[title="Google"]').locator('[data-shape=pill]')).toBeVisible();
   await page.evaluate(() => window.postMessage({ type: 'studio:google-id', credential: 'wrong-source' }, location.origin));
   await button.click();
   await expect(page.getByText(/Use the original sign-in method/)).toBeVisible();

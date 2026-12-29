@@ -25,7 +25,10 @@ import IconUser from '@/shared/ui/icon/icons/IconUser.vue';
 import TemplatePicker from '@/shared/ui/template-row/TemplatePicker.vue';
 import TemplateRow from '@/shared/ui/template-row/TemplateRow.vue';
 
+import { conditionSuggestions } from '../model/use-condition-rows.ts';
+
 const props = defineProps<{
+  samples?: readonly unknown[];
   trigger: string;
   eventId: string;
   templates: readonly ConditionTemplate[];
@@ -43,7 +46,12 @@ const selected = shallowRef<ConditionTemplate | null>(null);
 const restore = ref('');
 const answers = ref<Record<string, string>>({});
 const params = computed(() => selected.value?.params ?? []);
-const icons = { text: IconChat, gift: IconGift, number: IconHash, user: IconUser, command: IconCode, prefix: IconHash };
+const icons = { text: IconChat, digits: IconHash, gift: IconGift, number: IconHash, user: IconUser, command: IconCode, prefix: IconHash };
+const suggestions = computed(() => {
+  const path = selected.value?.rows[0]?.path;
+  if (!path || !['specificReward', 'minimumRewardCost', 'kickGiftAmount'].includes(selected.value?.id ?? '')) return [];
+  return conditionSuggestions(path, props.samples ?? [], props.trigger).map(value => ({ value, label: value }));
+});
 const prefixes = CHAT_COMMAND_PREFIXES.map(value => ({ value, label: value }));
 const hasPrefix = (template: ConditionTemplate) => template.rows.some(row => row.path === 'event.data.prefix');
 function templateIcon(template: ConditionTemplate) {
@@ -115,14 +123,16 @@ function apply(): void {
         <BaseFormRow v-for="param in params" :key="param.key" :for="`${id}-${param.key}`" :label="localizedText(param.label)"
           :group="param.kind === 'prefix'" :stacked="param.kind === 'prefix'"
           :hint="param.hint ? localizedText(param.hint) : undefined" required>
-          <BaseSearchSelect v-if="param.kind === 'gift' || param.kind === 'user'"
+          <BaseSearchSelect v-if="suggestions.length"
+            :id="`${id}-${param.key}`" v-model="answers[param.key]" :options="suggestions" allow-custom />
+          <BaseSearchSelect v-else-if="param.kind === 'gift' || param.kind === 'user'"
             :id="`${id}-${param.key}`" v-model="answers[param.key]" :options="param.kind === 'gift' ? gifts : viewers" allow-custom />
           <BaseSegmented v-else-if="param.kind === 'prefix'" :id="`${id}-${param.key}`" :options="prefixes"
             :aria-label="localizedText(param.label)" :model-value="answers[param.key] ?? param.default"
             @update:model-value="answers[param.key] = $event" />
           <BaseTextField v-else :id="`${id}-${param.key}`" v-model="answers[param.key]"
-            :invalid="param.kind === 'command' && !valid"
-            :inputmode="param.kind === 'number' ? (param.step === 1 ? 'numeric' : 'decimal') : undefined" :placeholder="param.default" />
+            :invalid="(param.kind === 'command' || param.kind === 'digits') && !valid"
+            :inputmode="param.kind === 'digits' ? 'numeric' : param.kind === 'number' ? (param.step === 1 ? 'numeric' : 'decimal') : undefined" :placeholder="param.default" />
         </BaseFormRow>
       </BaseFormGrid>
       <p v-if="!valid" role="status" class="condition-template__lead">

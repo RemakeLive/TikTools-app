@@ -9,7 +9,7 @@ interface Identity {
     callback(response: { credential: string }): void;
   }): void;
   renderButton(button: HTMLElement, options: {
-    theme: string; size: string; text: string; width: number; locale: string;
+    theme: string; shape: 'pill'; size: string; text: string; width: number; locale: string;
   }): void;
 }
 
@@ -51,7 +51,7 @@ function setup(event: MessageEvent<unknown>) {
         width = next;
         container.replaceChildren();
         identity.renderButton(container, {
-          theme: dark === true ? 'filled_black' : 'outline', size: 'large', text: 'continue_with', width, locale,
+          theme: dark === true ? 'filled_black' : 'outline', size: 'large', shape: 'pill', text: 'continue_with', width, locale,
         });
       };
       render();
@@ -60,7 +60,18 @@ function setup(event: MessageEvent<unknown>) {
       // rendering before replacing the empty frame with a manual retry.
       const ready = () => parent.postMessage({ type: 'studio:google-rendered' }, location.origin);
       if (hasButton(container)) return ready();
-      window.setTimeout(() => hasButton(container) ? ready() : failed(), renderGraceMs);
+      const observer = new ResizeObserver(() => {
+        if (!hasButton(container)) return;
+        observer.disconnect();
+        window.clearTimeout(timer);
+        ready();
+      });
+      const timer = window.setTimeout(() => {
+        observer.disconnect();
+        if (hasButton(container)) ready();
+        else failed();
+      }, renderGraceMs);
+      observer.observe(container);
     } catch {
       failed();
     }

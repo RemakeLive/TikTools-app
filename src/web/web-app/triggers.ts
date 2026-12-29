@@ -17,13 +17,13 @@ export function isHostedTrigger(value: string): value is HostedTrigger {
 const relayFields: Record<HostedTrigger, readonly string[]> = {
   // Command parts are derived locally from the public comment before matching.
   'live.chat': ['event.data.comment', 'event.data.prefix', 'event.data.command', 'event.data.args'],
-  'live.gift': ['event.data.giftName', 'event.data.repeatCount', 'event.data.streakable', 'event.data.repeatEnd'],
+  'live.gift': ['event.data.giftName', 'event.data.repeatCount', 'event.data.streakable', 'event.data.repeatEnd', 'event.data.giftAmount', 'event.data.comment'],
   'live.like': ['event.data.count'],
   'live.follow': ['event.data.action'],
   'live.share': ['event.data.action'],
   'live.join': [],
   'live.subscription': ['event.data.months', 'event.data.memberCount', 'event.data.gifted'],
-  'live.room_notice': ['event.data.content'],
+  'live.room_notice': ['event.data.content', 'event.data.cost', 'event.data.comment'],
 };
 
 export function isHostedEventField(trigger: string, path: string): boolean {

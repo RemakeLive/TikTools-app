@@ -1,3 +1,5 @@
+import { EVENT_KIND } from '@tests/shared/index.ts';
+import { newFilter } from '@/entities/automation/lib/conditions.ts';
 import { expect, it } from 'vitest';
 import { conditionSuggestions } from '@/features/edit-automation-event/model/use-condition-rows.ts';
 
@@ -11,4 +13,27 @@ it('excludes private and unregistered fields from completions', () => {
   for (const path of ['event.user.nickname', 'event.data.comment', 'event.data.other', 'event.user.action']) {
     expect(conditionSuggestions(path, samples)).toEqual([]);
   }
+});
+
+it('defaults to the reward title and suggests only hosted redemption titles', () => {
+  const trigger = EVENT_KIND.liveRoomNotice;
+  const path = 'event.data.content';
+  const samples = [{ content: 'Wave' }, { content: 'Dance' }, { content: 'Wave' }, { content: 2 }];
+  expect(newFilter(trigger)).toMatchObject({ path, operator: 'eq' });
+  expect(conditionSuggestions(path, samples, trigger)).toEqual(['Wave', 'Dance']);
+  expect(conditionSuggestions(path, samples)).toEqual([]);
+  expect(conditionSuggestions(path, samples, EVENT_KIND.liveChat)).toEqual([]);
+});
+
+it('keeps numeric reward costs and excludes viewer input', () => {
+  const trigger = EVENT_KIND.liveRoomNotice;
+  const samples = [{ cost: 100, comment: 'message' }, { cost: 'invalid' }, { cost: 0 }];
+  expect(conditionSuggestions('event.data.cost', samples, trigger)).toEqual(['0', '100']);
+  expect(conditionSuggestions('event.data.comment', samples, trigger)).toEqual([]);
+});
+
+it('preserves the full precision of hosted gift amounts', () => {
+  const amount = '99999999999999999999';
+  const samples = [{ giftAmount: amount }, { giftAmount: 5 }, { giftAmount: '01' }];
+  expect(conditionSuggestions('event.data.giftAmount', samples, EVENT_KIND.liveGift)).toEqual([amount]);
 });
