@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { builtinConditionTemplates, builtinConditionTemplatesFor } from '@automation/behavior/builtin-condition-templates.ts';
+import { builtinConditionTemplates, builtinConditionTemplatesFor, hostedConditionTemplatesFor } from '@automation/behavior/builtin-condition-templates.ts';
 import { applyConditionTemplate, validConditionTemplateAnswers } from '@automation/behavior/condition-templates.ts';
 import { parseChatCommand } from '@automation/behavior/chat-command.ts';
 import { fieldsForTrigger, operatorsFor } from '@automation/behavior/fields.ts';
@@ -106,6 +106,42 @@ describe('built-in condition templates', () => {
       expect(data).toBeUndefined();
       expect(matchesAllFilters(any, { data })).toBe(false);
     }
+  });
+
+  test('Kick reward templates match title, channel points, message and sender on accepted notices', () => {
+    const rewards = hostedConditionTemplatesFor(EVENT_KIND.liveRoomNotice);
+    const reward = (id: string) => defined(rewards.find(template => template.id === id));
+    const filters = [
+      ...applyConditionTemplate(reward('specificReward'), { rewardTitle: 'Wave' }),
+      ...applyConditionTemplate(reward('minimumRewardCost'), { channelPoints: '250' }),
+      ...applyConditionTemplate(reward('rewardMessage'), { keyword: 'team' }),
+      ...applyConditionTemplate(reward('specificViewer'), { viewer: 'Luna' }),
+    ];
+    const data = { content: 'Wave', cost: 250, comment: 'Go team!' };
+    const user = { uniqueId: 'Luna' };
+    expect(matchesAllFilters(filters, { data, user })).toBe(true);
+    expect(matchesAllFilters(filters, { data: { ...data, content: 'Wave twice' }, user })).toBe(false);
+    expect(matchesAllFilters(filters, { data: { ...data, cost: 249 }, user })).toBe(false);
+    expect(matchesAllFilters(filters, { data: { ...data, comment: '' }, user })).toBe(false);
+    expect(matchesAllFilters(filters, { data, user: {} })).toBe(false);
+    expect(builtinConditionTemplatesFor(EVENT_KIND.liveRoomNotice)).toEqual([]);
+  });
+
+  test('Kick gift amounts preserve all relay digits and gift messages require actual text', () => {
+    const gifts = hostedConditionTemplatesFor(EVENT_KIND.liveGift);
+    const amount = defined(gifts.find(template => template.id === 'kickGiftAmount'));
+    const message = defined(gifts.find(template => template.id === 'giftMessage'));
+    const kicks = '12345678901234567890';
+    expect(validConditionTemplateAnswers(amount, { kicks })).toBe(true);
+    for (const invalid of ['0', '1e3', '01', '1.5', kicks + '0']) {
+      expect(validConditionTemplateAnswers(amount, { kicks: invalid })).toBe(false);
+    }
+    const filters = [...applyConditionTemplate(amount, { kicks }), ...applyConditionTemplate(message, { keyword: 'team' })];
+    const comment = 'Go team!';
+    expect(matchesAllFilters(filters, { data: { giftAmount: kicks, comment } })).toBe(true);
+    expect(matchesAllFilters(filters, { data: { giftAmount: '12345678901234567891', comment } })).toBe(false);
+    expect(matchesAllFilters(filters, { data: { giftAmount: kicks } })).toBe(false);
+    expect(hostedConditionTemplatesFor(EVENT_KIND.liveChat)).toEqual([]);
   });
 
   test('canonical gifts and subscriptions use compatible real fields', () => {

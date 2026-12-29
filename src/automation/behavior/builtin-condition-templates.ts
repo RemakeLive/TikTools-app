@@ -21,6 +21,34 @@ const gift = ['live.gift'];
 const like = ['live.like'];
 const viewerEvents = [...chat, ...gift, ...like, 'live.follow', 'live.share', 'live.join', 'live.subscription'];
 
+function specificViewer(triggers: string[]): ConditionTemplate {
+  return preset('specificViewer', 'Specific viewer', 'Match events from one viewer by their stored identity. Select a known viewer or enter the exact identity.', triggers,
+    [reference('event.user.uniqueId', 'eq-text', 'viewer')], [param('viewer', 'Viewer', 'user', '')]);
+}
+
+/** The public relay carries Kick redemptions as room notices and gift amounts as decimal strings. */
+export function hostedConditionTemplatesFor(trigger: string): ConditionTemplate[] {
+  if (trigger === 'live.gift') {
+    return [
+      preset('kickGiftAmount', 'Exact KICKs amount', 'Match a gift worth exactly this many KICKs.', gift,
+        [reference('event.data.giftAmount', 'eq-text', 'kicks')], [param('kicks', 'KICKs', 'digits', '500')]),
+      preset('giftMessage', 'Gift message contains text', 'Find a word or phrase in the message attached to a gift.', gift,
+        [reference('event.data.comment', 'contains', 'keyword')], [param('keyword', 'Text', 'text', '')]),
+    ];
+  }
+  if (trigger !== 'live.room_notice') return [];
+  const reward = [trigger];
+  return [
+    preset('specificReward', 'Specific Kick reward', 'Enter the full title of the redeemed reward.', reward,
+      [reference('event.data.content', 'eq-text', 'rewardTitle')], [param('rewardTitle', 'Reward title', 'text', '')]),
+    preset('minimumRewardCost', 'Minimum reward cost', 'Match rewards that cost at least this many channel points.', reward,
+      [reference('event.data.cost', 'gte', 'channelPoints')], [param('channelPoints', 'Channel points', 'number', '100')]),
+    preset('rewardMessage', 'Reward message contains text', 'Find a word or phrase in the viewer’s redemption message.', reward,
+      [reference('event.data.comment', 'contains', 'keyword')], [param('keyword', 'Text', 'text', '')]),
+    specificViewer(reward),
+  ];
+}
+
 /** Only real event fields and literal matcher operators. No processor dependency. */
 export function builtinConditionTemplates(): ConditionTemplate[] {
   return [
@@ -44,13 +72,14 @@ export function builtinConditionTemplates(): ConditionTemplate[] {
       [reference('event.data.diamondCount', 'gte', 'diamonds')], [param('diamonds', 'Diamonds', 'number', '100')]),
     preset('minimumGiftCount', 'Minimum gift count', 'Match a gift event with at least this many gifts.', gift,
       [reference('event.data.repeatCount', 'gte', 'giftCount')], [param('giftCount', 'Gifts', 'number', '5')]),
+    preset('giftedSubscriptions', 'Gifted subscriptions', 'Match subscriptions given to other viewers.', ['live.subscription'],
+      [{ path: 'event.data.gifted', operator: 'is-true', value: '' }]),
     preset('subscriptionDuration', 'Minimum subscription duration', 'Match subscription events reporting at least this many months.', ['live.subscription'],
       [reference('event.data.months', 'gte', 'months')], [param('months', 'Months', 'number', '3')]),
     preset('likePacket', 'Minimum likes in a packet', 'Match an individual like event, not the room total.', like,
       [reference('event.data.count', 'gte', 'likes')], [param('likes', 'Likes', 'number', '15')]),
     ...liveGoalTemplates(),
-    preset('specificViewer', 'Specific viewer', 'Match events from one viewer by their stored identity. Select a known viewer or enter the exact identity.', viewerEvents,
-      [reference('event.user.uniqueId', 'eq-text', 'viewer')], [param('viewer', 'Viewer', 'user', '')]),
+    specificViewer(viewerEvents),
     preset('subscribers', 'Subscribers only', 'Match events explicitly marked as coming from a subscriber.', viewerEvents,
       [{ path: 'event.user.isSubscriber', operator: 'is-true', value: '' }]),
     preset('moderators', 'Channel moderators only', 'Match events explicitly marked as coming from a moderator.', viewerEvents,

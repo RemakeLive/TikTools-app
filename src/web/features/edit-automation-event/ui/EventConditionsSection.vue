@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { builtinConditionTemplatesFor } from '@automation/behavior/builtin-condition-templates.ts';
+import { builtinConditionTemplatesFor, hostedConditionTemplatesFor } from '@automation/behavior/builtin-condition-templates.ts';
 import { MAX_EVENT_FILTERS } from '@automation/behavior/schema.ts';
 import { editableConditions, keepLiveScope, liveRuleScope, type RuleConditions } from '@/entities/automation/lib/live-rule-scope.ts';
 import type { EventFilter, LiveEvent } from '@automation/behavior/types.ts';
@@ -60,8 +60,13 @@ function editGroup(index: number, filters: EventFilter[]): void {
 
 const templatesOpen = ref(false);
 const hosted = useHostedWorkspace();
-const templates = computed(() => builtinConditionTemplatesFor(props.event.trigger)
-  .filter(template => !hosted || template.rows.every(row => isHostedEventField(props.event.trigger, row.path))));
+const templates = computed(() => {
+  const trigger = props.event.trigger;
+  const catalog = builtinConditionTemplatesFor(trigger);
+  if (!hosted) return catalog;
+  return [...catalog, ...hostedConditionTemplatesFor(trigger)]
+    .filter(template => template.rows.every(row => isHostedEventField(trigger, row.path)));
+});
 const rawHotkey = computed(
   () =>
     props.event.trigger === 'hotkey.pressed' &&
@@ -132,6 +137,7 @@ const rawHotkey = computed(
     :trigger="event.trigger"
     :event-id="event.id"
     :templates="templates"
+    :samples="samples"
     :replaces-conditions="main.length > 0 || Boolean(groups?.some(group => group.length))"
     :gifts="gifts"
     :viewers="viewers"

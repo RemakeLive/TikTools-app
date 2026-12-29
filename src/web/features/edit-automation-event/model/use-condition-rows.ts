@@ -50,16 +50,24 @@ const suggestedFields = new Set([
   'diamondCount', 'repeatCount', 'comboCount', 'likeCount', 'memberCount', 'viewers',
 ]);
 
-export function conditionSuggestions(path: string, samples: readonly unknown[]): string[] {
+export function conditionSuggestions(path: string, samples: readonly unknown[], hostedTrigger?: string): string[] {
   const key = path.slice('event.data.'.length);
-  if (!path.startsWith('event.data.') || !suggestedFields.has(key)) return [];
+  const reward = hostedTrigger === 'live.room_notice' && key === 'content';
+  const giftAmount = hostedTrigger === 'live.gift' && key === 'giftAmount';
+  const hostedNumber = (hostedTrigger === 'live.room_notice' && key === 'cost')
+    || (hostedTrigger === 'live.subscription' && key === 'months');
+  if (!path.startsWith('event.data.') || !(suggestedFields.has(key) || reward || hostedNumber || giftAmount)) return [];
   const result = new Set<string>();
   for (let i = samples.length - 1; i >= 0 && result.size < 8; i--) {
     const sample = samples[i];
     if (!sample || typeof sample !== 'object' || !Object.hasOwn(sample, key)) continue;
     const value: unknown = Reflect.get(sample, key);
-    if (typeof value === 'number' && Number.isFinite(value)) result.add(String(value));
-    if (typeof value === 'string' && value.trim() && value.length <= 64) result.add(value);
+    if (giftAmount) {
+      if (typeof value === 'string' && /^[1-9]\d{0,19}$/.test(value)) result.add(value);
+      continue;
+    }
+    if (!reward && typeof value === 'number' && Number.isFinite(value)) result.add(String(value));
+    if (!hostedNumber && typeof value === 'string' && value.trim() && value.length <= (reward ? 256 : 64)) result.add(value);
   }
   return [...result];
 }
@@ -78,7 +86,7 @@ export function useConditionRows(
 
   function initialFilter(): EventFilter {
     const filter = newFilter(trigger());
-    const first = fields.value[0];
+    const first = fields.value.find(field => field.path.startsWith('event.data.')) ?? fields.value[0];
     return hosted && first ? withField(trigger(), filter, first.path) : filter;
   }
 
@@ -95,7 +103,7 @@ export function useConditionRows(
       value: field.path,
       label: field.label,
       description: field.path,
-      suggestions: field.options.length ? undefined : conditionSuggestions(field.path, samples()),
+      suggestions: field.options.length ? undefined : conditionSuggestions(field.path, samples(), hosted ? trigger() : undefined),
       kind: field.kind === 'number' || field.kind === 'boolean' ? field.kind : 'text',
       options: field.options.length ? field.options : undefined,
       customValue: field.kind === 'gift' || field.kind === 'user' || Boolean(field.options.length),

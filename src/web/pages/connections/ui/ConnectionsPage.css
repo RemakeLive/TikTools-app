@@ -20,8 +20,11 @@
   padding-inline: var(--space-5);
 }
 
+.web-live .base-panel__actions {
+  margin-left: 0;
+}
+
 .web-live .connection-indicator {
-  color: var(--color-text-muted);
   white-space: normal;
 }
 
@@ -41,25 +44,39 @@
 }
 
 .web-live .base-panel__footer {
-  padding: 0 var(--space-5) 0 0;
+  align-self: start;
+  padding: var(--space-5) var(--space-5) 0 0;
   border-top: 0;
 }
 
-.kick-access {
+.kick-access,
+.kick-access__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
+  min-width: 0;
   gap: var(--space-2);
   overflow-wrap: anywhere;
 }
 
 .kick-access__hint {
-  flex-basis: 100%;
+  flex: 1 1 26rem;
   color: var(--color-text-muted);
 }
 
-@container connections (width < 38rem) {
+.kick-access {
+  flex-basis: 100%;
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--color-border-subtle);
+  animation: kick-access-enter var(--duration-normal) ease-out;
+}
+
+@keyframes kick-access-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@container connections (width < 44rem) {
   .web-live.base-panel { grid-template-columns: minmax(0, 1fr); }
   .web-live .base-panel__footer { padding: 0 var(--space-5) var(--space-5); }
   .web-live .base-panel__footer .base-button { flex: 1 1 auto; }

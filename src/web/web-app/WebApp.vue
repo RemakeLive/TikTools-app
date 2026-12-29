@@ -75,6 +75,7 @@ const client = new WebBackendClient(undefined, () => {
 let account = 0;
 const saving = ref(false);
 const signedIn = ref(false);
+const exiting = ref(false);
 const accountEmail = ref('');
 const busy = ref(false);
 const status = ref('');
@@ -121,7 +122,7 @@ const sessionKey = 'tiktools-web-session';
 const expiryKey = sessionKey + '-expiry';
 const displayEmailKey = sessionKey + '-email';
 const restoring = ref(Boolean(storage.getItem(sessionKey)));
-const googleState = ref<'hidden' | 'enabled' | 'retry'>('hidden');
+const googleState = ref<'hidden' | 'checking' | 'enabled' | 'retry'>('hidden');
 const passwordUpdated = ref(false);
 let recoveryAvailable = Promise.resolve(false);
 const recovery = {
@@ -131,17 +132,20 @@ const recovery = {
   reset: (email: string, code: string, password: string) => client.resetPassword(email, code, password),
 };
 const discoveryAttempt = ref(0);
-watch([signedIn, restoring, discoveryAttempt], ([open, waiting], _, onCleanup) => {
+watch([signedIn, restoring, discoveryAttempt, exiting], ([open, waiting], _, onCleanup) => {
   googleState.value = 'hidden';
-  if (open || waiting || (loginOnly && new URLSearchParams(location.search).get('resume') === '1')) return;
+  if (open || waiting || exiting.value || (loginOnly && new URLSearchParams(location.search).get('resume') === '1')) return;
+  googleState.value = 'checking';
   const request = new AbortController();
   onCleanup(() => request.abort());
   recoveryAvailable = client.authProviders(request.signal).then(providers => {
-    if (!request.signal.aborted && providers.google) googleState.value = 'enabled';
+    if (!request.signal.aborted) googleState.value = providers.google ? 'enabled' : 'hidden';
     return providers.reset;
   }).catch(error => {
     // Servers without provider discovery still have a usable password form.
-    if (request.signal.aborted || !(error instanceof WebBackendError)) return false;
+    if (request.signal.aborted) return false;
+    googleState.value = 'hidden';
+    if (!(error instanceof WebBackendError)) return false;
     if (error.status === 0 || error.status === 408 || error.status === 429 || error.status >= 500) {
       googleState.value = 'retry';
     }
@@ -252,6 +256,7 @@ provide(hostedWorkspaceKey, {
   },
   platform, kick, handle: liveHandle, busy: computed(() => liveBusy.value || kick.pending.value), connected: liveConnected, connect: connectLive,
   disconnect: () => disconnectLive(), status, copy: t, rates: activity.rates,
+  conditionSamples: activity.samples,
   neuralSpeech: inference.neuralSpeech,
   plugins: createHostedPlugins({
     catalog, busy: computed(() => overlayBusy.value || inference.busy.value), install: installPlugin,
@@ -470,6 +475,9 @@ function resetWorkspace(notify = true): void {
   storage.removeItem(expiryKey);
   storage.removeItem(displayEmailKey);
   const wasOpen = signedIn.value;
+  // The parent owns navigation back to the landing. Never paint an access
+  // form or start provider discovery in the outgoing full-screen iframe.
+  if (wasOpen && loginOnly) exiting.value = true;
   account += 1;
   closeRules();
   stageMounted.value = false;
@@ -502,6 +510,7 @@ function resetWorkspace(notify = true): void {
 async function signOut(): Promise<void> {
   if (!signedIn.value) return;
   busy.value = true;
+  exiting.value = true;
   const logout = client.logout();
   resetWorkspace(false);
   try {
@@ -510,6 +519,7 @@ async function signOut(): Promise<void> {
     if (!(error instanceof WebBackendError && error.status === 401)) loginIssue.value = 'logoutUnconfirmed';
   } finally {
     if (loginOnly) parent.postMessage('tiktools:workspace-logout', location.origin);
+    else exiting.value = false;
     busy.value = false;
   }
 }
@@ -899,12 +909,15 @@ onUnmounted(() => configureAppStorage(undefined));
 
 <template>
   <div ref="workspace" :class="signedIn ? 'web-workspace' : ['web-app web-app--login', { 'web-app--embedded': loginOnly }]" data-web-app="true">
-    <header v-if="!loginOnly && !signedIn && !restoring" class="web-row web-heading">
+    <header v-if="!loginOnly && !signedIn && !restoring && !exiting" class="web-row web-heading">
       <h1><WebResourceLink resource="home" :url="home" :title="t.home">{{ t.title }}</WebResourceLink></h1>
       <a :href="demoHref()">{{ t.demoLink }}</a>
     </header>
 
-    <div v-if="restoring && !signedIn" role="status" aria-busy="true">{{ t.signingIn }}</div>
+    <div v-if="exiting || (restoring && !signedIn)" class="web-session-progress" role="status" aria-busy="true">
+      <span>{{ exiting ? t.signingOut : t.signingIn }}</span>
+      <progress :aria-label="exiting ? t.signingOut : t.signingIn" />
+    </div>
     <section v-else-if="!signedIn" class="web-login" aria-labelledby="sign-in-title">
       <GoogleLinkForm
         v-if="pendingLink" :email="pendingLink.email" :locale="locale" :busy="busy"
@@ -912,8 +925,11 @@ onUnmounted(() => configureAppStorage(undefined));
       />
       <AccountAccessForm v-else v-model:issue="loginIssue" :busy="busy" :authenticate="signIn" :recovery="recovery" :updated="passwordUpdated">
         <template v-if="googleState !== 'hidden'" #providers>
+          <div v-if="googleState === 'checking'" class="web-google" aria-busy="true">
+            <progress aria-label="Google" />
+          </div>
           <GoogleAccess
-            v-if="googleState === 'enabled'"
+            v-else-if="googleState === 'enabled'"
             :busy="busy" :locale="locale" :challenge="googleChallenge" :authenticate="googleSignIn"
           />
           <BaseButton v-else :disabled="busy" @click="discoveryAttempt++">{{ accessCopy[locale].retryGoogle }}</BaseButton>

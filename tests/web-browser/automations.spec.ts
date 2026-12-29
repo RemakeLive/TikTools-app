@@ -190,7 +190,7 @@ test('hosted rules use the shared editors and persist to the account across brow
 
     const trigger = editor.locator('[data-guide="event-editor-trigger"]');
     await trigger.click();
-    await page.getByRole('option', { name: 'Someone sends a gift', exact: true }).click();
+    await page.getByRole('option', { name: 'Someone likes', exact: true }).click();
     await expect(conditions.getByRole('alert')).toContainText('event.data.comment');
     await expect(editor.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
     await trigger.click();

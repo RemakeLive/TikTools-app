@@ -1,3 +1,4 @@
+import { registerRelayFields } from './relay-fields.ts';
 import type { App } from 'vue';
 import { syncLocaleWithHostKey } from '@/shared/i18n/locale-store.ts';
 import { ControlCallError, createControlClient, type ControlClient } from '@/shared/api/control-client.ts';
@@ -45,5 +46,6 @@ export function createHostedClient() {
 }
 
 export function configureHostedWorkspace(app: App) {
+  app.onUnmount(registerRelayFields());
   app.provide(syncLocaleWithHostKey, false);
 }

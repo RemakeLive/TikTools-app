@@ -27,7 +27,7 @@ import { CHAT_COMMAND_PREFIXES, parseChatCommand } from './chat-command.ts';
  * UI-agnostic on purpose: `src/automation` never imports from `src/web`.
  * Labels are `Localized` so editors resolve them with `i18nText`.
  */
-export type ConditionTemplateParamKind = 'text' | 'number' | 'gift' | 'user' | 'command' | 'prefix';
+export type ConditionTemplateParamKind = 'text' | 'digits' | 'number' | 'gift' | 'user' | 'command' | 'prefix';
 
 export interface ConditionTemplateParam {
   /** Stable within its template; rows reference it as `{ param: key }`. */
@@ -130,6 +130,8 @@ export function validConditionTemplateAnswers(template: ConditionTemplate, answe
   return (template.params ?? []).every(param => {
     const raw = (answers[param.key] ?? param.default).trim();
     if (!raw) return false;
+    // Kick sends up to 20 digits. Keep the amount as text even beyond Number.MAX_SAFE_INTEGER.
+    if (param.kind === 'digits') return /^[1-9]\d{0,19}$/.test(raw);
     if (param.kind === 'prefix') return CHAT_COMMAND_PREFIXES.includes(raw);
     if (param.kind === 'command') return parseChatCommand(raw)?.args === '';
     if (param.kind !== 'number') return true;

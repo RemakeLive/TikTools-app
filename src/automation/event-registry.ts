@@ -147,6 +147,17 @@ export function registryEventTypes(): string[] {
   return [...REGISTRY.keys(), ...PLUGIN_OVERLAY.keys()];
 }
 
+/** Install one host's concrete payload and sample for the lifetime of its app. */
+export function registerEventVariant(type: string, fields: RegistryField[], sampleEvent: AutomationEvent) {
+  const base = REGISTRY.get(type);
+  if (!base || sampleEvent.type !== type) throw new Error('Invalid host event type');
+  const variant = { ...base, fields, sampleEvent };
+  REGISTRY.set(type, variant);
+  return () => {
+    if (REGISTRY.get(type) === variant) REGISTRY.set(type, base);
+  };
+}
+
 export function registryEntryFor(eventType: string): RegistryEventEntry | undefined {
   return REGISTRY.get(eventType) ?? LEGACY_INPUTS.get(eventType) ?? PLUGIN_OVERLAY.get(eventType)?.entry;
 }

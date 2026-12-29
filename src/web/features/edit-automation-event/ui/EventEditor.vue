@@ -92,10 +92,13 @@ const unsupportedFields = computed(() => hosted ? unsupportedHostedFields(draft.
 const invalidModeration = computed(() => hosted && !validModerationRule(draft.value, props.actions));
 const invalidTrigger = computed(() => retired.value || invalidModeration.value || unsupportedFields.value.length > 0);
 const canSave = computed(() => !invalidTrigger.value && (props.isNew || changed.value));
-const conditionSamples = computed(() => props.testRuns
+const testSamples = computed(() => props.testRuns
   .filter(run => run.eventId === draft.value.id && automationTriggerMatches(draft.value.trigger, run.eventName))
   .map(run => run.eventData));
-const lastTestData = computed(() => conditionSamples.value.findLast(data => data !== undefined));
+const conditionSamples = computed(() => [
+  ...testSamples.value, ...(hosted?.conditionSamples.get(draft.value.trigger) ?? []),
+]);
+const lastTestData = computed(() => testSamples.value.findLast(data => data !== undefined));
 
 watch(
   () => props.event,

@@ -37,7 +37,18 @@ test('sign-in expands the same frame and reload restores it until logout', async
   await expect(access.locator('[data-live-empty]')).toBeVisible();
   await expect(page.locator('#demo-controls, .app-layout')).toHaveCount(0);
   await page.evaluate(() => window.postMessage('tiktools:workspace-logout', location.origin));
-  await access.getByRole('button', { name: 'Cerrar sesión' }).click();
+  const signOut = Promise.withResolvers<void>();
+  await page.route('**/v1/session', async route => {
+    if (route.request().method() === 'DELETE') await signOut.promise;
+    await route.continue();
+  });
+  try {
+    await access.getByRole('button', { name: 'Cerrar sesión' }).click();
+    await expect(access.locator('.web-session-progress')).toBeVisible();
+    await expect(access.locator('input[type=email]')).toHaveCount(0);
+  } finally {
+    signOut.resolve();
+  }
   await expect(frame).toHaveCount(0);
   await expect(entry).toBeVisible();
   await expect(page).toHaveURL(original);
