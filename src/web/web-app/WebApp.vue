@@ -546,6 +546,14 @@ async function connectLive(): Promise<void> {
   const raw = liveHandle.value.trim().replace(/^@/, '');
   const handle = source === 'kick' ? raw.toLowerCase() : raw;
   if (liveBusy.value || kick.pending.value || !signedIn.value) return;
+  if (source === 'kick' && !handle) {
+    if (!kick.channel.value) {
+      kick.prompt.value = true;
+      return;
+    }
+    liveHandle.value = kick.channel.value;
+    return connectLive();
+  }
   if (source === 'kick' ? !validKickHandle(handle) : !validLiveHandle(handle, client.origin)) {
     status.value = t.value.invalidChannel;
     return;
@@ -558,12 +566,19 @@ async function connectLive(): Promise<void> {
   if (source === 'kick') kick.cancel();
   disconnectLive();
   const mine = ++attempt;
+  let establishedRoom: string | undefined;
   liveBusy.value = true;
   status.value = t.value.liveConnecting;
   try {
     const connected = await live.connect(
       (isCurrent, signal) => connectWebLive(client, handle, signal, room => {
         if (!isCurrent()) return;
+        if (establishedRoom) {
+          if (establishedRoom !== room) throw new WebBackendError(403, 'Channel changed');
+          status.value = '';
+          return;
+        }
+        establishedRoom = room;
         if (source === 'kick') kick.remember(handle);
         else kick.forget();
         activity.start(handle, room);
@@ -587,6 +602,8 @@ async function connectLive(): Promise<void> {
         if (source === 'kick' && reason === 'revoked') void kick.change('inspect');
         status.value = reason === 'limited' ? t.value.trafficLimit : t.value.liveEnded;
       },
+      source === 'kick' && kick.autoConnect.value && handle === kick.channel.value
+        ? () => { status.value = t.value.liveConnecting; } : undefined,
     );
     if (!connected) return;
     status.value = '';
@@ -601,8 +618,7 @@ async function connectLive(): Promise<void> {
       424: t.value.platformSession, 429: t.value.tooMany,
     };
     if (source === 'kick') {
-      if (code === 403) void kick.change('inspect');
-      messages[403] = t.value.kickGuest;
+      if (code === 403) return kick.denied(handle);
       messages[503] = t.value.kickUnavailable;
       messages[424] = t.value.kickFailed;
     }
@@ -833,8 +849,14 @@ onMounted(() => {
     await restoreOverlay(owner);
   }).catch(error => {
     if (owner !== account) return;
-    resetWorkspace();
-    if (!(error instanceof WebBackendError && error.status === 401)) loginIssue.value = 'backendUnavailable';
+    if (error instanceof WebBackendError && error.status === 401) resetWorkspace();
+    else {
+      // A failed document fetch does not invalidate the Studio session. A reload can retry it.
+      client.setSession(undefined);
+      closeRules();
+      signedIn.value = false;
+      loginIssue.value = 'backendUnavailable';
+    }
     void requireLogin();
   }).finally(() => {
     busy.value = false;

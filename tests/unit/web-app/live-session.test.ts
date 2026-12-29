@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import type { WebLiveSession } from '@/web-app/api/live-client.ts';
 import { createLiveSessionController } from '@/web-app/live-session.ts';
 
@@ -12,7 +12,7 @@ function fakeSession() {
   return {
     session,
     closed: () => closed,
-    drop() { closeHandler?.('gone'); },
+    drop(reason = 'gone') { closeHandler?.(reason); },
   };
 }
 
@@ -61,4 +61,30 @@ test('a replacement channel invalidates pending events from the old connection',
   expect(deliveries).toEqual(['first']);
   expect(first.closed()).toBe(true);
   live.disconnect();
+});
+
+test('opted-in streams recover after a timeout but stop on revocation and manual disconnect', async () => {
+  vi.useFakeTimers();
+  try {
+    const live = createLiveSessionController();
+    const stream = fakeSession();
+    const open = vi.fn(async () => stream.session);
+    const closed = vi.fn();
+    const retry = vi.fn();
+    await live.connect(open, closed, retry);
+    stream.drop('timeout');
+    await vi.runAllTimersAsync();
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(retry).toHaveBeenCalledOnce();
+    stream.drop('revoked');
+    await vi.runAllTimersAsync();
+    expect(closed).toHaveBeenCalledWith('revoked');
+    await live.connect(open, closed, retry);
+    stream.drop('interrupted');
+    live.disconnect();
+    await vi.runAllTimersAsync();
+    expect(open).toHaveBeenCalledTimes(3);
+  } finally {
+    vi.useRealTimers();
+  }
 });
