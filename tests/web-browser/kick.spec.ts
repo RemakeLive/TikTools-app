@@ -15,6 +15,9 @@ test('Kick restores the authorized channel and reconnects only by request', asyn
         start(controller) {
           const push = (frame: object) => controller.enqueue(new TextEncoder().encode(JSON.stringify(frame) + '\n'));
           const event = (data: object) => push({ type: 'event', event: { user, isHistory: false, ...data } });
+          window.addEventListener('fixture-chat', eventData => {
+            if (eventData instanceof CustomEvent) event({ type: 'chat', msgId: eventData.detail, comment: 'Hello again' });
+          }, { signal: init?.signal ?? undefined });
           push({ type: 'connected', roomId: 'kick:20' });
           event({ type: 'gift', msgId: 'gift01', giftName: 'Star', giftAmount: '500', comment: 'Go team!' });
           event({ type: 'redemption', msgId: 'r1', rewardTitle: 'Wave', cost: 250, status: 'accepted', comment: 'Hello!' });
@@ -46,6 +49,18 @@ test('Kick restores the authorized channel and reconnects only by request', asyn
   await expect(feed).toContainText('Wave · 250 channel points · Accepted');
   await expect(feed).toContainText('renewed for 3 mo.');
   await expect(page.getByText('Kick events connected')).toBeVisible();
+  await test.step('render each chat without waiting for a subsequent frame and ignore replays', async () => {
+    const chat = (id: string) => page.evaluate(detail => {
+      window.dispatchEvent(new CustomEvent('fixture-chat', { detail }));
+    }, id);
+    const messages = feed.getByText('Hello again', { exact: true });
+    await chat('chat-1');
+    await expect(messages).toHaveCount(1);
+    await chat('chat-1');
+    await chat('chat-2');
+    await chat('chat-3');
+    await expect(messages).toHaveCount(3);
+  });
   await test.step('suggest observed Kick values for the selected trigger', async () => {
     await openTab(page, 'Automations');
     await page.getByRole('tab', { name: /^Events/ }).click();

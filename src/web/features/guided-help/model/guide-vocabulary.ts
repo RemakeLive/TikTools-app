@@ -12,7 +12,10 @@ export const guideScope = {
 
 export const guideAction = {
   settings: { selectGeneral: 'settings.selectGeneral' },
-  account: { selectCloud: 'account.selectCloud', selectLocal: 'account.selectLocal' },
+  account: {
+    selectCloud: 'account.selectCloud', selectLocal: 'account.selectLocal',
+    showProfile: 'account.showProfile', showDocuments: 'account.showDocuments',
+  },
   rankings: {
     selectRankings: 'rankings.selectRankings',
     selectCompetitions: 'rankings.selectCompetitions',

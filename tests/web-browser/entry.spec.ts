@@ -53,6 +53,7 @@ test('signed-in preferences persist and LIVE shows an honest empty state', async
   await openTab(page, 'Settings');
   await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked();
   await page.getByRole('tab', { name: 'Account & Cloud' }).click();
+  await page.getByRole('radio', { name: 'My documents' }).click();
   await expect(page.getByText('preferences · r')).toBeVisible();
 });
 

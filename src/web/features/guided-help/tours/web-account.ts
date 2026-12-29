@@ -1,3 +1,4 @@
+import { guideAction } from '../model/guide-vocabulary.ts';
 import { defineHostedTour } from '../model/define-tour.ts';
 
 export default defineHostedTour({
@@ -8,9 +9,9 @@ export default defineHostedTour({
   icon: 'cloud',
   shape: 'custom',
   layout: [
-    { id: 'account', target: 'account-summary', policy: 'cancel' },
-    { id: 'documents', target: 'account-documents', policy: 'cancel' },
-    { id: 'conflict', target: 'account-documents', policy: 'cancel' },
+    { id: 'account', target: 'account-summary', policy: 'cancel', prepareActions: [guideAction.account.showProfile] },
+    { id: 'documents', target: 'account-documents', policy: 'cancel', prepareActions: [guideAction.account.showDocuments] },
+    { id: 'conflict', target: 'account-documents', policy: 'cancel', prepareActions: [guideAction.account.showDocuments] },
   ],
   card: {
     en: ['Check cloud saves', 'Find the latest saved version of a document.'],
