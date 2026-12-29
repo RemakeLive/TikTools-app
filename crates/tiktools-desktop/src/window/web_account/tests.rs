@@ -10,11 +10,20 @@ const EMAIL: &str = "creator@example.invalid";
 const PASSWORD: &str = "fixture only";
 const CODE: &str = "0123456789abcdef0123456789abcdef";
 const EXCHANGE: &str = "POST /v1/google/desktop/exchange";
+const NEXT_PASSWORD: &str = "new 🔑123";
+const PROVIDERS: &str = "GET /v1/auth/providers";
+const PLAN: &str = "GET /v1/plan";
+const REQUEST: &str = "POST /v1/password/reset/request";
+const CONFIRM: &str = "POST /v1/password/reset/confirm";
+const CHANGE: &str = "POST /v1/account/password";
 const TOKEN: &str = "synthetic-session-handle";
 
 fn request(action: &str) -> Value {
     let params = match action {
         "login" | "register" => json!({ "email": EMAIL, "password": PASSWORD }),
+        "passwordRequest" => json!({"email":EMAIL}),
+        "passwordReset" => json!({"email":EMAIL,"code":CODE,"newPassword":NEXT_PASSWORD}),
+        "passwordChange" => json!({"currentPassword":PASSWORD,"newPassword":NEXT_PASSWORD}),
         "googleBegin" => json!({"locale":"es"}),
         "googleComplete" => json!({"code":CODE}),
         _ => json!({}),
@@ -32,6 +41,10 @@ fn web_account_commands_are_absent_from_the_shared_control_plane() {
     for action in [
         "login",
         "register",
+        "passwordOptions",
+        "passwordRequest",
+        "passwordReset",
+        "passwordChange",
         "googleBegin",
         "googleComplete",
         "googleCancel",
@@ -92,9 +105,16 @@ async fn fixture(steps: Vec<(&'static str, u16)>) -> (WebAccount, JoinHandle<()>
                 }
                 assert!(!name.eq_ignore_ascii_case("origin"));
             }
-            let signing_in = route.starts_with("POST ");
-            assert_eq!(authorized, !signing_in);
-            if signing_in {
+            let posting = route.starts_with("POST ");
+            assert_eq!(
+                authorized,
+                if posting {
+                    route == CHANGE
+                } else {
+                    route != PROVIDERS
+                }
+            );
+            if posting {
                 let mut body = vec![0; length];
                 socket.read_exact(&mut body).await.unwrap();
                 let input = serde_json::from_slice::<Value>(&body).unwrap();
@@ -106,12 +126,28 @@ async fn fixture(steps: Vec<(&'static str, u16)>) -> (WebAccount, JoinHandle<()>
                         .all(|b| b.is_ascii_digit() || matches!(b, b'a'..=b'f')));
                     assert!(input == json!({"code":CODE, "verifier":secret}));
                     assert!(verifier.get_or_insert_with(|| secret.to_owned()) == secret);
+                } else if route == REQUEST {
+                    assert!(input == json!({"email":EMAIL}));
+                } else if route == CONFIRM {
+                    assert!(
+                        input == json!({"email":EMAIL,"code":CODE,"new_password":NEXT_PASSWORD})
+                    );
+                } else if route == CHANGE {
+                    assert!(
+                        input == json!({"current_password":PASSWORD,"new_password":NEXT_PASSWORD})
+                    );
                 } else {
                     assert!(input == request("login")["params"]);
                 }
             }
             let body = match status {
-                204 => String::new(),
+                202 | 204 => String::new(),
+                200 if route == PROVIDERS => {
+                    json!({"google":true,"password_reset":true}).to_string()
+                }
+                200 if route == PLAN => {
+                    json!({"owner":"u-fixture","has_password":true,"email":EMAIL}).to_string()
+                }
                 200 if route == "GET /v1/documents" => json!([{
                     "id": "automations",
                     "revision": 2,
@@ -120,7 +156,7 @@ async fn fixture(steps: Vec<(&'static str, u16)>) -> (WebAccount, JoinHandle<()>
                 .to_string(),
                 200 => {
                     let mut session = json!({"owner":"u-fixture", "expires_at":2_000_000_000});
-                    if signing_in {
+                    if posting {
                         session["token"] = json!(TOKEN);
                     }
                     if route == EXCHANGE {
@@ -128,7 +164,7 @@ async fn fixture(steps: Vec<(&'static str, u16)>) -> (WebAccount, JoinHandle<()>
                     }
                     session.to_string()
                 }
-                _ => format!("{EMAIL} {PASSWORD} {TOKEN} {CODE}"),
+                _ => format!("{EMAIL} {PASSWORD} {TOKEN} {CODE} {NEXT_PASSWORD}"),
             };
             let response = format!(
                 "HTTP/1.1 {status} fixture\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
@@ -149,6 +185,7 @@ async fn call(account: &WebAccount, action: &str) -> Result<Value, String> {
     assert!(response.id == RpcId::String("rpc-1".into()));
     let encoded = serde_json::to_string(&response).unwrap();
     assert!(!encoded.contains(TOKEN) && !encoded.contains(PASSWORD) && !encoded.contains(CODE));
+    assert!(!encoded.contains(NEXT_PASSWORD));
     if let Some(error) = response.error {
         assert!(!encoded.contains(EMAIL));
         return Err(error.code);
@@ -336,5 +373,123 @@ async fn google_handoff_rejects_forged_urls_malformed_codes_and_expired_or_cance
         "account_unavailable"
     );
     assert!(account.state.lock().await.pending.is_none());
+    server.await.unwrap();
+}
+
+#[tokio::test]
+async fn password_recovery_is_anonymous_and_never_establishes_a_session() {
+    let (account, server) = fixture(vec![
+        (PROVIDERS, 200),
+        (REQUEST, 404),
+        (REQUEST, 429),
+        (REQUEST, 202),
+        (CONFIRM, 400),
+        (CONFIRM, 204),
+    ])
+    .await;
+    assert_eq!(
+        call(&account, "passwordOptions").await.unwrap(),
+        json!({"reset":true})
+    );
+    call(&account, "googleBegin").await.unwrap();
+    assert_eq!(
+        call(&account, "passwordRequest").await.unwrap_err(),
+        "reset_unavailable"
+    );
+    assert!(account.state.lock().await.pending.is_none());
+    assert_eq!(
+        call(&account, "passwordRequest").await.unwrap_err(),
+        "rate_limited"
+    );
+    assert_eq!(
+        call(&account, "passwordRequest").await.unwrap(),
+        json!({"ok":true})
+    );
+    assert_eq!(
+        call(&account, "passwordReset").await.unwrap_err(),
+        "invalid_reset_code"
+    );
+    assert_eq!(
+        call(&account, "passwordReset").await.unwrap(),
+        json!({"ok":true})
+    );
+    assert_eq!(call(&account, "status").await.unwrap(), signed_out());
+    server.await.unwrap();
+}
+
+#[tokio::test]
+async fn password_change_preserves_the_session_on_rejection_and_drops_it_on_success_or_expiry() {
+    let (account, server) = fixture(vec![
+        ("POST /v1/session", 200),
+        (PLAN, 200),
+        (PROVIDERS, 200),
+        (CHANGE, 403),
+        (CHANGE, 409),
+        (CHANGE, 422),
+        (CHANGE, 204),
+        ("POST /v1/session", 200),
+        (CHANGE, 401),
+        ("POST /v1/session", 200),
+        (PLAN, 401),
+    ])
+    .await;
+    assert_eq!(
+        call(&account, "passwordChange").await.unwrap_err(),
+        "signed_out"
+    );
+    call(&account, "login").await.unwrap();
+    assert_eq!(
+        call(&account, "passwordOptions").await.unwrap(),
+        json!({"reset":true,"hasPassword":true})
+    );
+    assert_eq!(
+        call(&account, "passwordRequest").await.unwrap_err(),
+        "already_signed_in"
+    );
+    assert_eq!(
+        call(&account, "passwordReset").await.unwrap_err(),
+        "already_signed_in"
+    );
+    let mut same = request("passwordChange");
+    same["params"]["newPassword"] = json!(PASSWORD);
+    assert_eq!(
+        account.execute(same).await.error.unwrap().code,
+        "password_policy"
+    );
+    for code in ["invalid_credentials", "account_conflict", "password_policy"] {
+        assert_eq!(call(&account, "passwordChange").await.unwrap_err(), code);
+    }
+    assert_eq!(
+        call(&account, "passwordChange").await.unwrap(),
+        json!({"ok":true})
+    );
+    assert_eq!(call(&account, "status").await.unwrap(), signed_out());
+    for action in ["passwordChange", "passwordOptions"] {
+        call(&account, "login").await.unwrap();
+        assert_eq!(call(&account, action).await.unwrap_err(), "signed_out");
+        assert_eq!(call(&account, "status").await.unwrap(), signed_out());
+    }
+    server.await.unwrap();
+}
+
+#[tokio::test]
+async fn invalid_password_inputs_are_rejected_before_network_and_writes_require_exact_status() {
+    let (account, server) = fixture(vec![(REQUEST, 200), (CONFIRM, 503)]).await;
+    for (key, value, code) in [
+        ("origin", "https://example.invalid".into(), "invalid_params"),
+        ("newPassword", "🔑".repeat(129), "password_policy"),
+        ("newPassword", "🔑".repeat(7), "password_policy"),
+        ("code", CODE.to_uppercase(), "invalid_reset_code"),
+    ] {
+        let mut bad = request("passwordReset");
+        bad["params"][key] = json!(value);
+        assert_eq!(account.execute(bad).await.error.unwrap().code, code);
+    }
+    for action in ["passwordRequest", "passwordReset"] {
+        assert_eq!(
+            call(&account, action).await.unwrap_err(),
+            "account_unavailable"
+        );
+    }
     server.await.unwrap();
 }

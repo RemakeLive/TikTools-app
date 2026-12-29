@@ -143,6 +143,7 @@ async function save() {
         <!-- The web menu already exposes sign-out on every screen. -->
         <CloudAccountSummary data-guide="account-summary" :email="email" :busy="busy" :hide-sign-out="!desktop" @sign-out="emit('signOut')" />
         <p v-if="desktop" class="cloud-account__muted">{{ t('account.storedInMemory') }}</p>
+        <slot name="security" />
       </aside>
       <SettingsSection
         class="portable-account__documents"
