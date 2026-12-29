@@ -9,14 +9,20 @@ $assetPrefix = 'RemakeLive-Studio'
 $staging = Join-Path 'release\staging' $assetPrefix
 $work = Join-Path $env:RUNNER_TEMP 'installer-smoke'
 New-Item $work -ItemType Directory | Out-Null
-$previous = Join-Path $work 'previous.exe'
-# Last installer published under the old product name. Keep the legacy asset name.
-$baseline = '4.8.0-rc.1'
-$base = "https://github.com/RemakeLive/remakelive-studio/releases/download/v$baseline"
-Invoke-WebRequest "$base/TikTools-$baseline-windows-x86_64-installer.exe" -OutFile $previous
-if ((Get-FileHash $previous -Algorithm SHA256).Hash -ne '6d62a307e856c3dd3e36e6a656566b675360b8b45b622fe7fc449a7ee9c6196b') {
-    throw "Unexpected $baseline installer digest"
-}
+$candidate = $null
+$baselines = @(
+    # Last installer published under the old product name.
+    @{
+        Version = '4.8.0-rc.1'
+        Prefix = 'TikTools'
+        Digest = '6d62a307e856c3dd3e36e6a656566b675360b8b45b622fe7fc449a7ee9c6196b'
+    }
+    @{
+        Version = '4.8.0-rc.2'
+        Prefix = 'RemakeLive-Studio'
+        Digest = '657f66bb2265ef8051fb4f401edf39e32b2d27307d12b1b23a19ae36300830be'
+    }
+)
 
 function Test-WebViewRuntime {
     $key = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
@@ -38,18 +44,20 @@ if (!(Test-WebViewRuntime)) {
     if ($runtime.ExitCode -ne 0 -or !(Test-WebViewRuntime)) { throw 'WebView2 prerequisite failed' }
 }
 
-function Install-Desktop([string]$installer, [string]$path, [string]$expected, [switch]$UseSavedLocation) {
+function Install-Desktop([string]$installer, [string]$path, [string]$expected, [switch]$UseSavedLocation, [switch]$Passive) {
     # Passing /D during an upgrade would bypass NSIS's saved-location lookup.
-    $arguments = if ($UseSavedLocation) { '/S /NS' } else { "/S /NS /D=$path" }
+    # Exercise the updater's passive install mode for Studio upgrades. Do not
+    # restart the GUI (/R) or create shortcuts on this headless runner.
+    $arguments = if ($Passive) { '/P /NS' } elseif ($UseSavedLocation) { '/S /NS' } else { "/S /NS /D=$path" }
     $result = Start-Process $installer -ArgumentList $arguments -Wait -PassThru
     if ($result.ExitCode -ne 0) { throw "NSIS failed with exit code $($result.ExitCode)" }
     $entry = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TikTools'
     if ($entry.InstallLocation.Trim('"') -ne $path) { throw 'Wrong NSIS install directory' }
-    $isCandidate = $installer -ne $previous
+    $isCandidate = $installer -eq $candidate
     $exe = Join-Path $path 'tiktools-desktop.exe'
     $reported = & $exe --version | Out-String
     if ($LASTEXITCODE -ne 0 -or $reported.Trim() -ne $expected) { throw "Incorrect version after installing $expected" }
-    if ($isCandidate) {
+    if ($isCandidate -or $expected -eq '4.8.0-rc.2') {
         if ($entry.DisplayName -ne 'RemakeLive Studio' -or $entry.Publisher -ne 'RemakeLive') {
             throw 'Wrong product or publisher in the uninstall entry'
         }
@@ -97,10 +105,25 @@ if (!$BaselineOnly) {
     Test-StageAlerts $fresh
 }
 
-$upgrade = Join-Path $work 'upgrade'
-Install-Desktop $previous $upgrade $baseline
-Test-StageAlerts $upgrade
-if ($BaselineOnly) { return }
+foreach ($source in $baselines) {
+    $baseline = $source.Version
+    $base = "https://github.com/RemakeLive/remakelive-studio/releases/download/v$baseline"
+    $previous = Join-Path $work "installer-$baseline.exe"
+    Invoke-WebRequest "$base/$($source.Prefix)-$baseline-windows-x86_64-installer.exe" -OutFile $previous
+    if ((Get-FileHash $previous -Algorithm SHA256).Hash -ne $source.Digest) {
+        throw "Unexpected $baseline installer digest"
+    }
 
-Install-Desktop $candidate $upgrade $version -UseSavedLocation
-Test-StageAlerts $upgrade -Existing
+    $upgrade = Join-Path $work "upgrade-$baseline"
+    Install-Desktop $previous $upgrade $baseline
+    Test-StageAlerts $upgrade
+    if ($BaselineOnly) { continue }
+
+    $manifest = Join-Path $env:TIKTOOLS_HOME 'plugins\tiktools.stage-alerts\plugin.json'
+    $before = (Get-FileHash $manifest).Hash
+    $passive = $source.Prefix -eq $assetPrefix
+    Install-Desktop $candidate $upgrade $version -UseSavedLocation -Passive:$passive
+    Test-StageAlerts $upgrade -Existing
+    if ((Get-FileHash $manifest).Hash -ne $before) { throw "Stage Alerts profile changed during upgrade from $baseline" }
+    Write-Host "Verified upgrade from $baseline to $version (passive=$passive)"
+}
