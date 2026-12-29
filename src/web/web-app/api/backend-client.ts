@@ -267,6 +267,25 @@ export class WebBackendClient {
     }
   }
 
+  async kickFeed(signal: AbortSignal): Promise<unknown> {
+    if (!this.#token) throw new WebBackendError(401, 'Sign in first');
+    return this.#request('/v1/live/kick/feed', { method: 'GET', cache: 'no-store', signal }, 200);
+  }
+
+  async kickAuthorization(method: 'GET' | 'POST' | 'DELETE', signal: AbortSignal): Promise<unknown> {
+    if (!this.#token) throw new WebBackendError(401, 'Sign in first');
+    return this.#request('/v1/live/kick/authorize', {
+      method, signal, cache: 'no-store', body: method === 'POST' ? '{}' : undefined,
+    }, method === 'DELETE' ? 204 : 200);
+  }
+
+  async finishKick(code: string, state: string, signal: AbortSignal): Promise<unknown> {
+    if (!this.#token) throw new WebBackendError(401, 'Sign in first');
+    return this.#request('/v1/live/kick/finish', {
+      method: 'POST', signal, cache: 'no-store', body: JSON.stringify({ code, state }),
+    }, 200);
+  }
+
   async searchLiveChannels(keyword: string, offset: number, signal: AbortSignal): Promise<unknown> {
     if (!this.#token) throw new WebBackendError(401, 'Sign in first');
     return this.#request('/v1/live/tiktok/search', {

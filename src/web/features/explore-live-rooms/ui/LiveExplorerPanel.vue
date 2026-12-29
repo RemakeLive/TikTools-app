@@ -79,7 +79,7 @@ const statusMessage = computed(() => {
     case 'auth_required':
       return t('connections.explore.authRequired');
     case 'rate_limited':
-      return t('connections.explore.rateLimited');
+      return hosted?.platform.value === 'kick' ? hosted.copy.value.tooMany : t('connections.explore.rateLimited');
     case 'ready':
       return rooms.value.length ? '' : t('connections.explore.noMatches');
     default:

@@ -12,7 +12,8 @@ import { appStorage, configureAppStorage } from '@/shared/lib/app-storage.ts';
 import { VIEW_STATE_STORAGE_KEY } from '@/shared/lib/view-state.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
-import { validLiveHandle, webLiveDiscovery } from './api/discovery.ts';
+import { useKickAccess } from './kick-access.ts';
+import { type LivePlatform, validKickHandle, validLiveHandle, webLiveDiscovery } from './api/discovery.ts';
 import { hostedControl } from './workspace.ts';
 import { createHostedAutomation } from './hosted-automation.ts';
 import { rulesId } from './hosted-rules.ts';
@@ -95,6 +96,8 @@ const page = computed(() => route.meta.tab);
 let attempt = 0;
 watch(page, () => { if (!liveBusy.value) status.value = ''; });
 const liveBusy = ref(false);
+const platform = ref<LivePlatform>('tiktok');
+const kick = useKickAccess(client, platform, liveHandle, status, t, connectLive);
 const catalog = ref<WebPluginListing[]>([...WEB_PLUGIN_CATALOG]);
 const installed = reactive(new Set<string>());
 const inference = useInferencePlugins({
@@ -243,7 +246,7 @@ provide(hostedWorkspaceKey, {
     requestVerification: signal => client.requestEmailVerification(signal),
     confirmVerification: (code, signal) => client.confirmEmailVerification(code, signal),
   },
-  handle: liveHandle, busy: liveBusy, connected: liveConnected, connect: connectLive,
+  platform, kick, handle: liveHandle, busy: computed(() => liveBusy.value || kick.pending.value), connected: liveConnected, connect: connectLive,
   disconnect: () => disconnectLive(), status, copy: t, rates: activity.rates,
   neuralSpeech: inference.neuralSpeech,
   plugins: createHostedPlugins({
@@ -251,7 +254,7 @@ provide(hostedWorkspaceKey, {
     installed: id => installed.has(id), copy: t, error: inference.error,
     open: openPlugin,
   }),
-  discover: webLiveDiscovery(client),
+  discover: webLiveDiscovery(client, () => platform.value),
   pluginPages: overlayPages,
   theme, reducedMotion, saving, savePreferences, signOut,
   documents: createDocumentFiles({
@@ -449,6 +452,7 @@ function closeRules() {
 
 function clearLiveState(): void {
   disconnectLive(true);
+  platform.value = 'tiktok';
   liveHandle.value = '';
 }
 
@@ -536,9 +540,11 @@ async function savePreferences(): Promise<void> {
 }
 
 async function connectLive(): Promise<void> {
-  const handle = liveHandle.value.trim().replace(/^@/, '');
-  if (liveBusy.value || !signedIn.value) return;
-  if (!validLiveHandle(handle, client.origin)) {
+  const source = platform.value;
+  const raw = liveHandle.value.trim().replace(/^@/, '');
+  const handle = source === 'kick' ? raw.toLowerCase() : raw;
+  if (liveBusy.value || kick.pending.value || !signedIn.value) return;
+  if (source === 'kick' ? !validKickHandle(handle) : !validLiveHandle(handle, client.origin)) {
     status.value = t.value.invalidChannel;
     return;
   }
@@ -568,7 +574,7 @@ async function connectLive(): Promise<void> {
         };
         if (routed instanceof Promise) void routed.then(forward);
         else forward(routed);
-      }),
+      }, source),
       reason => {
         if (reason === 'session-ended') return resetWorkspace();
         disconnectLive();
@@ -587,6 +593,11 @@ async function connectLive(): Promise<void> {
       400: t.value.invalidChannel, 404: t.value.offline, 409: t.value.inUse,
       424: t.value.platformSession, 429: t.value.tooMany,
     };
+    if (source === 'kick') {
+      messages[403] = t.value.kickGuest;
+      messages[503] = t.value.kickUnavailable;
+      messages[424] = t.value.kickFailed;
+    }
     status.value = messages[code] ?? t.value.liveFailed;
   } finally {
     if (mine === attempt) liveBusy.value = false;
@@ -595,6 +606,7 @@ async function connectLive(): Promise<void> {
 
 function disconnectLive(accountReset = false): void {
   attempt++;
+  if (accountReset || kick.pending.value) kick.cancel();
   live.disconnect();
   control.current?.disconnect();
   liveBusy.value = false;

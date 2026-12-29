@@ -107,6 +107,7 @@ useGuideTaskState(() => ({ 'connection.connected': props.status === 'connected' 
       class="live-connect"
       @submit.prevent="submit"
     >
+      <slot name="platform" />
       <span class="live-connect__handle" data-guide="connection-handle">
         <BaseTextField
           id="live-handle"

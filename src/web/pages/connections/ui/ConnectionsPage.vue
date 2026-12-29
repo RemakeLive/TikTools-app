@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { routerKey } from 'vue-router';
 import type { LiveChannel } from '@/types.ts';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
@@ -9,6 +10,9 @@ import LiveExplorerPanel from '@/features/explore-live-rooms/ui/LiveExplorerPane
 import { loadViewState } from '@/shared/lib/view-state.ts';
 import { usePersistentViewState } from '@/shared/composables/use-persistent-view-state.ts';
 import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
+import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
+import BaseButton from '@/shared/ui/button/BaseButton.vue';
+import BaseConfirmDialog from '@/shared/ui/dialog/BaseConfirmDialog.vue';
 import WebResourceLink from '@/web-app/WebResourceLink.vue';
 import PluginServersPanel from '@/widgets/plugin-servers/ui/PluginServersPanel.vue';
 import { TIKTOK_PROVIDER_ID, useProviderManager } from '@/entities/connection/model/provider-manager.ts';
@@ -18,6 +22,10 @@ defineProps<{ preferredProvider?: string }>();
 
 const router = inject(routerKey, undefined);
 const hosted = useHostedWorkspace();
+const { t } = useI18n();
+const isKick = computed(() => hosted?.platform.value === 'kick');
+const webPlatforms = [{ value: 'tiktok', label: 'TikTok LIVE' }, { value: 'kick', label: 'Kick' }] as const;
+const confirmRevoke = ref(false);
 const connection = useConnectionStore();
 const providers = useProviderManager();
 const options = computed(() => providers.connectionOptions(TIKTOK_PROVIDER_ID));
@@ -145,7 +153,7 @@ usePersistentViewState('connections', () => ({
           class="connections-page__live"
           :class="{ 'web-live': hosted }"
           :package-error="packageError"
-          :platform="platform"
+          :platform="hosted ? undefined : platform"
           :options="options"
           :status="hosted?.busy.value ? 'connecting' : connection.status"
           :monitor-enabled="connection.monitorStatus?.enabled"
@@ -153,7 +161,7 @@ usePersistentViewState('connections', () => ({
           :monitor-busy="connection.monitorBusy"
           :monitor-error="connection.monitorError || connection.monitorStatus?.lastError || ''"
           :recents="hosted ? undefined : connection.recents"
-          :handle-max-length="hosted ? 25 : undefined"
+          :handle-max-length="isKick ? 26 : hosted ? 25 : undefined"
           :error="connection.error"
           :reconnect-attempt="connection.reconnectAttempt"
           :reconnect-delay-ms="connection.reconnectDelayMs"
@@ -164,10 +172,27 @@ usePersistentViewState('connections', () => ({
           @reconnect="reconnect"
           @select-recent="selectRecent"
         >
+          <template v-if="hosted" #platform>
+            <BaseSegmented
+              v-model="hosted.platform.value"
+              :options="webPlatforms"
+              :disabled="hosted.busy.value || hosted.connected.value"
+              :aria-label="t('providers.connection')"
+            />
+          </template>
           <template v-if="hosted && !hosted.connected.value && !hosted.busy.value" #status>
             <ConnectionIndicator data-live-empty="true" status="idle" :label="hosted.copy.value.liveEmpty" />
           </template>
-          <template v-if="hosted && hosted.status.value === hosted.copy.value.platformSession" #hint>
+          <template v-if="hosted && isKick && !hosted.connected.value" #hint>
+            <span>{{ hosted.copy.value.kickGuest }}</span>
+            <BaseButton v-if="hosted.kick.channel.value" :disabled="hosted.busy.value" @click="confirmRevoke = true">
+              {{ hosted.copy.value.kickRevoke }} · @{{ hosted.kick.channel.value }}
+            </BaseButton>
+            <BaseButton v-else :disabled="hosted.busy.value" @click="hosted.kick.change('grant')">
+              {{ hosted.copy.value.kickAuthorize }}
+            </BaseButton>
+          </template>
+          <template v-else-if="hosted && hosted.status.value === hosted.copy.value.platformSession" #hint>
             <WebResourceLink resource="download">
               {{ hosted.copy.value.downloadDesktop }}
             </WebResourceLink>
@@ -176,6 +201,7 @@ usePersistentViewState('connections', () => ({
       </template>
       <template v-if="tiktokDiscoveryAvailable" #discover>
         <LiveExplorerPanel
+          :key="hosted?.platform.value"
           data-guide="connection-explorer"
           class="connections-page__explorer"
           :current-creator="connection.activeCreator"
@@ -183,6 +209,15 @@ usePersistentViewState('connections', () => ({
         />
       </template>
     </ProviderManagerPanel>
+    <BaseConfirmDialog
+      v-if="hosted && isKick"
+      v-model:open="confirmRevoke"
+      :title="hosted.copy.value.kickRevoke"
+      :message="hosted.copy.value.kickRevokeHint"
+      :confirm-label="hosted.copy.value.kickRevoke"
+      danger
+      @confirm="hosted.kick.change('revoke')"
+    />
     <PluginServersPanel
       v-if="!hosted"
       v-model:selected="selectedServer"

@@ -5,6 +5,7 @@ import { useConnectionStore } from '@/entities/connection/model/connection-store
 import { useLiveFeedStore } from '@/entities/live-event/model/live-feed-store.ts';
 import { usePointsStore } from '@/entities/points/model/points-store.ts';
 import type { AnalyticsTotals, UiEvent, ViewerRecord } from '@shared/messages.ts';
+import { KICK_PROVIDER_ID } from './api/discovery.ts';
 import type { WebLiveEvent } from './api/live-client.ts';
 
 export const initialRates = { chat: 1, gift: 10, follow: 5, share: 3, like: 0, join: 0 };
@@ -138,6 +139,7 @@ export function useWebActivity() {
     const level = Math.floor(total / points.pointsConfig.pointsPerLevel);
     const likes = previous.totalLikes + (event.type === 'like' ? count : 0);
     const row: UiEvent = {
+      ...(roomId.startsWith('kick:') ? { platform: 'provider:' + KICK_PROVIDER_ID } : {}),
       kind: event.type, roomId, author: uniqueId, nickname, msgId: event.msgId, creatorId: connection.activeCreator,
       text: event.type === 'chat' ? event.comment : '', i18nKey: labels[name], points: total, pointsDelta: delta, level,
     };
