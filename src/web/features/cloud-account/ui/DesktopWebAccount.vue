@@ -12,6 +12,8 @@ import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import { desktopGoogleCopy, desktopGoogleLifetime } from '../model/desktop-google-copy.ts';
 import IconUser from '@/shared/ui/icon/icons/IconUser.vue';
 import { accessCopy, type AccessIssue } from '../model/access-copy.ts';
+import type { PasswordRecovery } from '../model/password-actions.ts';
+import ChangePasswordButton from './ChangePasswordButton.vue';
 import AccountAccessForm from './AccountAccessForm.vue';
 import PortableAccount from './PortableAccount.vue';
 
@@ -87,9 +89,58 @@ async function refresh() {
   }
 }
 
+const passwordUpdated = ref(false);
+async function passwordOptions() {
+  const owner = session.value;
+  try {
+    const options = await client.call<{ reset: boolean; hasPassword?: boolean }>('ui.webAccount.passwordOptions', {});
+    if (owner !== session.value) throw Error('Session changed');
+    return options;
+  } catch (error) {
+    if (owner === session.value && error instanceof ControlCallError && error.code === 'signed_out') {
+      await update({ signedIn: false });
+    }
+    throw error;
+  }
+}
+
+const recovery: PasswordRecovery = {
+  mode: 'recover',
+  available: async () => (await passwordOptions()).reset === true,
+  async request(email) {
+    const result = await client.call<{ ok: boolean }>('ui.webAccount.passwordRequest', { email });
+    if (!result.ok) throw Error('Request not confirmed');
+  },
+  async reset(email, code, newPassword) {
+    const result = await client.call<{ ok: boolean }>('ui.webAccount.passwordReset', { email, code, newPassword });
+    if (!result.ok) throw Error('Reset not confirmed');
+  },
+};
+
+async function hasPassword() {
+  return (await passwordOptions()).hasPassword === true;
+}
+
+async function changePassword(currentPassword: string, newPassword: string) {
+  busy.value = true;
+  try {
+    const result = await client.call<{ ok: boolean }>('ui.webAccount.passwordChange', { currentPassword, newPassword });
+    if (!result.ok) throw Error('Change not confirmed');
+    issue.value = undefined;
+    passwordUpdated.value = true;
+    await update({ signedIn: false });
+  } catch (error) {
+    if (error instanceof ControlCallError && error.code === 'signed_out') await update({ signedIn: false });
+    throw error;
+  } finally {
+    busy.value = false;
+  }
+}
+
 async function authenticate(email: string, password: string, registering: boolean): Promise<AccessIssue | undefined> {
   busy.value = true;
   try {
+    passwordUpdated.value = false;
     const method = registering ? 'ui.webAccount.register' : 'ui.webAccount.login';
     await update(await client.call<Session>(method, { email, password }));
     return undefined;
@@ -229,7 +280,14 @@ onBeforeUnmount(() => {
         :busy="busy"
         @sign-out="signOut"
         @refresh="refresh"
-      />
+      >
+        <template #security>
+          <ChangePasswordButton
+            v-if="session?.signedIn" :email="session.email" :disabled="busy || documentsLoading"
+            :available="hasPassword" :change="changePassword"
+          />
+        </template>
+      </PortableAccount>
       <SettingsSection v-else class="desktop-account__access" data-guide-scope="account" :title="t('account.group')">
         <template #icon><IconUser /></template>
         <div v-if="!session" class="cloud-account__actions" role="status">
@@ -260,7 +318,7 @@ onBeforeUnmount(() => {
             {{ t('common.cancel') }}
           </BaseButton>
         </form>
-        <AccountAccessForm v-else v-model:issue="issue" desktop :busy="busy" :authenticate="authenticate">
+        <AccountAccessForm v-else v-model:issue="issue" desktop :busy="busy" :authenticate="authenticate" :updated="passwordUpdated" :recovery="recovery">
           <template #providers>
             <BaseButton type="button" block :disabled="busy" @click="googleAccess">
               <template #icon><IconArrowUpRight /></template>

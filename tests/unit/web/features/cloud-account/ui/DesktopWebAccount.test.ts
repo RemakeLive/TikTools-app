@@ -1,5 +1,7 @@
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, expect, it, vi } from 'vitest';
+import { passwordCopy } from '@/features/cloud-account/model/password-copy.ts';
+import PasswordForm from '@/features/cloud-account/ui/PasswordForm.vue';
 import { accessCopy } from '@/features/cloud-account/model/access-copy.ts';
 import CloudAccountEditor from '@/features/cloud-account/ui/CloudAccountEditor.vue';
 import DesktopWebAccount from '@/features/cloud-account/ui/DesktopWebAccount.vue';
@@ -232,4 +234,72 @@ it('clears rejected codes and cancels when the user leaves', async () => {
   await flushPromises();
   wrapper.unmount();
   expect(calls.at(-1)?.method).toBe(RPC.webAccountGoogleCancel);
+});
+
+it('explains unavailable recovery without submitting an email or keeping login credentials', async () => {
+  const { wrapper, calls } = await setup(method => {
+    if (method === RPC.webAccountPasswordOptions) return { reset: false };
+    return signedOut;
+  });
+  await wrapper.get('#login-password').setValue(valid);
+  const forgot = wrapper.findAll('button').find(button => button.text() === passwordCopy.en.forgot);
+  await defined(forgot, 'password recovery').trigger('click');
+  await flushPromises();
+  expect(wrapper.text()).toContain(passwordCopy.en.disabled);
+  expect(wrapper.find('input').exists()).toBe(false);
+  await wrapper.get('form button').trigger('click');
+  expect(wrapper.get<HTMLInputElement>('#login-password').element.value).toBe('');
+  expect(calls.map(call => call.method)).toEqual([RPC.webAccountStatus, RPC.webAccountPasswordOptions]);
+});
+
+it('uses private account calls and clears an expired reset code without repeating the request', async () => {
+  const { wrapper, calls } = await setup(method => {
+    if (method === RPC.webAccountPasswordOptions) return { reset: true };
+    if (method === RPC.webAccountPasswordRequest) return { ok: true };
+    if (method === RPC.webAccountPasswordReset) throw new ControlCallError('invalid_reset_code', 'private error');
+    return signedOut;
+  });
+  const forgot = wrapper.findAll('button').find(button => button.text() === passwordCopy.en.forgot);
+  await defined(forgot, 'password recovery').trigger('click');
+  await flushPromises();
+  await wrapper.get('#password-email').setValue(email);
+  await wrapper.get('form').trigger('submit');
+  await flushPromises();
+  expect(calls.at(-1)).toEqual({ method: RPC.webAccountPasswordRequest, params: { email } });
+  const code = 'ab'.repeat(16);
+  await wrapper.get('#password-code').setValue(code);
+  await wrapper.get('#password-next').setValue(valid);
+  await wrapper.get('#password-confirm').setValue(valid);
+  await wrapper.get('form').trigger('submit');
+  await flushPromises();
+  expect(calls).toHaveLength(4);
+  expect(calls.at(-1)).toEqual({ method: RPC.webAccountPasswordReset, params: { email, code, newPassword: valid } });
+  expect(wrapper.get('[role=alert]').text()).toBe(passwordCopy.en.badCode);
+  expect(wrapper.get<HTMLInputElement>('#password-code').element.value).toBe('');
+  expect(wrapper.get<HTMLInputElement>('#password-next').element.value).toBe('');
+});
+
+it('leaves the desktop workspace after a confirmed password change', async () => {
+  const { wrapper, calls } = await setup(method => {
+    if (method === RPC.webAccountPasswordOptions) return { reset: false, hasPassword: true };
+    if (method === RPC.webAccountPasswordChange) return { ok: true };
+    if (method === RPC.webAccountDocuments) return inventory;
+    return signedIn;
+  });
+  const change = wrapper.findAll('button').find(button => button.text() === passwordCopy.en.change);
+  await defined(change, 'password change').trigger('click');
+  await flushPromises();
+  const form = wrapper.getComponent(PasswordForm);
+  const newPassword = 'different-fixture';
+  await form.get('#password-current').setValue(valid);
+  await form.get('#password-next').setValue(newPassword);
+  await form.get('#password-confirm').setValue(newPassword);
+  await form.trigger('submit');
+  await flushPromises();
+  expect(calls.at(-1)).toEqual({
+    method: RPC.webAccountPasswordChange,
+    params: { currentPassword: valid, newPassword },
+  });
+  expect(wrapper.text()).toContain(passwordCopy.en.saved);
+  expect(wrapper.text()).not.toContain(email);
 });

@@ -18,6 +18,7 @@ export type DeletionProof = { password: string } | { credential: string; nonce: 
 
 export interface HostedMembership {
   deleteChallenge?(signal: AbortSignal): Promise<{ clientId: string; nonce: string }>;
+  changePassword?(currentPassword: string, newPassword: string): Promise<void>;
   deleteAccount?(proof: DeletionProof): Promise<void>;
   load(signal: AbortSignal): Promise<HostedPlan | undefined>;
   requestVerification(signal: AbortSignal): Promise<{ expiresIn: number; retryAfter: number }>;
