@@ -43,7 +43,7 @@ html[data-demo-showcase] #demo-controls { display:none; }
 .base-dialog:has(.demo-app-access) { max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); }
 .base-dialog:has(.demo-app-access) .base-dialog__header {
   background: var(--color-bg-panel);
-  padding: var(--space-4) var(--space-5) var(--space-4) clamp(18px, 5vw, 26px);
+  padding: var(--space-4) var(--space-5) var(--space-4) clamp(18px, 6vw, 32px);
 }
 .base-dialog:has(.demo-app-access) .base-dialog__title { display:flex; align-items:center; gap:var(--space-4); font-size:var(--font-size-lg); }
 .base-dialog:has(.demo-app-access) .base-dialog__title::before { content:''; width:24px; height:24px; background:url('../../icon.svg') center/contain no-repeat; }

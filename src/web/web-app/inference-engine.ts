@@ -12,7 +12,8 @@ export function inferenceEngine(engine: Engine) {
   let playback: AbortController | undefined;
   let timer: number | undefined;
   let pending: ((result?: Result) => void) | undefined;
-  const state = reactive({ ready: false, loading: false, busy: false, failed: false, progress: 0 });
+  const initial = { language: '', synthesis: 0, ready: false, loading: false, busy: false, failed: false, progress: 0 };
+  const state = reactive({ ...initial });
 
   function unload() {
     window.clearTimeout(timer);
@@ -24,7 +25,7 @@ export function inferenceEngine(engine: Engine) {
     context = undefined;
     pending?.();
     pending = undefined;
-    Object.assign(state, { ready: false, busy: false, loading: false, failed: false, progress: 0 });
+    Object.assign(state, initial);
   }
   function fail() {
     unload();
@@ -49,6 +50,12 @@ export function inferenceEngine(engine: Engine) {
           window.clearTimeout(timer);
           state.ready = true;
           state.loading = false;
+        } else if (data !== 'skipped' && 'synthesis' in data) {
+          if (!pending) return;
+          state.synthesis = data.synthesis;
+          // Long utterances may span multiple phrases. Detect stalls between steps.
+          window.clearTimeout(timer);
+          timer = window.setTimeout(fail, inferenceTimeout);
         } else if (data !== 'skipped' && 'progress' in data) {
           state.progress = data.progress;
         } else {
@@ -69,6 +76,7 @@ export function inferenceEngine(engine: Engine) {
   function run(text: string, lang: string) {
     const active = worker;
     if (!active || !state.ready || pending) throw Error('Model unavailable');
+    state.synthesis = 0;
     state.busy = true;
     return new Promise<Result>((resolve, reject) => {
       pending = result => result ? resolve(result) : reject(Error('Inference stopped'));
@@ -85,10 +93,14 @@ export function inferenceEngine(engine: Engine) {
 
   async function play(text: string, lang: string, signal: AbortSignal) {
     const audio = context;
-    if (!audio || signal.aborted) throw Error('Audio unavailable');
+    if (playback || !audio || signal.aborted) throw Error('Audio unavailable');
     if (audio.state === 'suspended') await audio.resume();
     if (audio !== context || signal.aborted) return;
-    const speech = await run(text, lang);
+    const request = run(text, state.language || lang);
+    const active = worker;
+    const cancel = () => active?.postMessage({ cancel: true } satisfies WorkerRequest);
+    signal.addEventListener('abort', cancel, { once: true });
+    const speech = await request.finally(() => signal.removeEventListener('abort', cancel));
     if (signal.aborted || audio !== context) return;
     if (!('samples' in speech)) throw Error('Expected audio');
     const buffer = audio.createBuffer(1, speech.samples.length, speech.sampleRate);
@@ -96,20 +108,24 @@ export function inferenceEngine(engine: Engine) {
     const source = audio.createBufferSource();
     source.buffer = buffer;
     source.connect(audio.destination);
-    await new Promise<void>(resolve => {
-      playback = new AbortController();
-      const lifetime = AbortSignal.any([signal, playback.signal]);
-      const stop = () => { source.stop(); finish(); };
-      const finish = () => {
-        lifetime.removeEventListener('abort', stop);
-        source.onended = null;
-        source.disconnect();
-        resolve();
-      };
-      source.onended = finish;
-      lifetime.addEventListener('abort', stop, { once: true });
-      source.start();
-    });
+    const current = new AbortController();
+    playback = current;
+    const lifetime = AbortSignal.any([signal, current.signal]);
+    const stop = () => { source.stop(); ended(); };
+    let ended: () => void;
+    lifetime.addEventListener('abort', stop, { once: true });
+    try {
+      await new Promise<void>(resolve => {
+        ended = resolve;
+        source.onended = ended;
+        source.start();
+      });
+    } finally {
+      lifetime.removeEventListener('abort', stop);
+      if (playback === current) playback = undefined;
+      source.onended = null;
+      source.disconnect();
+    }
   }
 
   return { state, unload, load, classify, play };

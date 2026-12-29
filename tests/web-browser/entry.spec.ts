@@ -88,8 +88,8 @@ for (const { failure, message } of [
     await page.getByLabel('Password').fill('wrong-password');
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page.getByRole('status', { name: 'RemakeLive Studio web' })).toContainText(message);
-    await expect(page.getByText('Use RemakeLive Studio on desktop without signing in.')).toBeVisible();
-    const download = page.getByRole('link', { name: 'Download the desktop app' });
+    const download = page.getByRole('link', { name: 'Download the desktop app', exact: true });
+    await expect(download).toHaveAccessibleDescription('Use the app without signing in.');
     await expect(download).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('textbox', { name: 'Creator', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Save preferences' })).toHaveCount(0);

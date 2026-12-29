@@ -46,3 +46,44 @@ for (const plugin of Object.values(manifests)) {
     }
   });
 }
+
+test('a voice preview uses the chosen language, cancels and plays again without reloading', async ({ page }) => {
+  // Keep the UI test offline. The package smoke test exercises the pinned F1 model separately.
+  await page.route('**/inference-worker-*.js', route => route.fulfill({
+    contentType: 'text/javascript',
+    body: `
+      self.onmessage = ({ data }) => {
+        if (data.engine) return postMessage('ready');
+        if (data.cancel) return postMessage('skipped');
+        if (data.lang !== 'es') return postMessage('error');
+        if (data.text === 'Espera') return postMessage({ synthesis: 25 });
+        postMessage({ samples: new Float32Array(128), sampleRate: 44100 });
+      };
+    `,
+  }));
+  await openController(page);
+  await openTab(page, 'Plugins');
+  const launch = page.locator('[data-plugin-id="tts"]').getByRole('button', { name: /^(Install|Open)$/ });
+  const install = await launch.innerText() === 'Install';
+  await launch.click();
+  const panel = page.locator('[data-inference="tts"]');
+  await panel.getByRole('button', { name: 'Download', exact: true }).click();
+  const message = panel.getByRole('textbox', { name: 'Test message' });
+  await message.fill('Espera');
+  await panel.getByRole('combobox').click();
+  await page.getByRole('option', { name: 'Spanish', exact: true }).click();
+  await expect(message).toHaveValue('Espera');
+  const play = panel.getByRole('button', { name: 'Test', exact: true });
+  await play.click();
+  await expect(panel).toContainText('25%');
+  await panel.getByRole('button', { name: 'Cancel' }).click();
+  await expect(play).toBeEnabled();
+  await message.fill('Hola');
+  await play.click();
+  await expect(panel).toContainText('Playback complete');
+  await panel.getByRole('button', { name: 'Done', exact: true }).click();
+  await launch.click();
+  await expect(panel.getByRole('combobox')).toHaveValue('Spanish');
+  await panel.getByRole('button', { name: 'Unload' }).click();
+  if (install) await panel.getByRole('button', { name: 'Uninstall' }).click();
+});

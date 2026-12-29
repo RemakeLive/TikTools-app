@@ -14,6 +14,10 @@ const props = defineProps<{
   desktop?: boolean;
   authenticate: (email: string, password: string, registering: boolean) => Promise<AccessIssue | undefined>;
 }>();
+// Provider buttons are separate from the password form and never receive its fields.
+defineSlots<{
+  providers?(state: { registering: boolean; busy: boolean }): unknown;
+}>();
 const { locale, t } = useI18n();
 const labels = computed(() => ({
   ...accessCopy[isLocale(locale.value) ? locale.value : 'en'],
@@ -38,18 +42,24 @@ async function submit(email: string, password: string, creating: boolean) {
 </script>
 
 <template>
-  <AccountForm
-    class="web-login__form" field-prefix="login" heading-id="sign-in-title" password-hint-id="password-rule"
-    :labels="labels" :busy="busy" :compact="desktop" :registering="registering"
-    :error="loginIssue ? labels[loginIssue] : undefined"
-    :validate-registration-password="validRegistrationPassword" :authenticate="submit" @update:registering="switchMode"
-  >
-    <template #description>{{ desktop ? labels.desktopSubtitle : labels.subtitle }}</template>
-    <template #emailPrefix><IconUser aria-hidden="true" /></template>
-    <template #passwordPrefix><IconLock aria-hidden="true" /></template>
-    <template #feedback="{ message }">
-      <IconWarning aria-hidden="true" />
-      <span>{{ message }}</span>
-    </template>
-  </AccountForm>
+  <div class="account-access">
+    <AccountForm
+      field-prefix="login" heading-id="sign-in-title" password-hint-id="password-rule"
+      :labels="labels" :busy="busy" :compact="desktop" :registering="registering"
+      :error="loginIssue ? labels[loginIssue] : undefined"
+      :validate-registration-password="validRegistrationPassword" :authenticate="submit" @update:registering="switchMode"
+    >
+      <template #description>{{ desktop ? labels.desktopSubtitle : registering ? labels.registerSubtitle : labels.subtitle }}</template>
+      <template #emailPrefix><IconUser aria-hidden="true" /></template>
+      <template #passwordPrefix><IconLock aria-hidden="true" /></template>
+      <template #feedback="{ message }">
+        <IconWarning aria-hidden="true" />
+        <span>{{ message }}</span>
+      </template>
+    </AccountForm>
+    <fieldset v-if="$slots.providers" class="account-access__providers" :disabled="busy">
+      <legend>{{ labels.otherMethods }}</legend>
+      <slot name="providers" :registering="registering" :busy="busy" />
+    </fieldset>
+  </div>
 </template>
