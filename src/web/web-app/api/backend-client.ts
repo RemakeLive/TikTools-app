@@ -1,5 +1,6 @@
 import { isPlainRecord } from '@/shared/api/control-wire.ts';
 import { webBackendOrigin } from '../origins.ts';
+import { parseHostedPlan, parseVerificationWindow, validVerificationCode, type HostedPlan } from './plan.ts';
 
 export class WebBackendError extends Error {
   constructor(readonly status: number, message: string) {
@@ -12,6 +13,11 @@ export interface WebSession {
   readonly token: string;
   readonly owner: string;
   readonly expiresAt: number;
+}
+
+export interface GoogleChallenge {
+  clientId: string;
+  nonce: string;
 }
 
 export interface CloudRecord {
@@ -98,6 +104,35 @@ export class WebBackendClient {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     }, 200);
+    return this.#acceptSession(payload);
+  }
+
+  async hasGoogle(signal: AbortSignal): Promise<boolean> {
+    const data = await this.#request('/v1/auth/providers', { method: 'GET', signal }, 200);
+    return isPlainRecord(data) && data.google === true;
+  }
+
+  async googleChallenge(signal: AbortSignal): Promise<GoogleChallenge> {
+    const data = await this.#request('/v1/google/challenge', { method: 'POST', body: '{}', signal }, 200);
+    if (!isPlainRecord(data) || typeof data.client_id !== 'string' || typeof data.nonce !== 'string'
+      || !/^[a-zA-Z0-9-]{1,180}\.apps\.googleusercontent\.com$/.test(data.client_id)
+      || !/^[0-9a-f]{64}$/.test(data.nonce)) {
+      throw new WebBackendError(200, 'Invalid Google challenge.');
+    }
+    return { clientId: data.client_id, nonce: data.nonce };
+  }
+
+  async googleSession(credential: string, nonce: string) {
+    const data = await this.#request('/v1/google/session', {
+      method: 'POST', body: JSON.stringify({ credential, nonce }),
+    }, 200);
+    if (!isPlainRecord(data) || typeof data.email !== 'string' || !data.email.trim()) {
+      throw new WebBackendError(200, 'Missing verified account.');
+    }
+    return { ...this.#acceptSession(data), email: data.email };
+  }
+
+  #acceptSession(payload: unknown): WebSession {
     if (!isPlainRecord(payload) || typeof payload.token !== 'string' || typeof payload.owner !== 'string'
       || typeof payload.expires_at !== 'number') {
       throw new WebBackendError(200, 'RemakeBackend returned an invalid session.');
@@ -113,6 +148,41 @@ export class WebBackendClient {
       await this.#request('/v1/session', { method: 'DELETE', keepalive: true, signal: AbortSignal.timeout(10_000) }, 204);
     } finally {
       if (token === this.#token) this.#token = undefined;
+    }
+  }
+
+  async getPlan(signal: AbortSignal): Promise<HostedPlan | undefined> {
+    if (!this.#token) throw new WebBackendError(401, 'Sign in first');
+    try {
+      const payload = await this.#request('/v1/plan', { method: 'GET', signal, cache: 'no-store' }, 200);
+      const plan = parseHostedPlan(payload);
+      if (!plan) throw new WebBackendError(200, 'RemakeBackend returned an invalid plan.');
+      return plan;
+    } catch (error) {
+      // Older hosted deployments have no plan endpoint. Do not assume Free.
+      if (error instanceof WebBackendError && error.status === 404) return;
+      throw error;
+    }
+  }
+
+  async requestEmailVerification(signal: AbortSignal) {
+    if (!this.#token) throw new WebBackendError(401, 'Sign in first');
+    const data = await this.#request('/v1/email/verification/request', {
+      method: 'POST', signal, cache: 'no-store', body: '{}',
+    }, 200);
+    const timing = parseVerificationWindow(data);
+    if (!timing) throw new WebBackendError(200, 'Invalid verification window.');
+    return timing;
+  }
+
+  async confirmEmailVerification(code: string, signal: AbortSignal): Promise<void> {
+    if (!this.#token) throw new WebBackendError(401, 'Sign in first');
+    if (!validVerificationCode(code)) throw new WebBackendError(400, 'Invalid verification code.');
+    const data = await this.#request('/v1/email/verification/confirm', {
+      method: 'POST', signal, cache: 'no-store', body: JSON.stringify({ code }),
+    }, 200);
+    if (!isPlainRecord(data) || data.verified !== true) {
+      throw new WebBackendError(200, 'Invalid verification result.');
     }
   }
 

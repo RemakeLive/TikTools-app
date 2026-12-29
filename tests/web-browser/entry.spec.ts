@@ -139,3 +139,40 @@ test('the shared workspace clears tab searches when another account opens in the
   await expect(search).toHaveValue('');
   expect(errors).toEqual([]);
 });
+
+test('Google sign-in is isolated and an existing password account is never linked implicitly', async ({ page }) => {
+  const nonce = 'a'.repeat(64);
+  const credential = 'fixture-google-credential';
+  const submitted: unknown[] = [];
+  await page.route('**/v1/auth/providers', route => route.fulfill({ json: { google: true } }));
+  await page.route('**/v1/google/challenge', route => route.fulfill({
+    json: { nonce, client_id: 'fixture.apps.googleusercontent.com' },
+  }));
+  await page.route('**/v1/google/session', route => {
+    submitted.push(route.request().postDataJSON());
+    return route.fulfill({ status: 409, json: {} });
+  });
+  await page.route('https://accounts.google.com/gsi/client', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: `window.google = { accounts: { id: {
+      initialize(options) { this.options = options; },
+      renderButton(container) {
+        const button = document.createElement('button');
+        button.textContent = 'Continue with Google';
+        button.onclick = () => this.options.callback({ credential: '${credential}' });
+        container.append(button);
+      }
+    } } };`,
+  }));
+
+  await page.goto(entry);
+  const button = page.frameLocator('iframe[title="Google"]').getByRole('button');
+  await expect(button).toBeVisible();
+  await page.evaluate(() => window.postMessage({ type: 'studio:google-id', credential: 'wrong-source' }, location.origin));
+  await button.click();
+  await expect(page.getByText(/Use the original sign-in method/)).toBeVisible();
+  expect(submitted).toEqual([{ credential, nonce }]);
+  await expect(page.getByLabel('Password')).toBeEnabled();
+  await page.getByRole('button', { name: 'Try Google again' }).click();
+  await expect(button).toBeVisible();
+});

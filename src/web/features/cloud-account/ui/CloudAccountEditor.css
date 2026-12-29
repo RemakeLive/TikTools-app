@@ -158,6 +158,35 @@
   .portable-account__grid--export .portable-account__documents { grid-column: 2; grid-row: 1 / span 2; }
   .portable-account__export { align-self: start; }
 }
+.hosted-plan .rm-settings-section__heading { flex-basis: 8rem; }
+.hosted-plan .rm-settings-section__body { padding-block: var(--space-5); }
+.hosted-plan dl { margin: var(--space-3) 0 0; }
+.hosted-plan dl > div,
+.hosted-plan dt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.hosted-plan dl > div { justify-content: space-between; padding-block: var(--space-4); }
+.hosted-plan dl > div + div { border-top: var(--border-width) solid var(--color-border-subtle); }
+.hosted-plan dl > div:last-child { padding-block-end: 0; }
+.hosted-plan dd { margin: 0; font-variant-numeric: tabular-nums; }
+.hosted-plan__block,
+.hosted-plan__support {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+}
+.hosted-plan__block {
+  border-top: var(--border-width) solid var(--color-border-subtle);
+  margin-block: var(--space-5) 0;
+  padding-top: var(--space-5);
+}
+.hosted-plan__error { color: var(--color-text-danger); margin: 0; }
+.hosted-plan__support { width: 100%; }
+
 .portable-account__export .rm-settings-section__body {
   display: grid;
   gap: var(--space-5);

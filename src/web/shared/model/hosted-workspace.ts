@@ -1,6 +1,7 @@
 import type { DiscoverLiveChannels } from '@/entities/live-room/api/live-rooms-api.ts';
 import { inject, type ComputedRef, type InjectionKey, type Ref } from 'vue';
 import type { PluginNavigationPage } from '@automation/plugins/declarative.ts';
+import type { HostedMembership } from '@/web-app/api/plan.ts';
 import type { useWebActivity } from '@/web-app/activity.ts';
 import type { WebAppCopy } from '@/web-app/copy.ts';
 import type { DocumentFiles } from '@/web-app/document-files.ts';
@@ -29,6 +30,7 @@ export interface HostedWorkspace {
   reducedMotion: Ref<boolean>;
   saving: Ref<boolean>;
   savePreferences(): Promise<void>;
+  membership: HostedMembership;
   documents: DocumentFiles;
   signOut(): Promise<void>;
 }

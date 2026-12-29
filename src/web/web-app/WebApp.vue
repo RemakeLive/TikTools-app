@@ -16,6 +16,7 @@ import { validLiveHandle, webLiveDiscovery } from './api/discovery.ts';
 import { hostedControl } from './workspace.ts';
 import { createHostedAutomation } from './hosted-automation.ts';
 import { rulesId } from './hosted-rules.ts';
+import GoogleAccess from './GoogleAccess.vue';
 import InferenceDialog from './InferenceDialog.vue';
 import { engineFor, providers } from './inference-plugins.ts';
 import { useInferencePlugins } from './useInferencePlugins.ts';
@@ -111,6 +112,21 @@ const sessionKey = 'tiktools-web-session';
 const expiryKey = sessionKey + '-expiry';
 const displayEmailKey = sessionKey + '-email';
 const restoring = ref(Boolean(storage.getItem(sessionKey)));
+const googleEnabled = ref(false);
+watch([signedIn, restoring], ([open, waiting], _, onCleanup) => {
+  googleEnabled.value = false;
+  if (open || waiting || (loginOnly && new URLSearchParams(location.search).get('resume') === '1')) return;
+  const request = new AbortController();
+  onCleanup(() => request.abort());
+  void client.hasGoogle(request.signal).then(enabled => {
+    if (!request.signal.aborted) googleEnabled.value = enabled;
+  }).catch(() => { /* Password login remains available on older servers. */ });
+}, { immediate: true });
+
+function googleChallenge(signal: AbortSignal) {
+  return client.googleChallenge(signal);
+}
+
 let expiryTimer: number | undefined;
 function scheduleExpiry() {
   window.clearTimeout(expiryTimer);
@@ -190,6 +206,11 @@ const home = computed(() => new URL(locale.value === 'en' ? '../' : '../landing/
 provide(hostedWorkspaceKey, {
   home,
   email: accountEmail, profiles: profiles.controls,
+  membership: {
+    load: signal => client.getPlan(signal),
+    requestVerification: signal => client.requestEmailVerification(signal),
+    confirmVerification: (code, signal) => client.confirmEmailVerification(code, signal),
+  },
   handle: liveHandle, busy: liveBusy, connected: liveConnected, connect: connectLive,
   disconnect: () => disconnectLive(), status, copy: t, rates: activity.rates,
   neuralSpeech: inference.neuralSpeech,
@@ -303,15 +324,30 @@ async function loadWorkspace(owner: number, session?: WebSession): Promise<void>
   status.value = '';
 }
 
-async function signIn(email: string, password: string, registering: boolean): Promise<AccessIssue | undefined> {
+function signIn(email: string, password: string, registering: boolean) {
+  return authenticate(async () => ({
+    ...await client.login(email, password, registering ? 'register' : 'login'), email: email.trim(),
+  }), registering ? 'register' : 'login');
+}
+
+async function googleSignIn(credential: string, nonce: string) {
+  loginIssue.value = undefined;
+  loginIssue.value = await authenticate(() => client.googleSession(credential, nonce), 'google');
+}
+
+async function authenticate(
+  open: () => Promise<WebSession & { email: string }>,
+  method: 'google' | 'register' | 'login',
+): Promise<AccessIssue | undefined> {
+  const registering = method === 'register';
   const owner = ++account;
   busy.value = true;
   status.value = t.value.signingIn;
   try {
-    const session = await client.login(email, password, registering ? 'register' : 'login');
+    const session = await open();
     if (owner !== account) return;
     sources.clear();
-    accountEmail.value = email.trim();
+    accountEmail.value = session.email;
     await loadWorkspace(owner, session);
     return undefined;
   } catch (error) {
@@ -320,6 +356,8 @@ async function signIn(email: string, password: string, registering: boolean): Pr
     resetWorkspace();
     if (authenticated) return 'backendUnavailable';
     if (error instanceof WebBackendError) {
+      if (method === 'google' && error.status === 409) return 'originalMethod';
+      if (method === 'google' && error.status === 403) return 'registrationDisabled';
       if (error.status === 401) return 'loginFailed';
       if (error.status === 429) return 'loginLimited';
       if (registering && error.status === 404) return 'registrationDisabled';
@@ -762,7 +800,11 @@ onUnmounted(() => configureAppStorage(undefined));
 
     <div v-if="restoring && !signedIn" role="status" aria-busy="true">{{ t.signingIn }}</div>
     <section v-else-if="!signedIn" class="web-login" aria-labelledby="sign-in-title">
-      <AccountAccessForm v-model:issue="loginIssue" :busy="busy" :authenticate="signIn" />
+      <AccountAccessForm v-model:issue="loginIssue" :busy="busy" :authenticate="signIn">
+        <template v-if="googleEnabled" #providers>
+          <GoogleAccess :busy="busy" :locale="locale" :challenge="googleChallenge" :authenticate="googleSignIn" />
+        </template>
+      </AccountAccessForm>
       <footer class="web-login__desktop">
         <WebResourceLink resource="download" :aria-label="t.downloadDesktop" aria-describedby="desktop-access">
           {{ t.downloadDesktop }}

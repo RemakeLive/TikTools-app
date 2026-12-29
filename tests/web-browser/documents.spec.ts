@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { unzipSync } from 'fflate';
 import { readFile } from 'node:fs/promises';
+import { verifiedAccount } from '../shared/hosted-account.ts';
 import { openController, openTab } from './workspace.ts';
 
 test('cloud documents only replace preferences after review and keep the saved revision', async ({ page }) => {
@@ -67,4 +68,26 @@ test('cloud documents only replace preferences after review and keep the saved r
   await expect(panel.getByText('Document saved to the cloud.')).toBeVisible();
   await expect(panel.getByText('preferences · r' + (file.revision + 1))).toBeVisible();
   expect(writes).toBe(1);
+});
+
+test('account plans show the active supporter grant and keep documents usable on mobile', async ({ page }) => {
+  await openController(page);
+  const oneDay = 24 * 60 * 60;
+  await page.route('**/v1/plan', route => route.fulfill({
+    json: {
+      ...verifiedAccount,
+      plan: 'pro', source: 'supporter', expires_at: Math.floor(Date.now() / 1000) + oneDay,
+      overlay_history_limits: { free: 32, pro: 128 },
+    },
+  }));
+  await openTab(page, 'Settings');
+  await page.getByRole('tab', { name: 'Account & Cloud' }).click();
+  const panel = page.locator('.hosted-plan');
+  await expect(panel).toContainText('supporter');
+  await expect(panel.locator('dt').filter({ hasText: 'Pro' })).toContainText('Current');
+  await expect(panel.locator('dd')).toHaveText(['32 events', '128 events', 'Coming soon']);
+  await page.setViewportSize({ width: 360, height: 720 });
+  expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Import JSON' }).click();
+  await expect(page.getByRole('dialog', { name: 'Import JSON' })).toBeVisible();
 });
