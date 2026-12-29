@@ -118,7 +118,7 @@ export async function mountStandalone(
   // workspace are one continuously mounted document.
   const access = createApp({
     render: () => source.value ? h(BaseDialog, {
-      open: true, title, width: 512, closable: !workspace.value,
+      open: true, title, width: 440, closable: !workspace.value,
       'onUpdate:open': (value: boolean) => { if (!value && !workspace.value) close(); },
     }, () => [
       h('iframe', {

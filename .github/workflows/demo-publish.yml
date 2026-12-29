@@ -79,6 +79,11 @@ jobs:
         run: |
           bun scripts/build/generate-site-artifacts.ts
           bun scripts/task.ts demo build
+
+      - name: Build hosted workspace and assemble site
+        env:
+          VITE_STUDIO_PAYPAL_LINK: ${{ vars.VITE_STUDIO_PAYPAL_LINK }}
+        run: |
           bun scripts/task.ts web-app build
           bun scripts/build/assemble-app-site.ts
 

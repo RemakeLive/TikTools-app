@@ -25,7 +25,7 @@ function hasButton(container: HTMLElement) {
 
 function setup(event: MessageEvent<unknown>) {
   if (event.origin !== location.origin || event.source !== parent || !isPlainRecord(event.data)) return;
-  const { type, clientId, nonce, locale } = event.data;
+  const { type, clientId, nonce, locale, dark } = event.data;
   if (type !== 'studio:google-init' || typeof clientId !== 'string' || typeof locale !== 'string'
     || typeof nonce !== 'string' || !/^[0-9a-f]{64}$/.test(nonce)) return;
   window.removeEventListener('message', setup);
@@ -44,9 +44,18 @@ function setup(event: MessageEvent<unknown>) {
         client_id: clientId, nonce, auto_select: false,
         callback: ({ credential }) => parent.postMessage({ type: 'studio:google-id', credential }, location.origin),
       });
-      identity.renderButton(container, {
-        theme: 'outline', size: 'large', text: 'continue_with', width: Math.min(400, innerWidth), locale,
-      });
+      let width = 0;
+      const render = () => {
+        const next = Math.min(400, innerWidth);
+        if (!next || width === next) return;
+        width = next;
+        container.replaceChildren();
+        identity.renderButton(container, {
+          theme: dark === true ? 'filled_black' : 'outline', size: 'large', text: 'continue_with', width, locale,
+        });
+      };
+      render();
+      new ResizeObserver(render).observe(document.documentElement);
       // The SDK can return normally without adding a button. Allow asynchronous
       // rendering before replacing the empty frame with a manual retry.
       const ready = () => parent.postMessage({ type: 'studio:google-rendered' }, location.origin);

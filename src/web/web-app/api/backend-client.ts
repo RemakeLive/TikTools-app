@@ -20,6 +20,13 @@ export interface GoogleChallenge {
   nonce: string;
 }
 
+export class GoogleLink {
+  constructor(
+    readonly email: string,
+    readonly confirm: (password: string) => Promise<WebSession & { email: string }>,
+  ) {}
+}
+
 export interface CloudRecord {
   readonly id: string;
   readonly revision: number;
@@ -68,7 +75,7 @@ export class WebBackendClient {
     this.#token = token;
   }
 
-  async #request(path: string, init: RequestInit, expected: number): Promise<unknown> {
+  async #request(path: string, init: RequestInit, expected: number, onConflict?: (body: unknown) => GoogleLink): Promise<unknown> {
     const token = this.#token;
     const ensureCurrent = () => {
       // Logout can finish after the local account has already been cleared.
@@ -90,6 +97,11 @@ export class WebBackendClient {
     }
     ensureCurrent();
     if (response.status === 401 && token && token === this.#token && path !== '/v1/session') this.expired?.();
+    if (response.status === 409 && onConflict) {
+      const value = await readJson(response);
+      ensureCurrent();
+      return onConflict(value);
+    }
     if (response.status !== expected) {
       throw new WebBackendError(response.status, `RemakeBackend returned HTTP ${response.status}.`);
     }
@@ -125,7 +137,22 @@ export class WebBackendClient {
   async googleSession(credential: string, nonce: string) {
     const data = await this.#request('/v1/google/session', {
       method: 'POST', body: JSON.stringify({ credential, nonce }),
-    }, 200);
+    }, 200, payload => {
+      if (!isPlainRecord(payload) || typeof payload.email !== 'string' || !payload.email.trim()
+        || typeof payload.link_token !== 'string' || !/^[0-9a-f]{64}$/.test(payload.link_token)) {
+        throw new WebBackendError(409, 'Google sign-in conflict.');
+      }
+      // Keep the short-lived ticket out of the UI, storage and URL.
+      const ticket = payload.link_token;
+      return new GoogleLink(payload.email, async password => this.#verifiedSession(await this.#request('/v1/google/link', {
+        method: 'POST', body: JSON.stringify({ link_token: ticket, password }),
+      }, 200)));
+    });
+    if (data instanceof GoogleLink) return data;
+    return this.#verifiedSession(data);
+  }
+
+  #verifiedSession(data: unknown) {
     if (!isPlainRecord(data) || typeof data.email !== 'string' || !data.email.trim()) {
       throw new WebBackendError(200, 'Missing verified account.');
     }

@@ -17,6 +17,7 @@ import { hostedControl } from './workspace.ts';
 import { createHostedAutomation } from './hosted-automation.ts';
 import { rulesId } from './hosted-rules.ts';
 import GoogleAccess from './GoogleAccess.vue';
+import GoogleLinkForm from './GoogleLinkForm.vue';
 import InferenceDialog from './InferenceDialog.vue';
 import { engineFor, providers } from './inference-plugins.ts';
 import { useInferencePlugins } from './useInferencePlugins.ts';
@@ -39,7 +40,7 @@ import AccountAccessForm from '@/features/cloud-account/ui/AccountAccessForm.vue
 import { accessCopy, type AccessIssue } from '@/features/cloud-account/model/access-copy.ts';
 import WebResourceLink from './WebResourceLink.vue';
 import { overlayRelayOrigin } from './origins.ts';
-import { overlayPlayerUrl, WebBackendClient, WebBackendError, type CloudRecord, type OverlayToken, type WebSession } from './api/backend-client.ts';
+import { GoogleLink, overlayPlayerUrl, WebBackendClient, WebBackendError, type CloudRecord, type OverlayToken, type WebSession } from './api/backend-client.ts';
 import { connectWebLive } from './api/live-client.ts';
 import { downloadTextFile } from '@/shared/lib/download-file.ts';
 import StageProjects from './StageProjects.vue';
@@ -77,6 +78,7 @@ const accountEmail = ref('');
 const busy = ref(false);
 const status = ref('');
 const loginIssue = ref<AccessIssue>();
+const pendingLink = ref<GoogleLink>();
 const theme = ref<'light' | 'dark' | 'system'>('system');
 const reducedMotion = ref(false);
 const preferenceRevision = ref(0);
@@ -342,9 +344,24 @@ async function googleSignIn(credential: string, nonce: string) {
   loginIssue.value = await authenticate(() => client.googleSession(credential, nonce), 'google');
 }
 
+async function cancelLink(issue?: AccessIssue) {
+  if (busy.value) return;
+  pendingLink.value = undefined;
+  loginIssue.value = issue;
+  await nextTick();
+  workspace.value?.querySelector<HTMLInputElement>('#login-email')?.focus();
+}
+
+async function linkGoogle(password: string) {
+  const link = pendingLink.value;
+  if (!link || busy.value) return;
+  const issue = await authenticate(() => link.confirm(password), 'link');
+  if (issue) await cancelLink(issue);
+}
+
 async function authenticate(
-  open: () => Promise<WebSession & { email: string }>,
-  method: 'google' | 'register' | 'login',
+  open: () => Promise<(WebSession & { email: string }) | GoogleLink>,
+  method: 'google' | 'link' | 'register' | 'login',
 ): Promise<AccessIssue | undefined> {
   const registering = method === 'register';
   const owner = ++account;
@@ -353,6 +370,11 @@ async function authenticate(
   try {
     const session = await open();
     if (owner !== account) return;
+    if (session instanceof GoogleLink) {
+      pendingLink.value = session;
+      return;
+    }
+    pendingLink.value = undefined;
     sources.clear();
     accountEmail.value = session.email;
     await loadWorkspace(owner, session);
@@ -363,7 +385,8 @@ async function authenticate(
     resetWorkspace();
     if (authenticated) return 'backendUnavailable';
     if (error instanceof WebBackendError) {
-      if (method === 'google' && error.status === 409) return 'originalMethod';
+      if (method === 'link' && error.status === 401) return 'linkFailed';
+      if ((method === 'google' || method === 'link') && error.status === 409) return 'originalMethod';
       if (method === 'google' && error.status === 403) return 'registrationDisabled';
       if (error.status === 401) return 'loginFailed';
       if (error.status === 429) return 'loginLimited';
@@ -406,6 +429,7 @@ function clearLiveState(): void {
 }
 
 function resetWorkspace(notify = true): void {
+  pendingLink.value = undefined;
   stopTour();
   restoring.value = false;
   window.clearTimeout(expiryTimer);
@@ -807,7 +831,11 @@ onUnmounted(() => configureAppStorage(undefined));
 
     <div v-if="restoring && !signedIn" role="status" aria-busy="true">{{ t.signingIn }}</div>
     <section v-else-if="!signedIn" class="web-login" aria-labelledby="sign-in-title">
-      <AccountAccessForm v-model:issue="loginIssue" :busy="busy" :authenticate="signIn">
+      <GoogleLinkForm
+        v-if="pendingLink" :email="pendingLink.email" :locale="locale" :busy="busy"
+        :confirm="linkGoogle" @cancel="cancelLink"
+      />
+      <AccountAccessForm v-else v-model:issue="loginIssue" :busy="busy" :authenticate="signIn">
         <template v-if="googleState !== 'hidden'" #providers>
           <GoogleAccess
             v-if="googleState === 'enabled'"

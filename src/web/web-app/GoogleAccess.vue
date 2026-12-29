@@ -15,6 +15,7 @@ const props = defineProps<{
 const frame = ref<HTMLIFrameElement>();
 const current = ref<GoogleChallenge>();
 const retry = ref(false);
+const rendered = ref(false);
 const source = new URL('./google.html', document.baseURI).href;
 let attempt: AbortController | undefined;
 let timeout: number | undefined;
@@ -23,6 +24,7 @@ function clear() {
   attempt?.abort();
   window.clearTimeout(timeout);
   current.value = undefined;
+  rendered.value = false;
 }
 
 function unavailable() {
@@ -48,6 +50,7 @@ function initialize() {
   if (!current.value) return;
   frame.value?.contentWindow?.postMessage({
     type: 'studio:google-init', ...current.value, locale: props.locale,
+    dark: document.documentElement.dataset.theme === 'dark',
   }, location.origin);
 }
 
@@ -58,6 +61,7 @@ async function receive(event: MessageEvent<unknown>) {
   if (type === 'studio:google-error') return unavailable();
   if (type === 'studio:google-rendered') {
     window.clearTimeout(timeout);
+    rendered.value = true;
     // Offer a fresh challenge only on request. The server expires it after five minutes.
     timeout = window.setTimeout(unavailable, 270_000);
     return;
@@ -80,7 +84,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="web-google" :aria-busy="busy || (!current && !retry)">
+  <div class="web-google" :aria-busy="busy || (!rendered && !retry)">
+    <progress v-if="!rendered && !retry" aria-label="Google" />
     <iframe
       v-if="current" ref="frame" :key="current.nonce" :inert="busy" title="Google"
       allow="identity-credentials-get" :src="source" @load="initialize"
