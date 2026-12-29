@@ -4,7 +4,7 @@ import { openController, openTab } from './workspace.ts';
 test('Kick restores the authorized channel and reconnects only by request', async ({ page }) => {
   await page.addInitScript(() => {
     const original = window.fetch;
-    window.fetch = (input, init) => {
+    const fixture = (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(input instanceof Request ? input.url : String(input), location.href);
       const json = (data: object) => Promise.resolve(Response.json(data));
       if (url.pathname === '/v1/live/kick/authorize') return json({ uniqueId: 'sample-channel' });
@@ -24,6 +24,7 @@ test('Kick restores the authorized channel and reconnects only by request', asyn
       });
       return Promise.resolve(new Response(stream, { headers: { 'content-type': 'application/x-ndjson' } }));
     };
+    Object.defineProperty(window, 'fetch', { configurable: true, writable: true, value: fixture });
   });
 
   await openController(page);

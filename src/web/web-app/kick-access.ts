@@ -51,7 +51,8 @@ export function useKickAccess(client: WebBackendClient, platform: Ref<LivePlatfo
     cancel();
     const request = new AbortController();
     current = request;
-    const resumeChannel = restoring ? storage.getItem(resume) : null;
+    const resumeChannel = restoring && storage.getItem(resume) === handle.value ? handle.value : null;
+    if (restoring) pause();
     pending.value = action !== 'inspect';
     try {
       let slug: string | null = null;
@@ -61,7 +62,7 @@ export function useKickAccess(client: WebBackendClient, platform: Ref<LivePlatfo
       if (current !== request) return;
       channel.value = slug ?? '';
       if (action === 'inspect') {
-        if (edited || !slug) return;
+        if (edited || !slug || (handle.value && handle.value !== slug)) return;
         handle.value = slug;
         if (slug !== resumeChannel) return;
         autoConnect.value = true;

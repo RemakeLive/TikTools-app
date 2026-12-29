@@ -554,6 +554,8 @@ async function connectLive(): Promise<void> {
     await router.push('/feed');
     return;
   }
+  // Manual selection supersedes an outstanding authorization lookup on reload.
+  if (source === 'kick') kick.cancel();
   disconnectLive();
   const mine = ++attempt;
   liveBusy.value = true;
@@ -582,6 +584,7 @@ async function connectLive(): Promise<void> {
       reason => {
         if (reason === 'session-ended') return resetWorkspace();
         disconnectLive();
+        if (source === 'kick' && reason === 'revoked') void kick.change('inspect');
         status.value = reason === 'limited' ? t.value.trafficLimit : t.value.liveEnded;
       },
     );
