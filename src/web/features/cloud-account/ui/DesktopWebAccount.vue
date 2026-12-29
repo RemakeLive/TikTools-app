@@ -7,6 +7,9 @@ import { isLocale } from '@/shared/i18n/supported-locales.ts';
 import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import { SettingsSection } from '@remakelive/ui';
+import IconArrowUpRight from '@/shared/ui/icon/icons/IconArrowUpRight.vue';
+import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
+import { desktopGoogleCopy, desktopGoogleLifetime } from '../model/desktop-google-copy.ts';
 import IconUser from '@/shared/ui/icon/icons/IconUser.vue';
 import { accessCopy, type AccessIssue } from '../model/access-copy.ts';
 import AccountAccessForm from './AccountAccessForm.vue';
@@ -17,7 +20,9 @@ type Summary = { id: string; revision: number };
 type Inventory = { signedIn: false } | { signedIn: true; documents: Summary[] };
 
 const { locale, t } = useI18n();
-const copy = computed(() => accessCopy[isLocale(locale.value) ? locale.value : 'en']);
+const language = computed(() => isLocale(locale.value) ? locale.value : 'en');
+const copy = computed(() => accessCopy[language.value]);
+const google = computed(() => desktopGoogleCopy[language.value]);
 const client = useControlClient();
 const session = ref<Session>();
 const busy = ref(false);
@@ -106,6 +111,73 @@ async function authenticate(email: string, password: string, registering: boolea
   }
 }
 
+const waiting = ref(false);
+const code = ref('');
+const validCode = computed(() => /^[a-f0-9]{32}$/.test(code.value.trim()));
+const googleError = ref('');
+let deadline: ReturnType<typeof setTimeout> | undefined;
+
+function resetGoogle() {
+  clearTimeout(deadline);
+  code.value = '';
+  waiting.value = false;
+  googleError.value = '';
+}
+
+async function cancelGoogle() {
+  if (busy.value || !waiting.value) return;
+  resetGoogle();
+  busy.value = true;
+  try {
+    await update(await client.call<Session>('ui.webAccount.googleCancel', {}));
+  } catch {
+    issue.value = 'backendUnavailable';
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function googleAccess() {
+  if (busy.value || (waiting.value && !validCode.value)) return;
+  busy.value = true;
+  issue.value = undefined;
+  googleError.value = '';
+  try {
+    if (waiting.value) {
+      const value = code.value.trim();
+      code.value = '';
+      const result = await client.call<Session>('ui.webAccount.googleComplete', { code: value });
+      if (!result.signedIn) throw new Error();
+      resetGoogle();
+      await update(result);
+    } else {
+      const result = await client.call<{ started: boolean }>('ui.webAccount.googleBegin', { locale: language.value });
+      if (!result.started) throw new Error();
+      if (disposed) {
+        void client.call('ui.webAccount.googleCancel', {}).catch(() => undefined);
+        return;
+      }
+      waiting.value = true;
+      deadline = setTimeout(() => {
+        if (!busy.value) void cancelGoogle();
+      }, desktopGoogleLifetime);
+    }
+  } catch (error) {
+    const reason = error instanceof ControlCallError ? error.code : undefined;
+    if (reason === 'already_signed_in') {
+      resetGoogle();
+      busy.value = false;
+      await refresh();
+      return;
+    }
+    const problem = reason === 'rate_limited' ? 'loginLimited' : 'backendUnavailable';
+    if (waiting.value) googleError.value = reason === 'invalid_desktop_code' ? google.value.invalid : copy.value[problem];
+    else issue.value = problem;
+  } finally {
+    busy.value = false;
+  }
+}
+
 async function signOut() {
   if (busy.value) return;
   busy.value = true;
@@ -128,6 +200,8 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   disposed = true;
+  if (waiting.value && !busy.value) void client.call('ui.webAccount.googleCancel', {}).catch(() => undefined);
+  resetGoogle();
   clearTimeout(expiry);
 });
 </script>
@@ -163,10 +237,40 @@ onBeforeUnmount(() => {
           <BaseButton v-if="issue" :disabled="busy" @click="refresh">{{ t('connections.explore.retry') }}</BaseButton>
           <BaseButton v-if="issue" :disabled="busy" @click="signOut">{{ copy.signOut }}</BaseButton>
         </div>
-        <AccountAccessForm v-else v-model:issue="issue" desktop :busy="busy" :authenticate="authenticate" />
+        <form
+          v-else-if="waiting" class="rm-account-form" aria-labelledby="google-title"
+          :aria-busy="busy" @submit.prevent="googleAccess"
+        >
+          <div>
+            <h2 id="google-title">{{ google.start }}</h2>
+            <p id="google-hint">{{ google.browser }}</p>
+          </div>
+          <div class="rm-account-form__field">
+            <label for="desktop-code">{{ google.code }}</label>
+            <BaseTextField
+              id="desktop-code" v-model="code" required autofocus autocomplete="one-time-code"
+              :readonly="busy" :spellcheck="false" aria-describedby="google-hint"
+            />
+          </div>
+          <p v-if="googleError" role="alert">{{ googleError }}</p>
+          <BaseButton type="submit" variant="primary" block :disabled="busy || !validCode">
+            {{ busy ? copy.signingIn : copy.signIn }}
+          </BaseButton>
+          <BaseButton type="button" variant="ghost" :disabled="busy" @click="cancelGoogle">
+            {{ t('common.cancel') }}
+          </BaseButton>
+        </form>
+        <AccountAccessForm v-else v-model:issue="issue" desktop :busy="busy" :authenticate="authenticate">
+          <template #providers>
+            <BaseButton type="button" block :disabled="busy" @click="googleAccess">
+              <template #icon><IconArrowUpRight /></template>
+              {{ google.start }}
+            </BaseButton>
+          </template>
+        </AccountAccessForm>
       </SettingsSection>
       <p v-if="session?.signedIn && issue" role="alert">{{ copy[issue] }}</p>
-      <BaseButton v-if="hasTools" class="desktop-account__switch" :disabled="busy" @click="toolsSelected = true">
+      <BaseButton v-if="hasTools && !waiting" class="desktop-account__switch" :disabled="busy" @click="toolsSelected = true">
         {{ copy.cloudTools }}
       </BaseButton>
     </template>

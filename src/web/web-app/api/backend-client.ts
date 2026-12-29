@@ -20,10 +20,12 @@ export interface GoogleChallenge {
   nonce: string;
 }
 
-export class GoogleLink {
+export interface DesktopGrant { code: string; email: string }
+
+export class GoogleLink<T = WebSession & { email: string }> {
   constructor(
     readonly email: string,
-    readonly confirm: (password: string) => Promise<WebSession & { email: string }>,
+    readonly confirm: (password: string) => Promise<T>,
   ) {}
 }
 
@@ -75,7 +77,7 @@ export class WebBackendClient {
     this.#token = token;
   }
 
-  async #request(path: string, init: RequestInit, expected: number, onConflict?: (body: unknown) => GoogleLink): Promise<unknown> {
+  async #request(path: string, init: RequestInit, expected: number, onConflict?: (body: unknown) => GoogleLink<unknown>): Promise<unknown> {
     const token = this.#token;
     const ensureCurrent = () => {
       // Logout can finish after the local account has already been cleared.
@@ -149,8 +151,25 @@ export class WebBackendClient {
   }
 
   async googleSession(credential: string, nonce: string) {
+    return this.#googleExchange({ credential, nonce }, data => this.#verifiedSession(data));
+  }
+
+  async googleDesktop(credential: string, nonce: string, challenge: string) {
+    return this.#googleExchange({ credential, nonce, desktop_challenge: challenge }, (data): DesktopGrant => {
+      if (!isPlainRecord(data) || typeof data.email !== 'string' || !data.email.trim()
+        || typeof data.code !== 'string' || !/^[a-f0-9]{32}$/.test(data.code) || 'token' in data) {
+        throw new WebBackendError(200, 'Invalid desktop grant.');
+      }
+      return { email: data.email, code: data.code };
+    });
+  }
+
+  async #googleExchange<T>(
+    body: { credential: string; nonce: string; desktop_challenge?: string },
+    accept: (data: unknown) => T,
+  ): Promise<T | GoogleLink<T>> {
     const data = await this.#request('/v1/google/session', {
-      method: 'POST', body: JSON.stringify({ credential, nonce }),
+      method: 'POST', body: JSON.stringify(body),
     }, 200, payload => {
       if (!isPlainRecord(payload) || typeof payload.email !== 'string' || !payload.email.trim()
         || typeof payload.link_token !== 'string' || !/^[0-9a-f]{64}$/.test(payload.link_token)) {
@@ -158,12 +177,12 @@ export class WebBackendClient {
       }
       // Keep the short-lived ticket out of the UI, storage and URL.
       const ticket = payload.link_token;
-      return new GoogleLink(payload.email, async password => this.#verifiedSession(await this.#request('/v1/google/link', {
+      return new GoogleLink<T>(payload.email, async password => accept(await this.#request('/v1/google/link', {
         method: 'POST', body: JSON.stringify({ link_token: ticket, password }),
       }, 200)));
     });
     if (data instanceof GoogleLink) return data;
-    return this.#verifiedSession(data);
+    return accept(data);
   }
 
   #verifiedSession(data: unknown) {

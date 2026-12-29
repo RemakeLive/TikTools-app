@@ -181,3 +181,55 @@ it('still lets the user sign out locally when the session check is offline', asy
   expect(wrapper.get('[role=status]').text()).toContain('Server sign-out could not be confirmed');
   expect(wrapper.get<HTMLInputElement>('#login-password').element.value).toBe('');
 });
+
+const launch = '.account-access__providers button';
+const codeField = '#desktop-code';
+const grant = 'ab'.repeat(16);
+
+it('starts Google without forwarding passwords and exchanges only a complete code', async () => {
+  const { wrapper, calls } = await setup(method => {
+    if (method === RPC.webAccountGoogleBegin) return { started: true };
+    if (method === RPC.webAccountGoogleComplete) return signedIn;
+    if (method === RPC.webAccountDocuments) return inventory;
+    return signedOut;
+  });
+  await wrapper.get('#login-password').setValue(valid);
+  await wrapper.get(launch).trigger('click');
+  await flushPromises();
+  expect(calls.at(-1)).toEqual({ method: RPC.webAccountGoogleBegin, params: { locale: 'en' } });
+  expect(wrapper.find('#login-password').exists()).toBe(false);
+  await wrapper.get(codeField).setValue('bad');
+  await wrapper.get('form').trigger('submit');
+  expect(calls).toHaveLength(2);
+  await wrapper.get(codeField).setValue(' ' + grant + ' ');
+  await wrapper.get('form').trigger('submit');
+  await flushPromises();
+  expect(calls.at(-2)).toEqual({ method: RPC.webAccountGoogleComplete, params: { code: grant } });
+  expect(calls.at(-1)?.method).toBe(RPC.webAccountDocuments);
+  expect(wrapper.text()).toContain(email);
+  expect(wrapper.find(codeField).exists()).toBe(false);
+});
+
+it('clears rejected codes and cancels when the user leaves', async () => {
+  const { wrapper, calls } = await setup(method => {
+    if (method === RPC.webAccountGoogleBegin) return { started: true };
+    if (method === RPC.webAccountGoogleComplete) throw new ControlCallError('invalid_desktop_code', grant);
+    return signedOut;
+  });
+  await wrapper.get(launch).trigger('click');
+  await flushPromises();
+  await wrapper.get(codeField).setValue(grant);
+  await wrapper.get('form').trigger('submit');
+  await flushPromises();
+  expect(wrapper.get('[role=alert]').text()).toContain('invalid or expired');
+  expect(wrapper.get<HTMLInputElement>(codeField).element.value).toBe('');
+  expect(wrapper.html()).not.toContain(grant);
+  await wrapper.get('button[type=button]').trigger('click');
+  await flushPromises();
+  expect(calls.at(-1)?.method).toBe(RPC.webAccountGoogleCancel);
+  expect(wrapper.get(launch).text()).toContain('Google');
+  await wrapper.get(launch).trigger('click');
+  await flushPromises();
+  wrapper.unmount();
+  expect(calls.at(-1)?.method).toBe(RPC.webAccountGoogleCancel);
+});

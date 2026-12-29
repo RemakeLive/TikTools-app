@@ -458,3 +458,14 @@ a.web-download {
   border: 0;
   border-radius: var(--radius-sm);
 }
+
+.web-desktop-code {
+  background: var(--color-bg-field);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  font-size: var(--font-size-lg);
+  overflow-wrap: anywhere;
+  text-align: center;
+  user-select: all;
+}

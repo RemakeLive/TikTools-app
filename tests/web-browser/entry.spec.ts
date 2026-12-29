@@ -153,6 +153,10 @@ async function googleFixture(page: Page) {
     return { token, expires_at: Number(expiry) };
   });
   await controller.close();
+  return { session, ...await googleButton(page) };
+}
+
+async function googleButton(page: Page) {
   const nonce = 'a'.repeat(64);
   const credential = 'fixture-google-credential';
   await page.route('**/v1/auth/providers', route => route.fulfill({ json: { google: true } }));
@@ -172,7 +176,7 @@ async function googleFixture(page: Page) {
     } } };`,
   }));
 
-  return { session, credential, nonce };
+  return { credential, nonce };
 }
 
 test('Google sign-in is isolated and an existing password account is never linked implicitly', async ({ page }) => {
@@ -361,4 +365,49 @@ test('selecting Google for deletion uses a dedicated challenge and requires a fi
     { credential, nonce: deletionNonce, confirm: 'DELETE' },
     { credential, nonce: retryNonce, confirm: 'DELETE' },
   ]);
+});
+
+const desktopPage = entry.replace('/?', '/login.html?') + '#desktop-google=';
+const desktopProof = 'd'.repeat(64);
+
+test('desktop linking returns a code and preserves the browser session', async ({ page }) => {
+  const { nonce, credential } = await googleButton(page);
+  const ticket = 'e'.repeat(64);
+  const code = 'f'.repeat(32);
+  const requests: unknown[] = [];
+  await page.addInitScript(() => sessionStorage.setItem('tiktools-web-session', 'existing'));
+  await page.route('**/v1/google/session', route => {
+    requests.push(route.request().postDataJSON(), route.request().headers().authorization);
+    return route.fulfill({ status: 409, json: { email: hostedAccount.email, link_token: ticket } });
+  });
+  await page.route('**/v1/google/link', route => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({ json: { email: hostedAccount.email, code } });
+  });
+  await page.goto(desktopPage + desktopProof);
+  await page.frameLocator('iframe[title="Google"]').getByRole('button').click();
+  await page.getByLabel('Studio password').fill('password-fixture');
+  await page.getByRole('button', { name: 'Link Google' }).click();
+  await expect(page.locator('code')).toHaveText(code);
+  expect(requests).toEqual([
+    { credential, nonce, desktop_challenge: desktopProof }, undefined,
+    { link_token: ticket, password: 'password-fixture' },
+  ]);
+  expect(await page.evaluate(() => sessionStorage.getItem('tiktools-web-session'))).toBe('existing');
+  expect(new URL(page.url()).hash).toBe('#desktop-google');
+  await page.reload();
+  await expect(page.getByRole('status')).toContainText('Start sign-in again');
+  await expect(page.locator('code, iframe, input')).toHaveCount(0);
+});
+
+test('desktop login rejects a browser session response', async ({ page }) => {
+  await googleButton(page);
+  await page.route('**/v1/google/session', route => route.fulfill({
+    json: { ...hostedAccount, token: 'browser-only', expires_at: 2000000000 },
+  }));
+  await page.goto(desktopPage + desktopProof);
+  await page.frameLocator('iframe[title="Google"]').getByRole('button').click();
+  await expect(page.getByRole('alert')).toContainText('unavailable');
+  expect(await page.evaluate(() => sessionStorage.getItem('tiktools-web-session'))).toBeNull();
+  await expect(page.locator('code')).toHaveCount(0);
 });
