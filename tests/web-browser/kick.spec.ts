@@ -53,4 +53,13 @@ test('Kick restores the authorized channel and reconnects only by request', asyn
   await page.reload();
   await expect(channel).toHaveValue('sample-channel');
   await expect(form.getByRole('button', { name: 'Connect', exact: true })).toBeEnabled();
+
+  // A saved guest selection takes precedence over the account's own channel.
+  await channel.fill('guest-channel');
+  await form.getByRole('button', { name: 'Connect', exact: true }).click();
+  await expect(feed).toContainText('500 KICKs');
+  await page.reload();
+  await expect(form.getByText('Revoke Kick access')).toBeVisible();
+  await expect(channel).toHaveValue('guest-channel');
+  await expect(form.getByRole('button', { name: 'Connect', exact: true })).toBeEnabled();
 });

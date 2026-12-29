@@ -111,3 +111,16 @@ test('Kick gifts retain their exact currency and note while channel points never
   });
   activity.reset(true);
 });
+
+test('approval of a pending reward with the same identity appears exactly once', () => {
+  const { activity } = session();
+  const reward = {
+    type: 'redemption', msgId: 'same', isHistory: false, user: { uniqueId: 'kick:27', nickname: 'Ana' },
+    rewardTitle: 'Wave', cost: 20, comment: '',
+  } as const;
+  const accepted = { ...reward, status: 'accepted' } as const;
+  expect(activity.push('42', { ...reward, status: 'pending' })).toBe(true);
+  expect(activity.push('42', accepted)).toBe(true);
+  expect(activity.push('42', accepted)).toBe(false);
+  activity.reset(true);
+});

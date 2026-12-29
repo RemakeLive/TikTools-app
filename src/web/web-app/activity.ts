@@ -155,6 +155,8 @@ export function useWebActivity() {
       row.i18nParams = { amount: event.giftAmount, unit: 'KICKs', comment: row.text };
     }
     if (event.type === 'redemption') {
+      // Relays may reuse the redemption ID across approval transitions.
+      row.msgId = event.status + ':' + event.msgId;
       row.text = [event.rewardTitle, event.comment].filter(Boolean).join(' · ');
       row.i18nParams = { title: event.rewardTitle, cost: event.cost, status: event.status, comment: event.comment };
     }
