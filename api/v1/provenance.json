@@ -1,9 +1,9 @@
 {
   "version": 1,
   "generatedFrom": "remakelive-studio",
-  "sourceCommit": "de2d2cea4f4465a61247693100abddb23dec6ca0",
+  "sourceCommit": "175ed0d556bee30dfc569b94500bc210e66b0b1b",
   "files": {
-    "v1/site-api.json": "7cc1f015e50a2c87b1353c833c03ae80aaac11e99c5d2fc2d571f08d65c0ab97",
+    "v1/site-api.json": "ed18c4fc36027071cadfc723201e94474973a0a20e3c634d4449bc7a00e250d6",
     "v1/contracts/control-api.json": "ca1a50380a33ef67a07f54cdce1481025b285d9519d9d88e75e24d1dd16d288b",
     "v1/contracts/cli-help.json": "ce05bd03172f1616d094ce805a16f301017d769aeccbe906332c9e92f19349ea",
     "v1/contracts/provenance.json": "5c23a6e26ac631d0e9c65a099345c73c3758a997233a43ae2447c263665a3cff",

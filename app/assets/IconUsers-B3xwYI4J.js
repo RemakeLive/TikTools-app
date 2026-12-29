@@ -1,0 +1,1 @@
+import{I as e,J as t}from"./icons-2g968RJr.js";var n=t,r=e;export{n,r as t};

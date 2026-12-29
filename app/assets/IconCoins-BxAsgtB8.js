@@ -1,1 +1,0 @@
-import{F as e,w as t}from"./icons-BHPEvF2E.js";var n=t,r=e;export{n,r as t};

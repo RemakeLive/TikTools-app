@@ -1,1 +1,0 @@
-var e=`RemakeLive Studio`,t=`https://github.com/RemakeLive/remakelive-studio/releases`;export{e as n,t};
