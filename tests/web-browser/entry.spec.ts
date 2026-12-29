@@ -331,23 +331,34 @@ test('selecting Google for deletion uses a dedicated challenge and requires a fi
     },
   }));
   const deletionNonce = 'b'.repeat(nonce.length);
-  await page.route('**/v1/account/delete/challenge', route => route.fulfill({
-    json: { nonce: deletionNonce, client_id: 'fixture.apps.googleusercontent.com' },
-  }));
+  const retryNonce = 'c'.repeat(nonce.length);
   const submissions: unknown[] = [];
+  await page.route('**/v1/account/delete/challenge', route => route.fulfill({
+    json: { nonce: submissions.length ? retryNonce : deletionNonce, client_id: 'fixture.apps.googleusercontent.com' },
+  }));
   await page.route('**/v1/account/delete', route => {
     submissions.push(route.request().postDataJSON());
-    return route.fulfill({ status: 204 });
+    return route.fulfill({ status: submissions.length === 1 ? 429 : 204 });
   });
   await openTab(page, 'Settings');
   await page.getByRole('tab', { name: 'Account & Cloud' }).click();
   await page.getByRole('button', { name: 'Delete account' }).click();
   const dialog = page.getByRole('dialog', { name: 'Delete account' });
   await dialog.getByRole('checkbox').click();
-  await dialog.frameLocator('iframe[title="Google"]').getByRole('button').click();
+  const google = dialog.frameLocator('iframe[title="Google"]').getByRole('button');
+  await google.click();
   await expect(dialog).toContainText('Google account selected');
   expect(submissions).toEqual([]);
-  await dialog.getByRole('button', { name: 'Delete account' }).click();
+  const remove = dialog.getByRole('button', { name: 'Delete account' });
+  await remove.click();
+  await expect(dialog.getByRole('alert')).toContainText('Too many attempts');
+  await expect(remove).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Try Google again' }).click();
+  await google.click();
+  await remove.click();
   await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
-  expect(submissions).toEqual([{ credential, nonce: deletionNonce, confirm: 'DELETE' }]);
+  expect(submissions).toEqual([
+    { credential, nonce: deletionNonce, confirm: 'DELETE' },
+    { credential, nonce: retryNonce, confirm: 'DELETE' },
+  ]);
 });

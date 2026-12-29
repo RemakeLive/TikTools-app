@@ -118,8 +118,11 @@ async function remove() {
           />
           <template v-if="useGoogle && google">
             <p v-if="selected" role="status">{{ copy.ready }}</p>
+            <BaseButton v-else-if="error" @click="error = undefined">
+              {{ accessCopy[language].retryGoogle }}
+            </BaseButton>
             <GoogleAccess
-              v-else-if="error !== 'wait'" :locale="language" :busy="pending" :challenge="google"
+              v-else :locale="language" :busy="pending" :challenge="google"
               :authenticate="selectGoogle" :retry-after-ms="105_000"
             />
           </template>
