@@ -13,6 +13,7 @@ import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import IconDownload from '@/shared/ui/icon/icons/IconDownload.vue';
 import { WebBackendError } from '@/web-app/api/backend-client.ts';
 import type { HostedMembership, HostedPlan } from '@/web-app/api/plan.ts';
+import ChangePasswordButton from './ChangePasswordButton.vue';
 import GoogleAccess from '@/web-app/GoogleAccess.vue';
 import { accessCopy } from '../model/access-copy.ts';
 import { privacyCopy } from '../model/privacy-copy.ts';
@@ -96,6 +97,9 @@ async function remove() {
     <template #icon><IconShield /></template>
     <div class="hosted-privacy__row">
       <p class="cloud-account__muted">{{ copy.hint }}</p>
+      <ChangePasswordButton
+        v-if="membership.hasPassword && api.changePassword" :email="membership.email" :change="api.changePassword"
+      />
       <BaseButton @click="download">
         <template #icon><IconDownload :size="16" /></template>
         {{ copy.download }}

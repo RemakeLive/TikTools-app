@@ -1,5 +1,7 @@
 //! Optional Web account for the owner WebView. The desktop Cloud connection
 //! (browser login, keychain and sync) never sees these credentials or sessions.
+mod password;
+
 use reqwest::StatusCode;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -46,6 +48,14 @@ enum Command {
     Login(SignIn),
     #[serde(rename = "ui.webAccount.register")]
     Register(SignIn),
+    #[serde(rename = "ui.webAccount.passwordOptions")]
+    PasswordOptions(Empty),
+    #[serde(rename = "ui.webAccount.passwordRequest")]
+    PasswordRequest(password::Request),
+    #[serde(rename = "ui.webAccount.passwordReset")]
+    PasswordReset(password::Reset),
+    #[serde(rename = "ui.webAccount.passwordChange")]
+    PasswordChange(password::Change),
     #[serde(rename = "ui.webAccount.googleBegin")]
     GoogleBegin(GoogleBegin),
     #[serde(rename = "ui.webAccount.googleComplete")]
@@ -180,6 +190,8 @@ impl WebAccount {
                 command,
                 Command::Login(_)
                     | Command::Register(_)
+                    | Command::PasswordRequest(_)
+                    | Command::PasswordReset(_)
                     | Command::GoogleBegin(_)
                     | Command::GoogleComplete(_)
             )
@@ -190,6 +202,21 @@ impl WebAccount {
             ));
         }
         let (input, action) = match command {
+            Command::PasswordOptions(_) => {
+                let has_password = password::has_password(slot).await?;
+                // Public provider discovery must not block the next sign-in.
+                drop(state);
+                return self.password_options(has_password).await;
+            }
+            Command::PasswordRequest(input) => {
+                *pending = None;
+                return self.password_request(input).await;
+            }
+            Command::PasswordReset(input) => {
+                *pending = None;
+                return self.password_reset(input).await;
+            }
+            Command::PasswordChange(input) => return password::change(slot, input).await,
             Command::GoogleBegin(input) => {
                 *pending = Some(self.google_begin(&input.locale)?);
                 return Ok(json!({"started":true}));

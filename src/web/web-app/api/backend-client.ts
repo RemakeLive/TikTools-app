@@ -121,9 +121,30 @@ export class WebBackendClient {
     return this.#acceptSession(payload);
   }
 
-  async hasGoogle(signal: AbortSignal): Promise<boolean> {
+  async authProviders(signal: AbortSignal) {
     const data = await this.#request('/v1/auth/providers', { method: 'GET', signal }, 200);
-    return isPlainRecord(data) && data.google === true;
+    return {
+      google: isPlainRecord(data) && data.google === true,
+      reset: isPlainRecord(data) && data.password_reset === true,
+    };
+  }
+
+  async requestPasswordReset(email: string) {
+    await this.#request('/v1/password/reset/request', {
+      method: 'POST', body: JSON.stringify({ email }),
+    }, 202);
+  }
+
+  async resetPassword(email: string, code: string, newPassword: string) {
+    await this.#request('/v1/password/reset/confirm', {
+      method: 'POST', body: JSON.stringify({ email, code, new_password: newPassword }),
+    }, 204);
+  }
+
+  async changePassword(currentPassword: string, newPassword: string) {
+    await this.#request('/v1/account/password', {
+      method: 'POST', body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+    }, 204);
   }
 
   async googleChallenge(signal: AbortSignal): Promise<GoogleChallenge> {

@@ -5,6 +5,7 @@ mod contract;
 pub use contract::*;
 mod desktop_google;
 pub use desktop_google::DesktopGoogle;
+mod password;
 
 use reqwest::{header::HeaderValue, RequestBuilder, StatusCode};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};

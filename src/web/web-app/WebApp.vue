@@ -115,20 +115,30 @@ const expiryKey = sessionKey + '-expiry';
 const displayEmailKey = sessionKey + '-email';
 const restoring = ref(Boolean(storage.getItem(sessionKey)));
 const googleState = ref<'hidden' | 'enabled' | 'retry'>('hidden');
+const passwordUpdated = ref(false);
+let recoveryAvailable = Promise.resolve(false);
+const recovery = {
+  mode: 'recover' as const,
+  available: () => recoveryAvailable,
+  request: (email: string) => client.requestPasswordReset(email),
+  reset: (email: string, code: string, password: string) => client.resetPassword(email, code, password),
+};
 const discoveryAttempt = ref(0);
 watch([signedIn, restoring, discoveryAttempt], ([open, waiting], _, onCleanup) => {
   googleState.value = 'hidden';
   if (open || waiting || (loginOnly && new URLSearchParams(location.search).get('resume') === '1')) return;
   const request = new AbortController();
   onCleanup(() => request.abort());
-  void client.hasGoogle(request.signal).then(enabled => {
-    if (!request.signal.aborted && enabled) googleState.value = 'enabled';
+  recoveryAvailable = client.authProviders(request.signal).then(providers => {
+    if (!request.signal.aborted && providers.google) googleState.value = 'enabled';
+    return providers.reset;
   }).catch(error => {
     // Servers without provider discovery still have a usable password form.
-    if (request.signal.aborted || !(error instanceof WebBackendError)) return;
+    if (request.signal.aborted || !(error instanceof WebBackendError)) return false;
     if (error.status === 0 || error.status === 408 || error.status === 429 || error.status >= 500) {
       googleState.value = 'retry';
     }
+    return false;
   });
 }, { immediate: true });
 
@@ -218,6 +228,13 @@ provide(hostedWorkspaceKey, {
   membership: {
     load: signal => client.getPlan(signal),
     deleteChallenge: signal => client.deleteChallenge(signal),
+    async changePassword(currentPassword, newPassword) {
+      const owner = account;
+      await client.changePassword(currentPassword, newPassword);
+      if (owner !== account) return;
+      resetWorkspace();
+      passwordUpdated.value = true;
+    },
     async deleteAccount(proof) {
       const owner = account;
       await client.deleteAccount(proof);
@@ -370,6 +387,7 @@ async function authenticate(
   method: 'google' | 'link' | 'register' | 'login',
 ): Promise<AccessIssue | undefined> {
   const registering = method === 'register';
+  passwordUpdated.value = false;
   const owner = ++account;
   busy.value = true;
   status.value = t.value.signingIn;
@@ -841,7 +859,7 @@ onUnmounted(() => configureAppStorage(undefined));
         v-if="pendingLink" :email="pendingLink.email" :locale="locale" :busy="busy"
         :confirm="linkGoogle" @cancel="cancelLink"
       />
-      <AccountAccessForm v-else v-model:issue="loginIssue" :busy="busy" :authenticate="signIn">
+      <AccountAccessForm v-else v-model:issue="loginIssue" :busy="busy" :authenticate="signIn" :recovery="recovery" :updated="passwordUpdated">
         <template v-if="googleState !== 'hidden'" #providers>
           <GoogleAccess
             v-if="googleState === 'enabled'"
