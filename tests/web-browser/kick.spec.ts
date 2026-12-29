@@ -70,6 +70,13 @@ test('Kick restores the authorized channel and reconnects only by request', asyn
     await configure.getByRole('combobox').click();
     await page.getByRole('option', { name: 'Wave', exact: true }).click();
     await configure.getByRole('button', { name: 'Apply', exact: true }).click();
+    await expect(conditions.getByRole('combobox', { name: 'Value', exact: true })).toHaveValue('Wave');
+    await templates.click();
+    await dialog.getByRole('button', { name: 'Minimum reward cost' }).click();
+    const cost = page.getByRole('dialog', { name: /Configure Minimum reward cost/i });
+    await cost.getByRole('combobox').click();
+    await page.getByRole('option', { name: '250', exact: true }).click();
+    await cost.getByRole('button', { name: 'Apply', exact: true }).click();
     await expect(conditions.getByRole('alert')).toHaveCount(0);
     await editor.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(editor.getByRole('button', { name: 'Delete…' })).toBeEnabled();
