@@ -179,7 +179,7 @@ export default {
       events: '{limit} eventos',
       beta: 'Tus 30 días de Pro por la beta terminan el {expires}.',
       supporter: 'Tu acceso a Pro por apoyar el proyecto termina el {expires}.',
-      donation: 'Si donas en Ko-fi, envía el ID de tu cuenta solo por mensaje privado. Sumamos 60 días de Pro tras la revisión manual.',
+      supportHint: 'Si necesitas ayuda con tu plan, comparte el ID de tu cuenta en privado con soporte.',
       copyId: 'Copiar ID de cuenta',
       show: 'Ver detalle',
       hide: 'Ocultar',

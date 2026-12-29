@@ -107,7 +107,7 @@ onBeforeUnmount(() => {
     </p>
     <template v-if="membership" #footer>
       <div class="hosted-plan__support">
-        <p class="cloud-account__muted">{{ t('account.plan.donation') }}</p>
+        <p class="cloud-account__muted">{{ t('account.plan.supportHint') }}</p>
         <BaseButton @click="copyAccountId">
           <template #icon><IconCopy :size="16" /></template>
           {{ t('account.plan.copyId') }}

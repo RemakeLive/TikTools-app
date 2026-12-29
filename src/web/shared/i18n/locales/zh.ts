@@ -177,7 +177,7 @@ export default {
       events: '{limit} 个事件',
       beta: '测试期赠送的 30 天 Pro 权限将于 {expires} 到期。',
       supporter: '感谢支持项目，你的 Pro 权限将于 {expires} 到期。',
-      donation: '在 Ko-fi 捐赠时，请仅通过私信发送账号 ID。人工审核通过后将增加 60 天 Pro 使用期限。',
+      supportHint: '如需套餐帮助，请私下向客服提供你的账号 ID。',
       copyId: '复制账号 ID',
       show: "查看详情",
       hide: "收起",

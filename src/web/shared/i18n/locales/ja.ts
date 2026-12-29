@@ -177,7 +177,7 @@ export default {
       events: '{limit} 件',
       beta: 'ベータ特典の Pro（30 日間）は {expires} に終了します。',
       supporter: '支援特典の Pro は {expires} に終了します。',
-      donation: 'Ko-fi で寄付する際は、非公開メッセージでのみアカウント ID を送ってください。担当者が確認後、Pro の利用期間を 60 日延長します。',
+      supportHint: 'プランについてのお問い合わせは、サポートにアカウント ID を非公開でお伝えください。',
       copyId: 'アカウント ID をコピー',
       show: "詳細を表示",
       hide: "閉じる",

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { hostedAccount } from '../shared/hosted-account.ts';
 import { entry, openController, openTab, signIn } from './workspace.ts';
 
 for (const document of ['plugin.html', 'overlay.html']) {
@@ -150,7 +151,15 @@ test('Google sign-in is isolated and an existing password account is never linke
   }));
   await page.route('**/v1/google/session', route => {
     submitted.push(route.request().postDataJSON());
-    return route.fulfill({ status: 409, json: {} });
+    if (submitted.length === 1) return route.fulfill({ status: 409, json: {} });
+    const hour = 60 * 60;
+    const expires = Math.floor(Date.now() / 1000) + hour;
+    return route.fulfill({ json: { ...hostedAccount, token: 'fixture-web-session', expires_at: expires } });
+  });
+  await page.route('**/v1/catalog', route => route.fulfill({ json: [] }));
+  await page.route('**/v1/documents', route => {
+    const auth = route.request().headers().authorization;
+    return route.fulfill({ status: auth === 'Bearer fixture-web-session' ? 200 : 401, json: [] });
   });
   await page.route('https://accounts.google.com/gsi/client', route => route.fulfill({
     contentType: 'application/javascript',
@@ -174,7 +183,11 @@ test('Google sign-in is isolated and an existing password account is never linke
   expect(submitted).toEqual([{ credential, nonce }]);
   await expect(page.getByLabel('Password')).toBeEnabled();
   await page.getByRole('button', { name: 'Try Google again' }).click();
-  await expect(button).toBeVisible();
+  await button.click();
+  await expect(page.getByRole('textbox', { name: 'Creator', exact: true })).toBeVisible();
+  await expect(page.locator('iframe[title="Google"]')).toHaveCount(0);
+  const stored = await page.evaluate(() => sessionStorage.getItem('tiktools-web-session'));
+  expect(stored).toBe('fixture-web-session');
 });
 
 test('a transient provider failure allows one manual retry and disabled Google never loads', async ({ page }) => {
