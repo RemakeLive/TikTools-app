@@ -55,8 +55,8 @@ repository = "https://github.com/RemakeLive/remakelive-studio"
 homepage = "https://remakelive.stream/remakelive-studio/"
 
 [workspace.dependencies]
-cloud-client = { git = "https://github.com/RemakeLive/RemakeBackend.git", rev = "30419e9bbc1673d1336ce4ba6f4724d398f40c9a" }
-cloud-contracts = { git = "https://github.com/RemakeLive/RemakeBackend.git", rev = "30419e9bbc1673d1336ce4ba6f4724d398f40c9a" }
+cloud-client = { git = "https://github.com/RemakeLive/RemakeBackend.git", rev = "1e7a8c1c6a19fc500252b8fd85bc50cd68ff15aa" }
+cloud-contracts = { git = "https://github.com/RemakeLive/RemakeBackend.git", rev = "1e7a8c1c6a19fc500252b8fd85bc50cd68ff15aa" }
 remakelive-host = { git = "https://github.com/RemakeLive/host-runtime", rev = "ef5f3cab59271fd54348f4f81c5665d4b67ca92f", default-features = false }
 remakelive-native = { git = "https://github.com/RemakeLive/host-runtime", rev = "ef5f3cab59271fd54348f4f81c5665d4b67ca92f" }
 remakelive-webview = { git = "https://github.com/RemakeLive/host-runtime", rev = "ef5f3cab59271fd54348f4f81c5665d4b67ca92f" }
