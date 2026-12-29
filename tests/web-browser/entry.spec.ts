@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { hostedAccount } from '../shared/hosted-account.ts';
 import { entry, openController, openTab, signIn } from './workspace.ts';
 
@@ -141,7 +141,7 @@ test('the shared workspace clears tab searches when another account opens in the
   expect(errors).toEqual([]);
 });
 
-test('Google sign-in is isolated and an existing password account is never linked implicitly', async ({ page }) => {
+async function googleFixture(page: Page) {
   // Only the Google exchange is simulated. Documents and the automatic LIVE
   // directory lookup must use a session accepted by the disposable backend.
   const controller = await page.context().newPage();
@@ -155,16 +155,10 @@ test('Google sign-in is isolated and an existing password account is never linke
   await controller.close();
   const nonce = 'a'.repeat(64);
   const credential = 'fixture-google-credential';
-  const submitted: unknown[] = [];
   await page.route('**/v1/auth/providers', route => route.fulfill({ json: { google: true } }));
   await page.route('**/v1/google/challenge', route => route.fulfill({
     json: { nonce, client_id: 'fixture.apps.googleusercontent.com' },
   }));
-  await page.route('**/v1/google/session', route => {
-    submitted.push(route.request().postDataJSON());
-    if (submitted.length === 1) return route.fulfill({ status: 409, json: {} });
-    return route.fulfill({ json: { ...hostedAccount, ...session } });
-  });
   await page.route('https://accounts.google.com/gsi/client', route => route.fulfill({
     contentType: 'application/javascript',
     body: `window.google = { accounts: { id: {
@@ -177,6 +171,18 @@ test('Google sign-in is isolated and an existing password account is never linke
       }
     } } };`,
   }));
+
+  return { session, credential, nonce };
+}
+
+test('Google sign-in is isolated and an existing password account is never linked implicitly', async ({ page }) => {
+  const { session, credential, nonce } = await googleFixture(page);
+  const submitted: unknown[] = [];
+  await page.route('**/v1/google/session', route => {
+    submitted.push(route.request().postDataJSON());
+    if (submitted.length === 1) return route.fulfill({ status: 409, json: {} });
+    return route.fulfill({ json: { ...hostedAccount, ...session } });
+  });
 
   await page.goto(entry);
   const button = page.frameLocator('iframe[title="Google"]').getByRole('button');
@@ -194,6 +200,70 @@ test('Google sign-in is isolated and an existing password account is never linke
   expect(stored).toBe(true);
   await page.reload();
   await expect(page.locator('#live-handle')).toBeVisible();
+});
+
+test('a matching Google address requires an explicit password confirmation before opening Studio', async ({ page }) => {
+  const { session } = await googleFixture(page);
+  const tickets = ['a', 'b', 'c'].map(letter => letter.repeat(64));
+  const confirmations: unknown[] = [];
+  let offers = 0;
+  await page.route('**/v1/google/session', route => route.fulfill({
+    status: 409, json: { email: hostedAccount.email, link_token: tickets[offers++] },
+  }));
+  await page.route('**/v1/google/link', route => {
+    confirmations.push(route.request().postDataJSON());
+    if (confirmations.length === 1) return route.fulfill({ status: 401, json: {} });
+    return route.fulfill({ json: { ...hostedAccount, ...session } });
+  });
+
+  await page.setViewportSize({ width: 360, height: 700 });
+  await page.goto(entry);
+  const google = page.frameLocator('iframe[title="Google"]').getByRole('button');
+  const password = page.getByLabel('Studio password', { exact: true });
+  const link = page.getByRole('button', { name: 'Link Google' });
+
+  await test.step('Google is first and cancel discards the offer', async () => {
+    await expect(google).toBeVisible();
+    const frame = page.locator('iframe[title="Google"]');
+    expect(await frame.evaluate(el => {
+      const email = document.getElementById('login-email');
+      return email && el.getBoundingClientRect().bottom < email.getBoundingClientRect().top
+        && document.documentElement.scrollWidth <= innerWidth && el.clientWidth <= 400;
+    })).toBe(true);
+    await google.click();
+    await expect(password).toBeFocused();
+    await expect(page.getByLabel('Email')).toHaveValue(hostedAccount.email);
+    await expect(page.getByLabel('Email')).not.toBeEditable();
+    await expect(link).toBeDisabled();
+    await expect(frame).toHaveCount(0);
+    await expect(page.locator('#live-handle')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByLabel('Email')).toBeFocused();
+    expect(confirmations).toEqual([]);
+  });
+
+  await test.step('wrong password discards the ticket and never signs in', async () => {
+    await google.click();
+    await password.fill('incorrect');
+    await link.click();
+    await expect(page.getByText(/Choose Google again/)).toBeVisible();
+    await expect(page.locator('#login-password')).toHaveValue('');
+    await expect(page.locator('#live-handle')).toHaveCount(0);
+    expect(confirmations).toEqual([{ password: 'incorrect', link_token: tickets[1] }]);
+  });
+
+  await test.step('a fresh proof opens the original workspace and stores only the session', async () => {
+    await google.click();
+    await password.fill('fixture-password');
+    await password.press('Enter');
+    await expect(page.locator('#live-handle')).toBeVisible();
+    expect(confirmations).toHaveLength(2);
+    expect(confirmations[1]).toEqual({ password: 'fixture-password', link_token: tickets[2] });
+    expect(await page.evaluate(values => {
+      const saved = JSON.stringify([localStorage, sessionStorage, location.href]);
+      return values.some(value => saved.includes(value));
+    }, [...tickets, 'fixture-password'])).toBe(false);
+  });
 });
 
 test('a transient provider failure allows one manual retry and disabled Google never loads', async ({ page }) => {

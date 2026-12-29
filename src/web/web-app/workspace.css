@@ -24,7 +24,7 @@ body #app { overflow: auto; }
 .web-app .web-heading { justify-content: space-between; }
 .web-heading h1 { font-size: 1rem; margin: 0; }
 .web-heading h1 { display: flex; align-items: center; gap: var(--space-4); }
-.web-heading h1::before { content: ''; width: 26px; height: 26px; background: url('../icon.svg') center/contain no-repeat; }
+.web-heading h1::before { content: ''; width: 26px; height: 26px; background: url('../shared/ui/icon/studio-signal.svg') center/contain no-repeat; }
 .web-app p { margin: 0; color: var(--color-text-muted); line-height: 1.5; }
 .web-row { display: flex; flex-wrap: wrap; gap: var(--space-5); align-items: center; }
 .web-field { display: grid; gap: var(--space-3); min-width: 0; flex: 1 1 14rem; }
@@ -168,7 +168,7 @@ body #app { overflow: auto; }
 }
 .web-app--login {
   --login-inset: clamp(18px, 6vw, 32px);
-  max-width: 34rem;
+  max-width: 472px;
   min-height: 100%;
   align-content: center;
   grid-template-columns: minmax(0, 1fr);
@@ -176,7 +176,10 @@ body #app { overflow: auto; }
   gap: var(--space-6);
 }
 .web-app--embedded { padding: 0; min-height: auto; max-width: none; }
-.web-app--login .web-heading { gap: var(--space-4); }
+.web-app--login .web-heading { gap: var(--space-4); justify-content: space-between; }
+@media (width < 380px) {
+  .web-app--login .web-heading { justify-content: center; }
+}
 .web-app--login .web-heading > a { color: var(--color-text-muted); }
 .web-app--login .web-heading h1 a { text-decoration: none; color: var(--color-text); }
 .web-account-links, .web-account-links a {
@@ -207,31 +210,46 @@ body #app { overflow: auto; }
   overflow: hidden;
 }
 .web-login .account-access {
-  padding: var(--login-inset) var(--login-inset) var(--space-6);
+  max-width: 456px;
+  margin-inline: auto;
+  padding: var(--login-inset) var(--login-inset) var(--space-5);
 }
-.web-login .rm-account-form { gap: clamp(var(--space-5), 4vw, 20px); }
-.web-login .rm-account-form__field { gap: var(--space-4); }
-.web-login .rm-account-form__switch { margin-top: calc(-1 * var(--space-4)); }
+.web-login .rm-account-form > div:first-child { text-align: center; }
+.web-login .rm-account-form h2 { font-size: 24px; letter-spacing: -.035em; }
+.web-login .rm-account-form__field { gap: var(--space-3); }
+.web-login .rm-account-form__switch {
+  margin-top: calc(-1 * var(--space-4));
+  font-size: 13px;
+}
+.web-login .rm-account-form .base-text-field:not(.base-text-field--invalid, :focus-within, :hover) {
+  border-color: color-mix(in srgb, var(--color-text) 22%, var(--color-bg-field));
+}
+.web-login .rm-account-form .base-button[type=submit] {
+  margin-top: var(--space-1);
+  font-size: 15px;
+}
 .web-login__desktop {
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-4) var(--space-6);
   background: color-mix(in srgb, var(--color-bg-app) 55%, var(--color-bg-panel));
   border-top: 1px solid var(--color-border-subtle);
 }
 .web-login__desktop .web-download {
   display: flex;
-  justify-content: flex-start;
-  gap: var(--space-6);
+  gap: var(--space-5);
   width: 100%;
-  padding: var(--space-4) calc(var(--login-inset) - var(--space-5));
+  padding: var(--space-4);
+  min-height: var(--control-height-touch);
   text-align: start;
+  font-size: 13px;
   color: var(--color-text);
   background: transparent;
   border: none;
 }
+.web-login__desktop .web-download:hover { background: var(--color-bg-hover); }
 .web-login__desktop small {
   display: block;
   margin-top: var(--space-1);
-  font-size: var(--font-size-md);
+  font-size: var(--font-size-sm);
   font-weight: normal;
   color: var(--color-text-muted);
 }
@@ -424,13 +442,19 @@ a.web-download {
 
 .web-google {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-height: 44px;
   min-width: 0;
   align-items: center;
 }
 
+.web-google progress, .web-google iframe { grid-area: 1 / 1; }
+.web-google progress { justify-self: center; height: 4px; accent-color: var(--color-accent); }
 .web-google iframe {
+  display: block;
   width: 100%;
-  height: 44px;
+  min-width: 0;
+  height: 40px;
   border: 0;
+  border-radius: var(--radius-sm);
 }

@@ -77,7 +77,7 @@ test('account plans show the active supporter grant and keep documents usable on
     json: {
       ...verifiedAccount,
       plan: 'pro', source: 'supporter', expires_at: Math.floor(Date.now() / 1000) + oneDay,
-      overlay_history_limits: { free: 32, pro: 128 },
+      overlay_history_limits: { free: 128, pro: 512 },
     },
   }));
   await openTab(page, 'Settings');
@@ -85,7 +85,7 @@ test('account plans show the active supporter grant and keep documents usable on
   const panel = page.locator('.hosted-plan');
   await expect(panel).toContainText('supporter');
   await expect(panel.locator('dt').filter({ hasText: 'Pro' })).toContainText('Current');
-  await expect(panel.locator('dd')).toHaveText(['32 events', '128 events', 'Coming soon']);
+  await expect(panel.locator('dd')).toHaveText(['128 events', '512 events', 'Coming soon']);
   await page.setViewportSize({ width: 360, height: 720 });
   expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.getByRole('button', { name: 'Import JSON' }).click();

@@ -4,15 +4,19 @@ import { useI18n } from 'vue-i18n';
 import { Badge, SettingsSection } from '@remakelive/ui';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
+import IconArrowUpRight from '@/shared/ui/icon/icons/IconArrowUpRight.vue';
 import IconCopy from '@/shared/ui/icon/icons/IconCopy.vue';
 import IconDiamond from '@/shared/ui/icon/icons/IconDiamond.vue';
 import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
 import type { HostedMembership, HostedPlan } from '@/web-app/api/plan.ts';
 import { copyText } from '@/web-app/clipboard.ts';
+import { paypalPaymentLink } from '@/web-app/payment-link.ts';
+import WebResourceLink from '@/web-app/WebResourceLink.vue';
 import HostedEmailVerification from './HostedEmailVerification.vue';
 
 const props = defineProps<{ api: HostedMembership }>();
 const { locale, t } = useI18n();
+const paypal = paypalPaymentLink(import.meta.env.VITE_STUDIO_PAYPAL_LINK);
 const membership = shallowRef<HostedPlan>();
 const copied = ref<boolean>();
 const loading = ref(true);
@@ -107,7 +111,18 @@ onBeforeUnmount(() => {
     </p>
     <template v-if="membership" #footer>
       <div class="hosted-plan__support">
-        <p class="cloud-account__muted">{{ t('account.plan.supportHint') }}</p>
+        <template v-if="paypal">
+          <strong>{{ t('account.plan.paypalOffer') }}</strong>
+          <p class="cloud-account__muted">{{ t('account.plan.paypalReview') }}</p>
+          <WebResourceLink
+            resource="reference" :url="paypal" referrerpolicy="no-referrer"
+            class="inline-flex items-center gap-[var(--space-1)] underline"
+          >
+            {{ t('account.plan.paypalOpen') }}
+            <IconArrowUpRight :size="14" aria-hidden="true" />
+          </WebResourceLink>
+        </template>
+        <p v-else class="cloud-account__muted">{{ t('account.plan.supportHint') }}</p>
         <BaseButton @click="copyAccountId">
           <template #icon><IconCopy :size="16" /></template>
           {{ t('account.plan.copyId') }}

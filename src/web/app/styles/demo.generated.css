@@ -47,7 +47,7 @@ html[data-demo-showcase] #demo-controls { display:none; }
   padding: var(--space-4) var(--space-5) var(--space-4) clamp(18px, 6vw, 32px);
 }
 .base-dialog:has(.demo-app-access) .base-dialog__title { display:flex; align-items:center; gap:var(--space-4); font-size:var(--font-size-lg); }
-.base-dialog:has(.demo-app-access) .base-dialog__title::before { content:''; width:24px; height:24px; background:url('../../icon.svg') center/contain no-repeat; }
+.base-dialog:has(.demo-app-access) .base-dialog__title::before { content:''; width:24px; height:24px; background:url('../../shared/ui/icon/studio-signal.svg') center/contain no-repeat; }
 .base-dialog__body:has(.demo-app-access) { padding:0; }
 .demo-app-access { display:block; width:100%; border:0; }
 /* Keep the frame mounted during restoration without flashing the login shell. */

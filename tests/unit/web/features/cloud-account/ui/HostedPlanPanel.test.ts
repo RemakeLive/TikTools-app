@@ -5,11 +5,13 @@ import { translator } from '@/shared/i18n/test-message.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import HostedPlanPanel from '@/features/cloud-account/ui/HostedPlanPanel.vue';
 import type { HostedPlan } from '@/web-app/api/plan.ts';
+import { paypalPaymentLink } from '@/web-app/payment-link.ts';
 
 enableAutoUnmount(afterEach);
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 const t = translator();
@@ -112,4 +114,47 @@ it('keeps disabled verification hidden and copies only the opaque account ID', a
   await copy.trigger('click');
   await flushPromises();
   expect(wrapper.get('code').text()).toBe(free.owner);
+});
+
+const checkout = 'https://www.paypal.com/ncp/payment/TESTONLY12345';
+
+it('only accepts canonical PayPal product links without extra identifiers or parameters', () => {
+  const prefixed = 'https://www.paypal.com/ncp/payment/PLB-TESTONLY1234';
+  expect(paypalPaymentLink(prefixed)).toBe(prefixed);
+  expect(paypalPaymentLink(checkout)).toBe(checkout);
+  expect(paypalPaymentLink(checkout.replace('https:', 'http:'))).toBeUndefined();
+  expect(paypalPaymentLink(checkout.replace('.com/', '.com.example.invalid/'))).toBeUndefined();
+  expect(paypalPaymentLink(checkout.replace('.com/', '.com@example.invalid/'))).toBeUndefined();
+  expect(paypalPaymentLink(checkout.replace('www.', 'user@www.'))).toBeUndefined();
+  expect(paypalPaymentLink(checkout.replace('/ncp/payment/', '/donate/'))).toBeUndefined();
+  expect(paypalPaymentLink(checkout + '?custom=id')).toBeUndefined();
+  expect(paypalPaymentLink(checkout + '#fragment')).toBeUndefined();
+  expect(paypalPaymentLink(checkout + '/next')).toBeUndefined();
+  expect(paypalPaymentLink('javascript:void(0)')).toBeUndefined();
+});
+
+it.each([undefined, '', checkout + '?tracking=1'])('omits billing when the link is missing or unsafe (%s)', async value => {
+  vi.stubEnv('VITE_STUDIO_PAYPAL_LINK', value);
+  const { wrapper } = render(async () => free);
+  await flushPromises();
+  expect(wrapper.find('a').exists()).toBe(false);
+  expect(wrapper.text()).not.toContain(t('account.plan.paypalOffer'));
+  expect(wrapper.text()).toContain(t('account.plan.supportHint'));
+});
+
+it('shows a payment link with the manual review terms only after membership loads', async () => {
+  vi.stubEnv('VITE_STUDIO_PAYPAL_LINK', checkout);
+  const { wrapper } = render(async () => free);
+  expect(wrapper.find('a').exists()).toBe(false);
+  await flushPromises();
+  const anchor = wrapper.get('a');
+  expect(anchor.attributes('href')).toBe(checkout);
+  expect(anchor.attributes('rel')).toBe('noopener noreferrer');
+  expect(anchor.attributes('target')).toBe('_blank');
+  expect(anchor.attributes('referrerpolicy')).toBe('no-referrer');
+  expect(anchor.text()).toContain(t('account.plan.paypalOpen'));
+  expect(wrapper.text()).toContain(t('account.plan.paypalOffer'));
+  expect(wrapper.text()).toContain(t('account.plan.paypalReview'));
+  expect(wrapper.text()).toContain(t('account.plan.copyId'));
+  expect(wrapper.get('dt').text()).toContain(t('account.plan.current'));
 });

@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { siteConfig } from '../../../scripts/lib/site-config.ts';
 import { buildProvenance } from '../../../scripts/lib/build-provenance.ts';
+import { paypalPaymentLink } from './payment-link.ts';
 import { overlayRelayOrigin, webAppCsp, webBackendOrigin } from './origins.ts';
 
 const root = import.meta.dirname;
@@ -14,7 +15,7 @@ const overlay = overlayRelayOrigin(process.env.VITE_TIKTOOLS_WEB_OVERLAY || proc
 
 function webAppCspPlugin(): Plugin {
   // Standalone player tabs otherwise probe /favicon.ico outside the protected frame.
-  const icon = readFileSync(resolve(root, '../icon.svg')).toString('base64');
+  const icon = readFileSync(resolve(root, '../shared/ui/icon/studio-signal.svg')).toString('base64');
   return {
     name: 'web-app-csp',
     transformIndexHtml: {
@@ -72,6 +73,7 @@ export default defineConfig({
   }],
   resolve: { tsconfigPaths: true },
   define: {
+    'import.meta.env.VITE_STUDIO_PAYPAL_LINK': JSON.stringify(paypalPaymentLink(process.env.VITE_STUDIO_PAYPAL_LINK) ?? ''),
     'import.meta.env.VITE_TIKTOOLS_WEB_BACKEND': JSON.stringify(backend),
     'import.meta.env.VITE_TIKTOOLS_WEB_OVERLAY': JSON.stringify(overlay),
     __VUE_I18N_FULL_INSTALL__: true,

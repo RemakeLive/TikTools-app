@@ -42,7 +42,12 @@ async function submit(email: string, password: string, creating: boolean) {
 </script>
 
 <template>
-  <div class="account-access">
+  <div class="account-access" :class="{ 'account-access--providers': $slots.providers }">
+    <fieldset v-if="$slots.providers" class="account-access__providers" :disabled="busy">
+      <legend>{{ labels.otherMethods }}</legend>
+      <slot name="providers" :registering="registering" :busy="busy" />
+      <span class="account-access__divider" aria-hidden="true">{{ labels.emailAlternative }}</span>
+    </fieldset>
     <AccountForm
       field-prefix="login" heading-id="sign-in-title" password-hint-id="password-rule"
       :labels="labels" :busy="busy" :compact="desktop" :registering="registering"
@@ -57,9 +62,5 @@ async function submit(email: string, password: string, creating: boolean) {
         <span>{{ message }}</span>
       </template>
     </AccountForm>
-    <fieldset v-if="$slots.providers" class="account-access__providers" :disabled="busy">
-      <legend>{{ labels.otherMethods }}</legend>
-      <slot name="providers" :registering="registering" :busy="busy" />
-    </fieldset>
   </div>
 </template>

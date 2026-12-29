@@ -3,7 +3,7 @@ import { verifiedAccount } from '@tests/shared/hosted-account.ts';
 import { WebBackendClient } from '@/web-app/api/backend-client.ts';
 import { parseHostedPlan } from '@/web-app/api/plan.ts';
 
-const limits = { free: 32, pro: 128 };
+const limits = { free: 128, pro: 512 };
 const free = { ...verifiedAccount, plan: 'free', source: 'free', expires_at: null, overlay_history_limits: limits };
 const origin = 'http://127.0.0.1:4180';
 

@@ -60,7 +60,7 @@ for (const { width, height, scheme } of [
     const access = page.frameLocator('iframe.demo-app-access');
     const form = access.locator('.web-login');
     const download = form.getByRole('link', { name: 'Descargar la app de escritorio' });
-    await expect(form).toContainText('Necesitas una cuenta');
+    await expect(form).toContainText('Accede a tu espacio de Studio.');
     await expect(form).toContainText('sin iniciar sesión');
     await expect(download).toHaveAttribute('href', 'https://github.com/RemakeLive/remakelive-studio/releases');
     await expect(download).toHaveAttribute('target', '_blank');
