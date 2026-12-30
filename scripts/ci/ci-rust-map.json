@@ -89,6 +89,19 @@
   "crates/tiktools-desktop": [
     "tiktools-desktop"
   ],
+  "crates/tiktools-foundation": [
+    "tiktools-cli",
+    "tiktools-client",
+    "tiktools-cloud-auth",
+    "tiktools-cloud-sync",
+    "tiktools-collaboration",
+    "tiktools-control-api",
+    "tiktools-core",
+    "tiktools-desktop",
+    "tiktools-foundation",
+    "tiktools-minimal-cloud",
+    "tiktools-provider-mock"
+  ],
   "crates/tiktools-minimal-cloud": [
     "tiktools-desktop",
     "tiktools-minimal-cloud"
@@ -111,6 +124,18 @@
     "tiktools-provider-host",
     "tiktools-provider-mock",
     "tiktools-provider-registry"
+  ],
+  "crates/tiktools-test-support": [
+    "tiktools-cli",
+    "tiktools-client",
+    "tiktools-cloud-auth",
+    "tiktools-cloud-sync",
+    "tiktools-control-api",
+    "tiktools-core",
+    "tiktools-desktop",
+    "tiktools-minimal-cloud",
+    "tiktools-provider-mock",
+    "tiktools-test-support"
   ],
   "crates/tiktools-tls": [
     "tiktools-app-update",
