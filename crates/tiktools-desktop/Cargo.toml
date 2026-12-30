@@ -82,5 +82,5 @@ windows-sys = { workspace = true, features = [
 clippy.correctness = { level = "deny", priority = -1 }
 
 [target.'cfg(target_os = "windows")'.dependencies.muda]
-version = "0.21.2"
+version = "0.22.3"
 default-features = false
