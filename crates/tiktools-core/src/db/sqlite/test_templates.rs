@@ -64,7 +64,7 @@ fn private_templates() -> &'static Templates {
 fn fixture_paths(root: &Path) -> AppPaths {
     AppPaths {
         builtin_plugins: root.join("absent"),
-        ..AppPaths::under(root.as_ref())
+        ..AppPaths::under(root)
     }
 }
 

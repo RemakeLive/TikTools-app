@@ -1349,11 +1349,10 @@ fn coordinator(
 ) -> (CloudAuth, SyncCoordinator) {
     let auth = CloudAuth::new(
         Some(mock.origin.clone()),
-        dir.path().join(&format!("{name}-account.json")),
+        dir.path().join(format!("{name}-account.json")),
         store,
     );
-    let sync =
-        SyncCoordinator::new(auth.clone(), dir.path().join(&format!("{name}-sync"))).unwrap();
+    let sync = SyncCoordinator::new(auth.clone(), dir.path().join(format!("{name}-sync"))).unwrap();
     sync.set_enabled(true).unwrap();
     (auth, sync)
 }

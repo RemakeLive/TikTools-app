@@ -11,7 +11,7 @@ struct Fixture {
 fn paths(root: &std::path::Path) -> AppPaths {
     AppPaths {
         builtin_plugins: root.join("absent"),
-        ..AppPaths::under(root.as_ref())
+        ..AppPaths::under(root)
     }
 }
 impl Fixture {
