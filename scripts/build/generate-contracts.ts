@@ -1,5 +1,6 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { createProcessRunner } from '../lib/process-runner.ts';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { withTemporaryDirectory } from '../lib/fs-artifacts.ts';
 import { dirname, join, resolve } from 'node:path';
 import { eventCatalogSource, migrationCatalogSource, readEventCatalog, v1EventProfiles } from '../lib/contracts/catalog.ts';
 import { registrySources } from '../lib/contracts/registry.ts';
@@ -17,27 +18,17 @@ const schemaPath = join(generatedDirectory, 'automation-events.schema.json');
 const checkMode = process.argv.includes('--check');
 
 async function runSchemaGenerator(output: string): Promise<unknown> {
-  const child = Bun.spawn([
+  const { code: exitCode, stdout, stderr } = await createProcessRunner({ cwd: repositoryRoot }).capture([
     'node', resolve(repositoryRoot, 'scripts', 'build', 'cargo-with-linker.mjs'),
     ...(process.env.TIKTOOLS_CI_FORGE === '1' ? ['--forge'] : []),
     'run', '-q', '-p', 'tiktools-contracts', '--bin', 'generate-contracts', '--locked', '--', output, '--v1-inputs',
-  ], { cwd: repositoryRoot, stdout: 'pipe', stderr: 'pipe' });
-  const [exitCode, stdout, stderr] = await Promise.all([
-    child.exited,
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
   ]);
   if (exitCode !== 0) throw new Error(`Rust contract generation failed.\n${stdout}\n${stderr}`);
   if (stderr.trim()) console.error(stderr.trim());
   return JSON.parse(stdout);
 }
 
-async function main(): Promise<void> {
-  await mkdir(generatedDirectory, { recursive: true });
-  let temporaryDirectory: string | undefined;
-  const outputSchemaPath = checkMode
-    ? (temporaryDirectory = await mkdtemp(join(tmpdir(), 'tiktools-contracts-')), join(temporaryDirectory, 'automation-events.schema.json'))
-    : schemaPath;
+async function generate(outputSchemaPath: string): Promise<void> {
   const historical = await runSchemaGenerator(outputSchemaPath);
   const schema = JSON.parse(await readFile(outputSchemaPath, 'utf8')) as JsonRecord;
   const defs = isRecord(schema.$defs) ? schema.$defs : {};
@@ -81,7 +72,6 @@ async function main(): Promise<void> {
     }
   }
   if (checkMode) {
-    if (temporaryDirectory) await rm(temporaryDirectory, { recursive: true, force: true });
     if (mismatches.length) throw new Error(`Generated contract files are stale: ${mismatches.join(', ')}`);
     console.log('Contract generation check passed.');
   } else {
@@ -89,4 +79,9 @@ async function main(): Promise<void> {
   }
 }
 
-await main();
+await mkdir(generatedDirectory, { recursive: true });
+if (checkMode) {
+  await withTemporaryDirectory('tiktools-contracts-', (dir) => generate(join(dir, 'automation-events.schema.json')));
+} else {
+  await generate(schemaPath);
+}

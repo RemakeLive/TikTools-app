@@ -1,19 +1,13 @@
-use std::io::{ErrorKind, Result};
+use crate::http_frame;
+pub use crate::http_frame::read_bounded;
+#[cfg(test)]
+use crate::http_frame::{BODY_LIMIT, HEADER_LIMIT};
+#[cfg(test)]
+use std::io::ErrorKind;
+use std::io::Result;
 use tokio::io::AsyncRead;
 
-#[path = "http_frame.rs"]
-mod http_frame;
-use http_frame::{BODY_LIMIT, HEADER_LIMIT};
-
-pub(crate) async fn read_bounded(
-    reader: impl AsyncRead + Unpin,
-    header_limit: usize,
-    body_limit: usize,
-) -> Result<String> {
-    http_frame::read_bounded(reader, header_limit, body_limit).await
-}
-
-pub(super) async fn read_request(
+pub async fn read_request(
     reader: impl AsyncRead + Unpin,
 ) -> Result<tiktools_route_stub::ParsedRequest> {
     let raw = http_frame::read_frame(reader).await?;

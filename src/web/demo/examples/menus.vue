@@ -1,12 +1,9 @@
 <script setup lang="ts">
 defineOptions({ name: "MenusExample" });
-import { ref, computed } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { exampleText } from './text.ts';
-const { locale } = useI18n();
-const t = computed(() => exampleText(locale.value));
+import { ref } from 'vue';
+import { useExample } from './use-example.ts';
 const props = withDefaults(defineProps<{ state?: string }>(), { state: 'normal' });
-const disabled = computed(() => props.state === 'disabled' || props.state === 'loading');
+const { t, disabled } = useExample(props);
 import BaseMenu from '@/shared/ui/menu/BaseMenu.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 const open = ref(false); const anchor = ref<HTMLElement | null>(null); const result = ref('');

@@ -15,7 +15,6 @@ import IconMinus from '@/shared/ui/icon/icons/IconMinus.vue';
 import IconMoreVertical from '@/shared/ui/icon/icons/IconMoreVertical.vue';
 import IconPlus from '@/shared/ui/icon/icons/IconPlus.vue';
 import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
-import IconSearch from '@/shared/ui/icon/icons/IconSearch.vue';
 import IconTrophy from '@/shared/ui/icon/icons/IconTrophy.vue';
 import IconTrash from '@/shared/ui/icon/icons/IconTrash.vue';
 import BaseContextMenu from '@/shared/ui/menu/BaseContextMenu.vue';
@@ -23,7 +22,7 @@ import BaseMenu from '@/shared/ui/menu/BaseMenu.vue';
 import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import type { TableSort } from '@/shared/ui/table/table-types.ts';
-import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
+import BaseSearchField from '@/shared/ui/text-field/BaseSearchField.vue';
 
 const props = defineProps<{
   locked: boolean;
@@ -37,7 +36,7 @@ const { t } = useI18n();
 const store = usePointsStore();
 const { leaderboard, pointsConfig, error } = storeToRefs(store);
 const table = ref<InstanceType<typeof LeaderboardTable> | null>(null);
-const search = ref<InstanceType<typeof BaseTextField> | null>(null);
+const search = ref<InstanceType<typeof BaseSearchField> | null>(null);
 const selected = ref<string | null>(null);
 const menuOpen = ref(false);
 const menuAnchor = shallowRef<HTMLElement | null>(null);
@@ -97,19 +96,13 @@ function resetAll(): void {
     <template #actions>
       <DataFilterBar :label="t('points.leaderboard.title')">
         <template #search>
-          <BaseTextField
+          <BaseSearchField
             ref="search"
             v-model="query"
             class="points-leaderboard__search"
-            type="search"
             size="sm"
-            :placeholder="t('points.leaderboard.search')"
-            :aria-label="t('points.leaderboard.search')"
-          >
-            <template #prefix>
-              <IconSearch />
-            </template>
-          </BaseTextField>
+            :label="t('points.leaderboard.search')"
+          />
         </template>
         <template v-if="!readonly" #actions>
           <BaseIconButton

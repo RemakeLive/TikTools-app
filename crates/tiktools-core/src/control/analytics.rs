@@ -5,8 +5,6 @@ use crate::AppCore;
 use serde::Deserialize;
 use serde::Serialize;
 use serde_json::Value;
-#[cfg(feature = "persistence")]
-use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
@@ -76,10 +74,7 @@ impl AppCore {
     ) -> Option<Value> {
         #[cfg(feature = "persistence")]
         {
-            let now_unix = SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .map(|duration| duration.as_secs() as i64)
-                .unwrap_or(0);
+            let now_unix = tiktools_foundation::time::now_secs_signed();
             let today = crate::db::utc_day(now_unix);
             let end = end_day.unwrap_or(today);
             let start = start_day.unwrap_or(end - 6).min(end);

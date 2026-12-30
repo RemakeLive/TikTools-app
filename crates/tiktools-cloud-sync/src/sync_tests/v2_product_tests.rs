@@ -29,7 +29,7 @@ async fn legacy_promotion_preserves_pending_edits_and_resumes_after_interruption
             operation(&self.0, &[])
         }
     }
-    let dir = TempDir::new("legacy-product-promotion");
+    let dir = temp_dir("legacy-product-promotion");
     let mock = MockSync::start("promotion-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "promotion-login").await;
@@ -86,7 +86,7 @@ async fn legacy_promotion_preserves_pending_edits_and_resumes_after_interruption
             || Ok(())
         )
         .is_err());
-    let restarted = SyncCoordinator::new(auth.clone(), dir.join("a-sync")).unwrap();
+    let restarted = SyncCoordinator::new(auth.clone(), dir.path().join("a-sync")).unwrap();
     let changed = vec![PluginSelection {
         enabled: false,
         ..source.0[0].clone()
@@ -105,7 +105,7 @@ async fn legacy_promotion_preserves_pending_edits_and_resumes_after_interruption
     );
     assert!(restarted.capture_v2_config_epoch(&session).is_some());
     let workspace = crate::WorkspaceCoordinator::open(
-        dir.join("a-sync"),
+        dir.path().join("a-sync"),
         mock.origin.clone(),
         "promotion-user".into(),
     )
@@ -128,7 +128,7 @@ async fn legacy_promotion_preserves_pending_edits_and_resumes_after_interruption
 
 #[tokio::test]
 async fn v2_epoch_policy_setup_is_once_and_bound_to_current_consent() {
-    let dir = TempDir::new("v2-policy-setup");
+    let dir = temp_dir("v2-policy-setup");
     let mock = MockSync::start("policy-setup-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "policy-setup").await;
@@ -139,7 +139,7 @@ async fn v2_epoch_policy_setup_is_once_and_bound_to_current_consent() {
         .prepare(&preview, &mock.origin, "policy-setup-user", &[])
         .unwrap();
     let workspace = crate::WorkspaceCoordinator::open(
-        dir.join("a-sync"),
+        dir.path().join("a-sync"),
         mock.origin.clone(),
         "policy-setup-user".into(),
     )
@@ -205,7 +205,7 @@ async fn interrupted_completed_cutover_scopes_consent_without_reenabling_opt_out
         }
     }
     for disabled in [false, true] {
-        let dir = TempDir::new("v2-finish-scope-recovery");
+        let dir = temp_dir("v2-finish-scope-recovery");
         let mock = MockSync::start("scope-user").await;
         let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
         login(&auth, "scope-login").await;
@@ -239,7 +239,7 @@ async fn interrupted_completed_cutover_scopes_consent_without_reenabling_opt_out
 
 #[tokio::test]
 async fn reconciliation_barrier_is_single_use_and_bound_to_current_workspace_and_session() {
-    let dir = TempDir::new("v2-reconcile-barrier");
+    let dir = temp_dir("v2-reconcile-barrier");
     let mock = MockSync::start("reconcile-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "first-reconcile-login").await;
@@ -250,7 +250,7 @@ async fn reconciliation_barrier_is_single_use_and_bound_to_current_workspace_and
         .prepare(&preview, &mock.origin, "reconcile-user", &[])
         .unwrap();
     let workspace = crate::WorkspaceCoordinator::open(
-        dir.join("a-sync"),
+        dir.path().join("a-sync"),
         mock.origin.clone(),
         "reconcile-user".into(),
     )
@@ -267,7 +267,8 @@ async fn reconciliation_barrier_is_single_use_and_bound_to_current_workspace_and
     // Cancellation after the server advances the epoch returns no proof and
     // must release local admission; the server's completed barrier is not
     // mistaken for an acknowledged review.
-    let source_gate = crate::ProductEmissionFence::open(dir.join("plugin-sync-emission")).unwrap();
+    let source_gate =
+        crate::ProductEmissionFence::open(dir.path().join("plugin-sync-emission")).unwrap();
     mock.held_v2_barrier
         .armed
         .store(true, std::sync::atomic::Ordering::SeqCst);
@@ -335,9 +336,12 @@ async fn reconciliation_barrier_is_single_use_and_bound_to_current_workspace_and
         .with_cached_v2_reconciliation_barrier::<()>(&proof, |_| panic!("uncached record admitted"))
         .await
         .is_err());
-    let store =
-        cloud_client::WorkspaceStore::open(dir.join("a-sync"), &mock.origin, "reconcile-user")
-            .unwrap();
+    let store = cloud_client::WorkspaceStore::open(
+        dir.path().join("a-sync"),
+        &mock.origin,
+        "reconcile-user",
+    )
+    .unwrap();
     let old = store.load().unwrap().unwrap();
     let mut cached = old.state.clone();
     let record =
@@ -395,8 +399,8 @@ async fn reconciliation_barrier_is_single_use_and_bound_to_current_workspace_and
     assert!(source_gate.try_emission().is_err());
     let context = sync
         .with_v2_reconciliation_barrier(&proof, |ctx| {
-            assert!(ctx.matches_source_dir(&dir.join("plugin-sync-emission")));
-            assert!(!ctx.matches_source_dir(&dir.join("other-source")));
+            assert!(ctx.matches_source_dir(&dir.path().join("plugin-sync-emission")));
+            assert!(!ctx.matches_source_dir(&dir.path().join("other-source")));
             assert_eq!(ctx.target().collection, "plugin-selections");
             assert_eq!(ctx.target().key, "acme.plugin");
             let ctx = ctx.context();
@@ -437,9 +441,12 @@ async fn reconciliation_barrier_is_single_use_and_bound_to_current_workspace_and
         .prepare_v2_reconciliation_barrier(session.clone(), "acme.plugin".into())
         .await
         .unwrap();
-    let store =
-        cloud_client::WorkspaceStore::open(dir.join("a-sync"), &mock.origin, "reconcile-user")
-            .unwrap();
+    let store = cloud_client::WorkspaceStore::open(
+        dir.path().join("a-sync"),
+        &mock.origin,
+        "reconcile-user",
+    )
+    .unwrap();
     let mut snapshot = store.load().unwrap().unwrap();
     snapshot.state.stage(cloud_client::WorkspaceKey::new("plugin-selections", "acme.plugin").unwrap(), cloud_client::WorkspaceEdit::Put(serde_json::json!({"schemaVersion":1,"pluginId":"acme.plugin","version":"1.0.0","enabled":true}))).unwrap();
     store
@@ -529,7 +536,7 @@ fn stage_exact_upload(
 ) -> Arc<ExactUpload> {
     let decision = stage_plugin_decision(sync, mock, account, 1);
     Arc::new(ExactUpload {
-        fence: crate::ProductEmissionFence::open(dir.join("product-emission")).unwrap(),
+        fence: crate::ProductEmissionFence::open(dir.path().join("product-emission")).unwrap(),
         digest: decision.digest().unwrap(),
         calls: std::sync::atomic::AtomicUsize::new(0),
     })
@@ -571,7 +578,7 @@ impl crate::V2ProductSource for Source {
 
 #[tokio::test]
 async fn v2_product_outbox_replays_receipt_after_ack_failure_and_obeys_consent() {
-    let dir = TempDir::new("v2-product-stage");
+    let dir = temp_dir("v2-product-stage");
     let mock = MockSync::start("v2-source-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "source-login").await;
@@ -582,7 +589,7 @@ async fn v2_product_outbox_replays_receipt_after_ack_failure_and_obeys_consent()
         .prepare(&preview, &mock.origin, "v2-source-user", &[])
         .unwrap();
     let workspace = crate::WorkspaceCoordinator::open(
-        dir.join("a-sync"),
+        dir.path().join("a-sync"),
         mock.origin.clone(),
         "v2-source-user".into(),
     )
@@ -646,7 +653,7 @@ async fn v2_product_outbox_replays_receipt_after_ack_failure_and_obeys_consent()
 
 #[tokio::test]
 async fn stage_v2_product_edit_queues_preferences_once() {
-    let dir = TempDir::new("v2-product-edit");
+    let dir = temp_dir("v2-product-edit");
     let mock = MockSync::start("v2-edit-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "edit-login").await;
@@ -657,7 +664,7 @@ async fn stage_v2_product_edit_queues_preferences_once() {
         .prepare(&preview, &mock.origin, "v2-edit-user", &[])
         .unwrap();
     let workspace = crate::WorkspaceCoordinator::open(
-        dir.join("a-sync"),
+        dir.path().join("a-sync"),
         mock.origin.clone(),
         "v2-edit-user".into(),
     )
@@ -704,7 +711,7 @@ async fn stage_v2_product_edit_queues_preferences_once() {
 
 #[tokio::test]
 async fn v2_product_entries_lists_staged_edits_without_network_or_mutation() {
-    let dir = TempDir::new("v2-product-entries");
+    let dir = temp_dir("v2-product-entries");
     let mock = MockSync::start("v2-entries-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "entries-login").await;
@@ -715,7 +722,7 @@ async fn v2_product_entries_lists_staged_edits_without_network_or_mutation() {
         .prepare(&preview, &mock.origin, "v2-entries-user", &[])
         .unwrap();
     let workspace = crate::WorkspaceCoordinator::open(
-        dir.join("a-sync"),
+        dir.path().join("a-sync"),
         mock.origin.clone(),
         "v2-entries-user".into(),
     )
@@ -774,7 +781,7 @@ async fn v2_product_entries_lists_staged_edits_without_network_or_mutation() {
 
 #[tokio::test]
 async fn v2_product_entries_lists_a_staged_plugin_settings_edit_as_stored() {
-    let dir = TempDir::new("v2-product-entries-settings");
+    let dir = temp_dir("v2-product-entries-settings");
     let mock = MockSync::start("v2-entries-settings-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "entries-settings-login").await;
@@ -785,7 +792,7 @@ async fn v2_product_entries_lists_a_staged_plugin_settings_edit_as_stored() {
         .prepare(&preview, &mock.origin, "v2-entries-settings-user", &[])
         .unwrap();
     let workspace = crate::WorkspaceCoordinator::open(
-        dir.join("a-sync"),
+        dir.path().join("a-sync"),
         mock.origin.clone(),
         "v2-entries-settings-user".into(),
     )
@@ -848,7 +855,7 @@ impl crate::CutoverSource for ResumeSource {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn v2_local_edit_releases_account_mutex_but_fences_identity_transition() {
-    let dir = TempDir::new("v2-product-local-identity-permit");
+    let dir = temp_dir("v2-product-local-identity-permit");
     let mock = MockSync::start("local-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "local-identity").await;
@@ -912,7 +919,7 @@ async fn v2_local_edit_releases_account_mutex_but_fences_identity_transition() {
 #[tokio::test]
 async fn v2_local_edit_requires_reviewed_protocol_and_scoped_product_marker() {
     for marked in [false, true] {
-        let dir = TempDir::new("v2-product-local-edit");
+        let dir = temp_dir("v2-product-local-edit");
         let mock = MockSync::start("local-user").await;
         let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
         login(&auth, "local-edit").await;
@@ -950,7 +957,7 @@ async fn v2_local_edit_requires_reviewed_protocol_and_scoped_product_marker() {
         sync.confirm_v2_resume(&resume).unwrap();
 
         if marked {
-            let peer = SyncCoordinator::new(auth.clone(), dir.join("a-sync")).unwrap();
+            let peer = SyncCoordinator::new(auth.clone(), dir.path().join("a-sync")).unwrap();
             let expected_generation = sync.read_config().generation;
             sync.with_v2_local_edit(|context| {
                 let context = context.expect("reviewed v2 edit must be identity-bound");
@@ -976,7 +983,7 @@ async fn v2_local_edit_requires_reviewed_protocol_and_scoped_product_marker() {
             }).unwrap();
             // A missing marker fails before the local transaction; corrupt or
             // deleted migration evidence is never treated as consent.
-            let marker = std::fs::read_dir(dir.join("a-sync"))
+            let marker = std::fs::read_dir(dir.path().join("a-sync"))
                 .unwrap()
                 .map(|entry| entry.unwrap().path())
                 .find(|path| {
@@ -1008,7 +1015,7 @@ async fn v2_local_edit_requires_reviewed_protocol_and_scoped_product_marker() {
 #[tokio::test]
 async fn marked_v2_resume_requires_exact_native_receipts_and_fresh_consent() {
     for after_bootstrap in [false, true] {
-        let dir = TempDir::new("marked-v2-resume");
+        let dir = temp_dir("marked-v2-resume");
         let mock = MockSync::start("cutover-user").await;
         let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
         login(&auth, "marked-resume").await;
@@ -1118,7 +1125,7 @@ async fn marked_v2_resume_requires_exact_native_receipts_and_fresh_consent() {
 
 #[tokio::test(flavor = "current_thread")]
 async fn product_worker_deadline_releases_v2_protocol_lease() {
-    let dir = TempDir::new("v2-product-deadline");
+    let dir = temp_dir("v2-product-deadline");
     let mock = MockSync::start("deadline-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "deadline-login").await;
@@ -1129,7 +1136,7 @@ async fn product_worker_deadline_releases_v2_protocol_lease() {
         .prepare(&preview, &mock.origin, "deadline-user", &[])
         .unwrap();
     let workspace = crate::WorkspaceCoordinator::open(
-        dir.join("a-sync"),
+        dir.path().join("a-sync"),
         mock.origin.clone(),
         "deadline-user".into(),
     )
@@ -1281,7 +1288,7 @@ async fn real_auth_logout_or_session_replacement_during_v2_response_case(
     // Both acknowledged and conflicted writes require the session that sent
     // them. Control runs prove both mock responses can actually commit.
     {
-        let dir = TempDir::new("v2-product-http-auth");
+        let dir = temp_dir("v2-product-http-auth");
         let mock = MockSync::start("v2-http-user").await;
         let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
         login(&auth, "first-session").await;
@@ -1292,7 +1299,7 @@ async fn real_auth_logout_or_session_replacement_during_v2_response_case(
             .prepare(&preview, &mock.origin, "v2-http-user", &[])
             .unwrap();
         let workspace = crate::WorkspaceCoordinator::open(
-            dir.join("a-sync"),
+            dir.path().join("a-sync"),
             mock.origin.clone(),
             "v2-http-user".into(),
         )
@@ -1325,7 +1332,7 @@ async fn real_auth_logout_or_session_replacement_during_v2_response_case(
         };
         sync.stage_v2_product_decision(&source).unwrap();
         let upload = Arc::new(ExactUpload {
-            fence: crate::ProductEmissionFence::open(dir.join("product-emission")).unwrap(),
+            fence: crate::ProductEmissionFence::open(dir.path().join("product-emission")).unwrap(),
             digest: decision.digest().unwrap(),
             calls: std::sync::atomic::AtomicUsize::new(0),
         });
@@ -1378,7 +1385,7 @@ async fn real_auth_logout_or_session_replacement_during_v2_response_case(
             "7"
         );
         let reopened = crate::WorkspaceCoordinator::open(
-            dir.join("a-sync"),
+            dir.path().join("a-sync"),
             mock.origin.clone(),
             "v2-http-user".into(),
         )
@@ -1583,7 +1590,7 @@ v2_auth_transition_cases! {
 async fn logout_after_session_admission_before_final_check_prevents_send() {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    let dir = TempDir::new("v2-product-emission-session");
+    let dir = temp_dir("v2-product-emission-session");
     let mock = MockSync::start("emission-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "emission-session").await;
@@ -1594,7 +1601,7 @@ async fn logout_after_session_admission_before_final_check_prevents_send() {
         .prepare(&preview, &mock.origin, "emission-user", &[])
         .unwrap();
     let workspace = crate::WorkspaceCoordinator::open(
-        dir.join("a-sync"),
+        dir.path().join("a-sync"),
         mock.origin.clone(),
         "emission-user".into(),
     )
@@ -1609,7 +1616,7 @@ async fn logout_after_session_admission_before_final_check_prevents_send() {
     sync.confirm_v2_resume(&consent).unwrap();
     let decision = stage_plugin_decision(&sync, &mock, "emission-user", 7);
     let source = Arc::new(ExactUpload {
-        fence: crate::ProductEmissionFence::open(dir.join("product-emission")).unwrap(),
+        fence: crate::ProductEmissionFence::open(dir.path().join("product-emission")).unwrap(),
         digest: decision.digest().unwrap(),
         calls: AtomicUsize::new(0),
     });
@@ -1621,7 +1628,7 @@ async fn logout_after_session_admission_before_final_check_prevents_send() {
     let worker_sync = sync.clone();
     let worker_session = session.clone();
     let origin = mock.origin.clone();
-    let workspace_dir = dir.join("a-sync");
+    let workspace_dir = dir.path().join("a-sync");
     let task = tokio::spawn(async move {
         crate::v2_product_outbox::run_product_worker(move |cancelled, deadline| async move {
             let epoch = worker_sync
@@ -1690,7 +1697,7 @@ async fn logout_after_session_admission_before_final_check_prevents_send() {
 #[tokio::test(flavor = "current_thread")]
 async fn logout_during_epoch_read_does_not_prepare_or_emit() {
     use std::sync::atomic::Ordering;
-    let dir = TempDir::new("v2-product-epoch-logout");
+    let dir = temp_dir("v2-product-epoch-logout");
     let mock = MockSync::start("epoch-logout-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "epoch-logout-login").await;
@@ -1701,7 +1708,7 @@ async fn logout_during_epoch_read_does_not_prepare_or_emit() {
         .prepare(&preview, &mock.origin, "epoch-logout-user", &[])
         .unwrap();
     let workspace = crate::WorkspaceCoordinator::open(
-        dir.join("a-sync"),
+        dir.path().join("a-sync"),
         mock.origin.clone(),
         "epoch-logout-user".into(),
     )
@@ -1746,7 +1753,7 @@ async fn logout_during_epoch_read_does_not_prepare_or_emit() {
 
 #[tokio::test(flavor = "current_thread")]
 async fn product_absent_delete_requires_and_uses_server_barrier() {
-    let dir = TempDir::new("v2-product-delete-barrier");
+    let dir = temp_dir("v2-product-delete-barrier");
     let mock = MockSync::start("delete-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "delete-login").await;
@@ -1757,7 +1764,7 @@ async fn product_absent_delete_requires_and_uses_server_barrier() {
         .prepare(&preview, &mock.origin, "delete-user", &[])
         .unwrap();
     let workspace = crate::WorkspaceCoordinator::open(
-        dir.join("a-sync"),
+        dir.path().join("a-sync"),
         mock.origin.clone(),
         "delete-user".into(),
     )
@@ -1783,7 +1790,7 @@ async fn product_absent_delete_requires_and_uses_server_barrier() {
     })
     .unwrap();
     let upload = Arc::new(ExactUpload {
-        fence: crate::ProductEmissionFence::open(dir.join("product-emission")).unwrap(),
+        fence: crate::ProductEmissionFence::open(dir.path().join("product-emission")).unwrap(),
         digest: decision.digest().unwrap(),
         calls: std::sync::atomic::AtomicUsize::new(0),
     });
@@ -1827,7 +1834,7 @@ async fn product_absent_delete_requires_and_uses_server_barrier() {
         "deleted": false, "value": {"schemaVersion": 1, "pluginId": "acme.plugin", "version": "1.0.0", "enabled": true}
     }));
     let newer_upload = Arc::new(ExactUpload {
-        fence: crate::ProductEmissionFence::open(dir.join("product-emission")).unwrap(),
+        fence: crate::ProductEmissionFence::open(dir.path().join("product-emission")).unwrap(),
         digest: newer.digest().unwrap(),
         calls: std::sync::atomic::AtomicUsize::new(0),
     });
@@ -1845,7 +1852,7 @@ async fn product_dispatch_requires_fresh_server_epoch_enforcement() {
         (Some(true), Some(429)),
         (Some(true), Some(503)),
     ] {
-        let dir = TempDir::new("v2-product-epoch-policy");
+        let dir = temp_dir("v2-product-epoch-policy");
         let mock = MockSync::start("policy-user").await;
         let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
         login(&auth, "policy-login").await;
@@ -1856,7 +1863,7 @@ async fn product_dispatch_requires_fresh_server_epoch_enforcement() {
             .prepare(&preview, &mock.origin, "policy-user", &[])
             .unwrap();
         let workspace = crate::WorkspaceCoordinator::open(
-            dir.join("a-sync"),
+            dir.path().join("a-sync"),
             mock.origin.clone(),
             "policy-user".into(),
         )
@@ -1927,7 +1934,7 @@ impl crate::V2ProductUploadSource for BlockingUpload {
 
 #[tokio::test(flavor = "current_thread")]
 async fn product_dispatch_does_not_block_logout_or_send_after_logout() {
-    let dir = TempDir::new("v2-product-logout");
+    let dir = temp_dir("v2-product-logout");
     let mock = MockSync::start("logout-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "logout-login").await;
@@ -1938,7 +1945,7 @@ async fn product_dispatch_does_not_block_logout_or_send_after_logout() {
         .prepare(&preview, &mock.origin, "logout-user", &[])
         .unwrap();
     let workspace = crate::WorkspaceCoordinator::open(
-        dir.join("a-sync"),
+        dir.path().join("a-sync"),
         mock.origin.clone(),
         "logout-user".into(),
     )
@@ -1999,7 +2006,7 @@ async fn product_dispatch_does_not_block_logout_or_send_after_logout() {
 
 #[tokio::test(flavor = "current_thread")]
 async fn logout_during_prepared_workspace_write_prevents_publication() {
-    let dir = TempDir::new("v2-product-pull-logout");
+    let dir = temp_dir("v2-product-pull-logout");
     let mock = MockSync::start("pull-logout-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "pull-logout-login").await;
@@ -2010,7 +2017,7 @@ async fn logout_during_prepared_workspace_write_prevents_publication() {
         .prepare(&preview, &mock.origin, "pull-logout-user", &[])
         .unwrap();
     let workspace = crate::WorkspaceCoordinator::open(
-        dir.join("a-sync"),
+        dir.path().join("a-sync"),
         mock.origin.clone(),
         "pull-logout-user".into(),
     )
@@ -2035,7 +2042,7 @@ async fn logout_during_prepared_workspace_write_prevents_publication() {
         std::time::Instant::now() + Duration::from_secs(10),
     );
     let store = cloud_client::WorkspaceStore::open(
-        dir.join("a-sync"),
+        dir.path().join("a-sync"),
         mock.origin.clone(),
         "pull-logout-user",
     )

@@ -1,6 +1,6 @@
 use std::{
     path::PathBuf,
-    sync::{Mutex, OnceLock},
+    sync::Mutex,
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -29,34 +29,6 @@ mod v2_seed;
 ))]
 mod v2_variables_sync;
 use tiktools_plugin_api::MediaPickerOptions;
-
-/// Serializes the cloud-sync tests below: they share one device directory
-/// through the process-global test home, and the opt-in file has no
-/// inter-test isolation. Async-aware on purpose: the guard is held across
-/// awaits for the whole test body.
-#[cfg(feature = "cloud-sync")]
-static SYNC_TEST_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-
-/// Isolates the test process data root. `AppCore::new` resolves
-/// every writable path from the environment, so tests that
-/// exercise the points store must not read or write the
-/// operator's real `~/.local/share/TikTools` (an installed app
-/// leaves plugins and a points database behind, which changes
-/// what these tests observe). Initialized once per process and
-/// never unset: every later `AppCore::new` in the test binary
-/// shares the same empty root, matching a clean CI runner.
-fn isolated_test_home() -> PathBuf {
-    static TEST_HOME: OnceLock<PathBuf> = OnceLock::new();
-    TEST_HOME
-        .get_or_init(|| {
-            let home = std::env::temp_dir()
-                .join(format!("tiktools-core-test-home-{}", std::process::id()));
-            std::fs::create_dir_all(&home).expect("isolated test home");
-            std::env::set_var("TIKTOOLS_HOME", &home);
-            home
-        })
-        .clone()
-}
 
 #[derive(Default)]
 struct RecordingEmitter {
@@ -661,7 +633,6 @@ async fn test_event_uses_custom_event_override() {
 
 #[tokio::test]
 async fn context_push_and_lookup_ignore_retired_input_and_retain_the_canonical_observation() {
-    isolated_test_home();
     let emitter = Arc::new(RecordingEmitter::default());
     let core = Arc::new(AppCore::new(emitter.clone()));
     let legacy =
@@ -760,7 +731,6 @@ async fn test_event_replays_last_live_event_of_its_trigger() {
 
 #[tokio::test]
 async fn fire_synthetic_event_executes_actions_for_real() {
-    isolated_test_home();
     let emitter = Arc::new(RecordingEmitter::default());
     let core = Arc::new(AppCore::new(emitter));
     // Unique viewer per run: the points store persists across runs.
@@ -835,7 +805,6 @@ async fn fire_synthetic_event_reports_zero_matches() {
 
 #[tokio::test]
 async fn fire_synthetic_event_runs_disabled_draft_once() {
-    isolated_test_home();
     let emitter = Arc::new(RecordingEmitter::default());
     let core = Arc::new(AppCore::new(emitter));
     let unique_id = format!(
@@ -905,7 +874,6 @@ async fn fire_synthetic_event_runs_disabled_draft_once() {
 
 #[tokio::test]
 async fn live_gift_sample_matches_repeat_count_in_dry_run_and_fire() {
-    isolated_test_home();
     let core = Arc::new(AppCore::new(Arc::new(RecordingEmitter::default())));
     core.automation.upsert_action(serde_json::json!({
         "id": "gift-log", "name": "Gift log", "enabled": true,
@@ -930,7 +898,6 @@ async fn live_gift_sample_matches_repeat_count_in_dry_run_and_fire() {
 
 #[tokio::test]
 async fn fire_reports_saved_action_failure_alongside_a_successful_draft() {
-    isolated_test_home();
     let core = Arc::new(AppCore::new(Arc::new(RecordingEmitter::default())));
     for (id, kind) in [("offline", "missing.action"), ("log", "core.log")] {
         core.automation.upsert_action(serde_json::json!({
@@ -995,7 +962,6 @@ async fn fire_synthetic_event_pins_sample_to_draft_filters() {
 
 #[tokio::test]
 async fn fire_synthetic_event_pins_string_operator_filters() {
-    isolated_test_home();
     let emitter = Arc::new(RecordingEmitter::default());
     let core = Arc::new(AppCore::new(emitter));
     // A `comment starts with !play` rule must exercise its own command on the
@@ -3084,7 +3050,6 @@ async fn repeated_plugin_observer_lifecycles_reap_completed_tasks() {
 
 #[tokio::test]
 async fn concurrent_shutdown_waits_for_resource_cleanup() {
-    isolated_test_home();
     let core = Arc::new(AppCore::new(Arc::new(RecordingEmitter::default())));
     // Hold an actual lifecycle resource so shutdown is deterministically pending.
     let operation = core.live_monitor.operation.lock().await;
@@ -3436,8 +3401,6 @@ async fn user_winner_action_is_queued_once_for_a_challenge() {
 #[cfg(feature = "cloud-sync")]
 #[tokio::test]
 async fn cloud_sync_enable_disable_round_trip() {
-    let _sync_guard = SYNC_TEST_LOCK.lock().await;
-    let _home = isolated_test_home();
     let emitter = Arc::new(RecordingEmitter::default());
     let core = Arc::new(AppCore::new(emitter));
     // Self-setting first step: the opt-in file is shared process-wide, so
@@ -3463,8 +3426,6 @@ async fn cloud_sync_enable_disable_round_trip() {
 #[cfg(feature = "cloud-sync")]
 #[tokio::test]
 async fn cloud_sync_without_sign_in_fails_closed() {
-    let _sync_guard = SYNC_TEST_LOCK.lock().await;
-    let _home = isolated_test_home();
     let emitter = Arc::new(RecordingEmitter::default());
     let core = Arc::new(AppCore::new(emitter));
     core.sync_set_enabled(true).unwrap();
@@ -3479,8 +3440,6 @@ async fn cloud_sync_without_sign_in_fails_closed() {
 async fn cloud_sync_uncertain_resolution_is_unavailable_without_durable_source_fence() {
     use crate::control::cloud_sync::SyncRecoveryChoice;
 
-    let _sync_guard = SYNC_TEST_LOCK.lock().await;
-    let _home = isolated_test_home();
     let core = Arc::new(AppCore::new(Arc::new(RecordingEmitter::default())));
     for choice in [
         SyncRecoveryChoice::KeepLocal,
@@ -3630,7 +3589,7 @@ async fn durable_local_enable_requires_runtime_success_before_outbox_confirmatio
 #[cfg(all(feature = "cloud-sync", feature = "persistence"))]
 #[tokio::test]
 async fn runtime_outbox_requires_matching_live_selection() {
-    use crate::cloud_sync::product_outbox::RuntimeProductOutbox;
+    use crate::cloud_sync::sqlite_product_outbox::RuntimeProductOutbox;
     use tiktools_cloud_sync::{V1LocalEditContext, V1ProductOutbox};
 
     let (mut core, _, root) =
@@ -3675,7 +3634,7 @@ async fn runtime_outbox_requires_matching_live_selection() {
 #[cfg(all(feature = "cloud-sync", feature = "persistence"))]
 #[tokio::test]
 async fn durable_local_enable_does_not_confirm_a_newer_concurrent_source() {
-    use crate::cloud_sync::product_outbox::SqliteProductOutbox;
+    use crate::cloud_sync::sqlite_product_outbox::SqliteProductOutbox;
     use tiktools_cloud_sync::{V1LocalEditContext, V1ProductOutbox};
 
     let (core, runtime, root) = durable_sync_core();
@@ -3902,8 +3861,6 @@ async fn cloud_sync_defers_remote_selection_and_preserves_local_conflict_choices
 #[cfg(feature = "cloud-sync")]
 #[tokio::test]
 async fn cloud_sync_remote_never_installs_or_stages() {
-    let _sync_guard = SYNC_TEST_LOCK.lock().await;
-    let _home = isolated_test_home();
     let emitter = Arc::new(RecordingEmitter::default());
     let core = Arc::new(AppCore::new(emitter));
     core.sync_set_enabled(true).unwrap();
@@ -4116,7 +4073,7 @@ fn v2_sqlite_source_requires_current_runtime_and_acknowledges_only_after_staging
     let epoch = core.sync.runtime_epoch().unwrap();
     assert!(core.db.confirm_plugin_sync_runtime(&entry, epoch).unwrap());
     let source =
-        crate::cloud_sync::product_v2_outbox::SqliteV2ProductSource::new(&core, origin, account);
+        crate::cloud_sync::sqlite_v2_outbox::SqliteV2ProductSource::new(&core, origin, account);
     let failure: Result<(), _> = source
         .with_fenced_decision(|_, _| Err(SyncCoordError::Local("failed workspace save".into())));
     assert!(failure.is_err());

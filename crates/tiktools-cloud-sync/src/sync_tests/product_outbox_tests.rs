@@ -2,7 +2,7 @@ use super::*;
 
 #[tokio::test]
 async fn product_outbox_mode_blocks_legacy_bypasses_across_restart() {
-    let dir = TempDir::new("outbox-mode");
+    let dir = temp_dir("outbox-mode");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "outbox-mode").await;
@@ -19,7 +19,7 @@ async fn product_outbox_mode_blocks_legacy_bypasses_across_restart() {
     gate.require_product_outbox(&origin, "user-a").unwrap();
     gate.require_product_outbox(&origin, "user-a").unwrap();
     drop(gate);
-    let restarted = SyncCoordinator::new(auth.clone(), dir.join("a-sync")).unwrap();
+    let restarted = SyncCoordinator::new(auth.clone(), dir.path().join("a-sync")).unwrap();
     assert!(matches!(
         restarted.record_local_change("acme.one", "1.0.0", true),
         Err(SyncCoordError::Protocol(
@@ -90,7 +90,7 @@ async fn product_outbox_mode_blocks_legacy_bypasses_across_restart() {
 async fn marked_product_drain_requires_marker_and_rechecks_it_after_network() {
     use std::sync::atomic::{AtomicBool, Ordering};
 
-    let dir = TempDir::new("marked-product-drain");
+    let dir = temp_dir("marked-product-drain");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "marked-product-drain").await;
@@ -198,7 +198,7 @@ async fn marked_product_drain_requires_marker_and_rechecks_it_after_network() {
 
 #[tokio::test]
 async fn legacy_reset_still_removes_pending_state_without_product_marker() {
-    let dir = TempDir::new("legacy-reset-without-product-marker");
+    let dir = temp_dir("legacy-reset-without-product-marker");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "legacy-reset").await;
@@ -221,7 +221,7 @@ async fn legacy_reset_still_removes_pending_state_without_product_marker() {
 
 #[tokio::test]
 async fn product_marker_fences_legacy_staging_even_without_valid_enabled_config() {
-    let dir = TempDir::new("product-marker-disabled-staging");
+    let dir = temp_dir("product-marker-disabled-staging");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "product-marker-disabled").await;
@@ -263,7 +263,7 @@ async fn product_marker_fences_legacy_staging_even_without_valid_enabled_config(
 
 #[tokio::test]
 async fn product_outbox_receipt_rejects_unreviewed_conflict_rebase() {
-    let dir = TempDir::new("outbox-receipt-rebase");
+    let dir = temp_dir("outbox-receipt-rebase");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "receipt-rebase").await;
@@ -292,7 +292,7 @@ async fn product_outbox_receipt_rejects_unreviewed_conflict_rebase() {
 
 #[tokio::test]
 async fn product_outbox_requires_receipt_for_legacy_pending() {
-    let dir = TempDir::new("outbox-legacy-pending");
+    let dir = temp_dir("outbox-legacy-pending");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "legacy-pending").await;
@@ -309,7 +309,7 @@ async fn product_outbox_requires_receipt_for_legacy_pending() {
 
 #[tokio::test]
 async fn product_outbox_receipt_rejects_another_accounts_newer_source_after_reopen() {
-    let dir = TempDir::new("outbox-receipt-identity");
+    let dir = temp_dir("outbox-receipt-identity");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "receipt-a").await;
@@ -344,7 +344,7 @@ async fn product_outbox_receipt_rejects_another_accounts_newer_source_after_reop
     mock.inner.lock().unwrap().account_id = "user-a".into();
     login(&auth, "receipt-a-again").await;
     drop(sync);
-    let reopened = SyncCoordinator::new(auth, dir.join("a-sync")).unwrap();
+    let reopened = SyncCoordinator::new(auth, dir.path().join("a-sync")).unwrap();
     outbox.0.lock().unwrap().block_authorization = false;
     assert!(matches!(
         reopened.sync_now_with_outbox(&mut outbox).await,
@@ -357,7 +357,7 @@ async fn product_outbox_receipt_rejects_another_accounts_newer_source_after_reop
 
 #[tokio::test]
 async fn product_outbox_unconfirmed_edit_blocks_old_pending_dispatch() {
-    let dir = TempDir::new("outbox-unconfirmed");
+    let dir = temp_dir("outbox-unconfirmed");
     let mock = MockSync::start("v1-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "unconfirmed").await;
@@ -379,7 +379,7 @@ async fn product_outbox_unconfirmed_edit_blocks_old_pending_dispatch() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn product_outbox_edit_before_marker_supersedes_old_staged_edit() {
-    let dir = TempDir::new("outbox-before-marker");
+    let dir = temp_dir("outbox-before-marker");
     let mock = MockSync::start("v1-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "before-marker").await;
@@ -403,7 +403,7 @@ async fn product_outbox_edit_before_marker_supersedes_old_staged_edit() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn product_outbox_edit_after_marker_survives_for_next_sync() {
-    let dir = TempDir::new("outbox-after-marker");
+    let dir = temp_dir("outbox-after-marker");
     let mock = MockSync::start("v1-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "after-marker").await;
@@ -442,7 +442,7 @@ async fn product_outbox_edit_after_marker_survives_for_next_sync() {
 
 #[tokio::test]
 async fn product_outbox_failed_ack_preserves_candidate_across_reopen() {
-    let dir = TempDir::new("outbox-ack-reopen");
+    let dir = temp_dir("outbox-ack-reopen");
     let mock = MockSync::start("v1-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "ack-reopen").await;
@@ -458,7 +458,7 @@ async fn product_outbox_failed_ack_preserves_candidate_across_reopen() {
     assert!(!mock.inner.lock().unwrap().records.contains_key("acme.one"));
     assert_eq!(outbox.0.lock().unwrap().entries.len(), 1);
     drop(sync);
-    let reopened = SyncCoordinator::new(auth, dir.join("a-sync")).unwrap();
+    let reopened = SyncCoordinator::new(auth, dir.path().join("a-sync")).unwrap();
     outbox.0.lock().unwrap().fail_ack = false;
     assert_eq!(
         reopened

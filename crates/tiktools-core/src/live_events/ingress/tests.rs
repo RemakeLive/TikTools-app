@@ -1,6 +1,5 @@
 use super::*;
 use crate::helpers::{now_millis, LiveContext};
-use crate::ipc::messages::HostMessage;
 #[cfg(feature = "provider-runtime")]
 use crate::NativeLiveEvent;
 use crate::{recover_rwlock_read, recover_rwlock_write, AppCore, HostEmitter};
@@ -11,10 +10,7 @@ use tiktools_provider_host::events::{
     RoomUserEvent, SocialEvent,
 };
 
-struct NoopEmitter;
-impl HostEmitter for NoopEmitter {
-    fn emit(&self, _: HostMessage) {}
-}
+use crate::control::test_support::Emitter as NoopEmitter;
 
 /// Builds a core whose databases live in a fresh temp directory. The
 /// default `AppCore::new` writes to the user's real data root, which made

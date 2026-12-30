@@ -12,17 +12,11 @@ pub use tiktools_core::control::{OwnerAdoptionReview, OwnerAdoptionState, OwnerA
 pub struct OwnerAdoptionEmpty {}
 
 fn owner(context: RequestContext, meta: Option<RequestMetadata>) -> Result<(), ApiError> {
-    if !matches!(context, RequestContext::LocalOwner) {
-        return Err(crate::context::forbidden());
-    }
-    if meta.is_some_and(|m| {
-        m.command_id.is_some() || m.host_instance_id.is_some() || m.expected_revision.is_some()
-    }) {
-        return Err(ApiError::invalid_params(
-            "owner adoption coordinator chooses command metadata",
-        ));
-    }
-    Ok(())
+    crate::context::require_owner_without_metadata(
+        context,
+        meta,
+        "owner adoption coordinator chooses command metadata",
+    )
 }
 pub fn register(router: &mut ControlRouter) {
     router.register_versioned::<OwnerAdoptionEmpty, OwnerAdoptionState, _, _>(

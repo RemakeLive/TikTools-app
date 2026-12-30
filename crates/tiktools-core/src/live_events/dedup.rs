@@ -165,8 +165,7 @@ impl LiveDedup {
 #[cfg(all(test, feature = "provider-runtime"))]
 mod tests {
     use super::*;
-    use crate::ipc::messages::HostMessage;
-    use crate::{AppCore, HostEmitter};
+    use crate::AppCore;
     use std::sync::Arc;
     use tiktools_provider_host::events::{
         CanonicalLiveEvent, ChatEvent, EventMetadata, EventUser, GiftEnrichment, GiftEvent,
@@ -331,10 +330,7 @@ mod tests {
         assert_eq!(inner.order.len(), 1);
     }
 
-    struct NoopEmitter;
-    impl HostEmitter for NoopEmitter {
-        fn emit(&self, _: HostMessage) {}
-    }
+    use crate::control::test_support::Emitter as NoopEmitter;
 
     #[tokio::test]
     async fn unseen_history_repairs_the_feed_without_dispatching_live_effects() {

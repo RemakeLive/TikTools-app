@@ -1,3 +1,4 @@
+import { handleQuery, includesSearchText } from '@/shared/lib/search-text.ts';
 import type { ViewerRecord } from '@shared/messages.ts';
 
 export type LeaderboardSortKey = 'rank' | 'uniqueId' | 'level' | 'points';
@@ -11,10 +12,10 @@ export function rankViewers(viewers: readonly ViewerRecord[]): RankedViewer[] {
 }
 
 export function filterViewers(rows: readonly RankedViewer[], query: string): RankedViewer[] {
-  const needle = query.trim().replace(/^@/, '').toLowerCase();
+  const needle = handleQuery(query);
   if (!needle) return [...rows];
   return rows.filter(
-    (row) => row.uniqueId.toLowerCase().includes(needle) || (row.nickname?.toLowerCase().includes(needle) ?? false),
+    (row) => includesSearchText(needle, row.uniqueId, row.nickname),
   );
 }
 

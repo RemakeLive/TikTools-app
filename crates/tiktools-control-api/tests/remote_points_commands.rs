@@ -26,14 +26,8 @@ impl Fixture {
         let root =
             std::env::temp_dir().join(format!("tt-points-api-{}-{nonce}", std::process::id()));
         let paths = AppPaths {
-            data: root.join("data"),
-            plugins: root.join("plugins"),
-            plugin_data: root.join("plugin-data"),
             builtin_plugins: root.join("absent-builtin"),
-            development_plugins: None,
-            logs: root.join("logs"),
-            temp: root.join("temp"),
-            root: root.clone(),
+            ..AppPaths::under(root.as_ref())
         };
         tiktools_tls::ensure_default_crypto_provider();
         let core = Arc::new(AppCore::with_paths(

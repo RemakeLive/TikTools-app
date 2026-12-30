@@ -21,6 +21,15 @@ pub(super) const CONTROL_COMMAND_TEXT_LIMITS: [(usize, usize); 8] = [
     (7, 16),
 ];
 
+impl super::DatabaseManager {
+    /// Apply the configured durability before taking the immediate journal transaction.
+    pub(super) fn automation_writer(&self) -> Result<Connection, DatabaseError> {
+        let db = self.open(&self.automation_path())?;
+        super::apply_synchronous(&db)?;
+        Ok(db)
+    }
+}
+
 /// True when every `(column, max_bytes)` pair holds text within its bound.
 pub(super) fn text_columns_within(
     row: &Row<'_>,

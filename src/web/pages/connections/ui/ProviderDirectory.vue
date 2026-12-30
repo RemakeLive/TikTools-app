@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { includesSearchText } from '@/shared/lib/search-text.ts';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { providerDisplayName, type ProviderManager } from '@/entities/connection/model/provider-manager.ts';
@@ -16,7 +17,7 @@ const status = ref<'idle' | 'loading' | 'ready' | 'error'>('idle');
 const search = ref('');
 const visible = computed(() => {
   const query = search.value.trim().toLowerCase();
-  return rooms.value.filter(room => [room.uniqueId, room.nickname, room.title].some(value => value.toLowerCase().includes(query)));
+  return rooms.value.filter(room => includesSearchText(query, room.uniqueId, room.nickname, room.title));
 });
 
 async function refresh() {

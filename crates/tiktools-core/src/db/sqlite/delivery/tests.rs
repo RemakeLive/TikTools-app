@@ -2,17 +2,13 @@ use super::*;
 use crate::{
     collaboration::{AuditQuery, CommandRequest},
     control::WorkflowMutation,
-    ipc::messages::HostMessage,
     paths::AppPaths,
-    AppCore, HostEmitter, NoopMediaHost,
+    AppCore, NoopMediaHost,
 };
 use serde_json::json;
 use std::{path::PathBuf, sync::Arc};
 
-struct Emitter;
-impl HostEmitter for Emitter {
-    fn emit(&self, _: HostMessage) {}
-}
+use crate::control::test_support::Emitter;
 struct Fixture {
     core: Option<Arc<AppCore>>,
     root: PathBuf,

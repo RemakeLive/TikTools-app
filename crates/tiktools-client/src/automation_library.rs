@@ -43,14 +43,10 @@ fn exact<'a>(
     v: &'a Value,
     keys: &[&str],
 ) -> Result<&'a serde_json::Map<String, Value>, ClientError> {
-    let o = v.as_object().ok_or_else(protocol)?;
-    if o.len() != keys.len() || keys.iter().any(|key| !o.contains_key(*key)) {
-        return Err(protocol());
-    }
-    Ok(o)
+    crate::validation::exact(v, keys, protocol)
 }
 fn text(v: &Value) -> Result<&str, ClientError> {
-    v.as_str().ok_or_else(protocol)
+    crate::validation::text(v, protocol)
 }
 fn identifier(v: &str) -> bool {
     !v.is_empty()

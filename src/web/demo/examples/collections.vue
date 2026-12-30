@@ -1,11 +1,9 @@
 <script setup lang="ts">
 defineOptions({ name: "CollectionsExample" });
 import { ref, computed } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { exampleText } from './text.ts';
-const { locale } = useI18n();
-const t = computed(() => exampleText(locale.value));
+import { useExample } from './use-example.ts';
 const props = withDefaults(defineProps<{ state?: string }>(), { state: 'normal' });
+const { t, locale } = useExample(props);
 import BaseTable from '@/shared/ui/table/BaseTable.vue';
 import BaseList from '@/shared/ui/list/BaseList.vue';
 import type { TableSort } from '@/shared/ui/table/table-types.ts';

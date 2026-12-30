@@ -1,3 +1,4 @@
+import { chromiumLaunch } from './playwright.shared.ts';
 import { defineConfig } from '@playwright/test';
 
 const backend = 'http://127.0.0.1:4180';
@@ -11,9 +12,7 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:4175',
     reducedMotion: 'reduce',
-    launchOptions: {
-      ...(process.env.TIKTOOLS_TEST_CHROMIUM ? { executablePath: process.env.TIKTOOLS_TEST_CHROMIUM } : {}),
-    },
+    launchOptions: chromiumLaunch(),
   },
   webServer: [
     {

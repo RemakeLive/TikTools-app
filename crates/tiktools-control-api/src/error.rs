@@ -18,6 +18,14 @@ impl ApiError {
         }
     }
 
+    pub(crate) fn transport(message: impl Into<String>) -> Self {
+        Self::new("transport", message)
+    }
+
+    pub(crate) fn protocol(message: impl Into<String>) -> Self {
+        Self::new("protocol", message)
+    }
+
     pub fn method_not_found(method: &str) -> Self {
         Self::new("method_not_found", format!("unknown method `{method}`"))
     }

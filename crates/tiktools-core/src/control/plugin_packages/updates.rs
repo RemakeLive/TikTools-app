@@ -17,10 +17,7 @@ impl AppCore {
             .list()
             .map_err(OperationError::install)?;
         let mut report = UpdateReport {
-            checked_at: std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_secs(),
+            checked_at: tiktools_foundation::time::now_secs(),
             ..UpdateReport::default()
         };
         // Each result is derived from the same signed document used for its

@@ -18,9 +18,9 @@ mod product_apply_worker;
 #[cfg(feature = "persistence")]
 mod product_cutover;
 #[cfg(feature = "persistence")]
-pub(crate) mod product_outbox;
+pub(crate) mod sqlite_product_outbox;
 #[cfg(feature = "persistence")]
-pub(crate) mod product_v2_outbox;
+pub(crate) mod sqlite_v2_outbox;
 
 pub(crate) struct CloudSync {
     /// `Err` carries the startup failure (for example an unusable or

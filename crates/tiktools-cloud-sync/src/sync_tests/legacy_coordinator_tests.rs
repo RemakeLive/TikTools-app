@@ -2,7 +2,7 @@ use super::*;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn two_devices_share_selections() {
-    let dir = TempDir::new("two-devices");
+    let dir = temp_dir("two-devices");
     let mock = MockSync::start("user-1").await;
     let store_a: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::new());
     let store_b: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::new());
@@ -30,7 +30,7 @@ async fn two_devices_share_selections() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn offline_edits_survive_and_upload_later() {
-    let dir = TempDir::new("offline");
+    let dir = temp_dir("offline");
     let port = 18771;
     let mock = MockSync::start_on("user-2", port).await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
@@ -72,17 +72,17 @@ async fn offline_edits_survive_and_upload_later() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn conflicting_changes_keep_local_on_choice() {
-    let dir = TempDir::new("conflict-keep");
+    let dir = temp_dir("conflict-keep");
     let mock = MockSync::start("user-3").await;
     let (auth_a, sync_a) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth_a, "code-c1").await;
     let auth_b = CloudAuth::new(
         Some(mock.origin.clone()),
-        dir.join("b-account.json"),
+        dir.path().join("b-account.json"),
         Arc::new(MemoryTokenStore::new()),
     );
     login(&auth_b, "code-c2").await;
-    let sync_b = SyncCoordinator::new(auth_b.clone(), dir.join("b-sync")).unwrap();
+    let sync_b = SyncCoordinator::new(auth_b.clone(), dir.path().join("b-sync")).unwrap();
     sync_b.set_enabled(true).unwrap();
 
     // Both sides edit the same key while apart; A uploads first.
@@ -120,17 +120,17 @@ async fn conflicting_changes_keep_local_on_choice() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn conflicting_changes_take_remote_on_choice() {
-    let dir = TempDir::new("conflict-take");
+    let dir = temp_dir("conflict-take");
     let mock = MockSync::start("user-4").await;
     let (auth_a, sync_a) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth_a, "code-d1").await;
     let auth_b = CloudAuth::new(
         Some(mock.origin.clone()),
-        dir.join("b-account.json"),
+        dir.path().join("b-account.json"),
         Arc::new(MemoryTokenStore::new()),
     );
     login(&auth_b, "code-d2").await;
-    let sync_b = SyncCoordinator::new(auth_b.clone(), dir.join("b-sync")).unwrap();
+    let sync_b = SyncCoordinator::new(auth_b.clone(), dir.path().join("b-sync")).unwrap();
     sync_b.set_enabled(true).unwrap();
 
     assert!(sync_a
@@ -158,7 +158,7 @@ async fn conflicting_changes_take_remote_on_choice() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn expired_cursor_rebuilds_from_snapshot() {
-    let dir = TempDir::new("expiry");
+    let dir = temp_dir("expiry");
     let mock = MockSync::start("user-5").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "code-e1").await;
@@ -197,17 +197,17 @@ async fn expired_cursor_rebuilds_from_snapshot() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn delete_propagates_as_tombstone() {
-    let dir = TempDir::new("delete");
+    let dir = temp_dir("delete");
     let mock = MockSync::start("user-6").await;
     let (auth_a, sync_a) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth_a, "code-f1").await;
     let auth_b = CloudAuth::new(
         Some(mock.origin.clone()),
-        dir.join("b-account.json"),
+        dir.path().join("b-account.json"),
         Arc::new(MemoryTokenStore::new()),
     );
     login(&auth_b, "code-f2").await;
-    let sync_b = SyncCoordinator::new(auth_b.clone(), dir.join("b-sync")).unwrap();
+    let sync_b = SyncCoordinator::new(auth_b.clone(), dir.path().join("b-sync")).unwrap();
     sync_b.set_enabled(true).unwrap();
 
     assert!(sync_a
@@ -230,7 +230,7 @@ async fn delete_propagates_as_tombstone() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn duplicate_pulls_are_idempotent() {
-    let dir = TempDir::new("dupes");
+    let dir = temp_dir("dupes");
     let mock = MockSync::start("user-7").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "code-g1").await;
@@ -253,7 +253,7 @@ async fn duplicate_pulls_are_idempotent() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn server_failure_keeps_pending_and_retries() {
-    let dir = TempDir::new("failure");
+    let dir = temp_dir("failure");
     let mock = MockSync::start("user-8").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "code-h1").await;
@@ -284,12 +284,12 @@ async fn server_failure_keeps_pending_and_retries() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn account_switch_starts_fresh_and_isolates() {
-    let dir = TempDir::new("switch");
+    let dir = temp_dir("switch");
     let alice = MockSync::start("alice").await;
-    let shared = dir.join("shared-sync");
+    let shared = dir.path().join("shared-sync");
     let auth_a = CloudAuth::new(
         Some(alice.origin.clone()),
-        dir.join("a-account.json"),
+        dir.path().join("a-account.json"),
         Arc::new(MemoryTokenStore::new()),
     );
     login(&auth_a, "code-i1").await;
@@ -306,7 +306,7 @@ async fn account_switch_starts_fresh_and_isolates() {
     let bob = MockSync::start("bob").await;
     let auth_b = CloudAuth::new(
         Some(bob.origin.clone()),
-        dir.join("b-account.json"),
+        dir.path().join("b-account.json"),
         Arc::new(MemoryTokenStore::new()),
     );
     login(&auth_b, "code-i2").await;
@@ -324,7 +324,7 @@ async fn account_switch_starts_fresh_and_isolates() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn status_and_outcomes_carry_no_secrets() {
-    let dir = TempDir::new("secrets");
+    let dir = temp_dir("secrets");
     let mock = MockSync::start("user-9").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "code-j1").await;
@@ -355,10 +355,10 @@ async fn status_and_outcomes_carry_no_secrets() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn sync_now_restores_stored_session() {
-    let dir = TempDir::new("restore-sync");
+    let dir = temp_dir("restore-sync");
     let mock = MockSync::start("user-11").await;
     let store: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::new());
-    let sidecar = dir.join("shared-account.json");
+    let sidecar = dir.path().join("shared-account.json");
 
     // First "process": log in, then drop every in-memory handle.
     let auth_a = CloudAuth::new(Some(mock.origin.clone()), sidecar.clone(), store.clone());
@@ -369,7 +369,7 @@ async fn sync_now_restores_stored_session() {
     // Staging works without a live session; sync reconnects on demand.
     let auth_b = CloudAuth::new(Some(mock.origin.clone()), sidecar, store);
     assert!(auth_b.session().await.is_none());
-    let sync_b = SyncCoordinator::new(auth_b.clone(), dir.join("b-sync")).unwrap();
+    let sync_b = SyncCoordinator::new(auth_b.clone(), dir.path().join("b-sync")).unwrap();
     sync_b.set_enabled(true).unwrap();
     assert!(sync_b
         .record_local_change("acme.restored", "1.0.0", true)
@@ -382,15 +382,15 @@ async fn sync_now_restores_stored_session() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn disabled_sync_stages_and_syncs_nothing() {
-    let dir = TempDir::new("optout");
+    let dir = temp_dir("optout");
     let mock = MockSync::start("user-10").await;
     let auth = CloudAuth::new(
         Some(mock.origin.clone()),
-        dir.join("a-account.json"),
+        dir.path().join("a-account.json"),
         Arc::new(MemoryTokenStore::new()),
     );
     login(&auth, "code-k1").await;
-    let sync = SyncCoordinator::new(auth.clone(), dir.join("a-sync")).unwrap();
+    let sync = SyncCoordinator::new(auth.clone(), dir.path().join("a-sync")).unwrap();
     assert!(!sync.is_enabled());
     assert!(!sync.record_local_change("acme.off", "1.0.0", true).unwrap());
     assert!(matches!(
@@ -413,7 +413,7 @@ async fn disabled_sync_stages_and_syncs_nothing() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn cancelled_sync_releases_the_running_flag() {
-    let dir = TempDir::new("cancelled");
+    let dir = temp_dir("cancelled");
     let mock = MockSync::start("user-cancel").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "code-cancel").await;
@@ -461,7 +461,7 @@ async fn cancelled_sync_releases_the_running_flag() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn held_v1_ack_preserves_newer_stage_and_frozen_original_on_cas_conflict() {
-    let dir = TempDir::new("held-v1-ack");
+    let dir = temp_dir("held-v1-ack");
     let mock = MockSync::start("user-held").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "code-held").await;
@@ -477,7 +477,7 @@ async fn held_v1_ack_preserves_newer_stage_and_frozen_original_on_cas_conflict()
             cloud_client::StoreError::ConcurrentChange
         ))
     ));
-    let saved = cloud_client::StateStore::open(dir.join("a-sync"))
+    let saved = cloud_client::StateStore::open(dir.path().join("a-sync"))
         .unwrap()
         .load()
         .unwrap()
@@ -490,7 +490,7 @@ async fn held_v1_ack_preserves_newer_stage_and_frozen_original_on_cas_conflict()
         sync.preview_v2_cutover(&session, &[]),
         Err(SyncCoordError::Protocol(ProtocolFenceError::UncertainV1))
     ));
-    let gate = crate::ProtocolFence::open(dir.join("a-sync"))
+    let gate = crate::ProtocolFence::open(dir.path().join("a-sync"))
         .unwrap()
         .try_cutover()
         .unwrap();
@@ -506,7 +506,7 @@ async fn held_v1_ack_preserves_newer_stage_and_frozen_original_on_cas_conflict()
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn cancelled_v1_write_leaves_durable_original_and_releases_cutover_lease() {
-    let dir = TempDir::new("cancelled-v1-write");
+    let dir = temp_dir("cancelled-v1-write");
     let mock = MockSync::start("user-write").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "code-write").await;
@@ -516,7 +516,7 @@ async fn cancelled_v1_write_leaves_durable_original_and_releases_cutover_lease()
     sync.record_local_change("acme.write", "1.2.3", true)
         .unwrap();
     let run = hold_write(&mock, &sync).await;
-    let fence = crate::ProtocolFence::open(dir.join("a-sync")).unwrap();
+    let fence = crate::ProtocolFence::open(dir.path().join("a-sync")).unwrap();
     assert!(matches!(
         fence.try_cutover(),
         Err(crate::ProtocolFenceError::Busy)
@@ -533,7 +533,7 @@ async fn cancelled_v1_write_leaves_durable_original_and_releases_cutover_lease()
         sync.try_reset(),
         Err(SyncCoordError::Protocol(crate::ProtocolFenceError::Busy))
     ));
-    assert!(cloud_client::StateStore::open(dir.join("a-sync"))
+    assert!(cloud_client::StateStore::open(dir.path().join("a-sync"))
         .unwrap()
         .load()
         .unwrap()
@@ -564,7 +564,7 @@ async fn cancelled_v1_write_leaves_durable_original_and_releases_cutover_lease()
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn uncertain_take_cloud_is_fail_closed_until_product_apply_is_durable() {
-    let dir = TempDir::new("recovery-cloud-apply-pending");
+    let dir = temp_dir("recovery-cloud-apply-pending");
     let mock = MockSync::start("user-recovery").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "code-recovery").await;
@@ -575,7 +575,7 @@ async fn uncertain_take_cloud_is_fail_closed_until_product_apply_is_durable() {
     assert!(run.await.unwrap_err().is_cancelled());
     mock.held_write.release.notify_one();
 
-    let store = cloud_client::StateStore::open(dir.join("a-sync")).unwrap();
+    let store = cloud_client::StateStore::open(dir.path().join("a-sync")).unwrap();
     let before = store.load().unwrap().unwrap();
     assert_eq!(
         sync.uncertain_v1_keys().await.unwrap(),
@@ -592,13 +592,13 @@ async fn uncertain_take_cloud_is_fail_closed_until_product_apply_is_durable() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn uncertain_take_absent_cloud_preserves_marker_and_local_selection() {
-    let dir = TempDir::new("recovery-absent-cloud");
+    let dir = temp_dir("recovery-absent-cloud");
     let mock = MockSync::start("user-recovery-absent").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "code-recovery-absent").await;
     sync.record_local_change("acme.recovery", "1.2.3", true)
         .unwrap();
-    let store = cloud_client::StateStore::open(dir.join("a-sync")).unwrap();
+    let store = cloud_client::StateStore::open(dir.path().join("a-sync")).unwrap();
     let before = store.load().unwrap().unwrap();
     // Simulate interruption after the marker was flushed but before dispatch.
     let lease = sync.protocol.try_v1().unwrap();
@@ -613,7 +613,7 @@ async fn uncertain_take_absent_cloud_preserves_marker_and_local_selection() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn uncertain_review_and_resolution_do_not_block_local_staging_during_cloud_reads() {
-    let dir = TempDir::new("recovery-held-export");
+    let dir = temp_dir("recovery-held-export");
     let mock = MockSync::start("user-recovery-held").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "code-recovery-held").await;
@@ -653,7 +653,7 @@ async fn uncertain_review_and_resolution_do_not_block_local_staging_during_cloud
         pending_resolution.await.unwrap(),
         Err(SyncCoordError::StaleReview)
     ));
-    let saved = cloud_client::StateStore::open(dir.join("a-sync"))
+    let saved = cloud_client::StateStore::open(dir.path().join("a-sync"))
         .unwrap()
         .load()
         .unwrap()
@@ -671,7 +671,7 @@ async fn uncertain_review_and_resolution_do_not_block_local_staging_during_cloud
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn uncertain_review_discards_cloud_response_after_logout() {
-    let dir = TempDir::new("recovery-export-logout");
+    let dir = temp_dir("recovery-export-logout");
     let mock = MockSync::start("user-recovery-logout").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "code-recovery-logout").await;
@@ -696,7 +696,7 @@ async fn uncertain_review_discards_cloud_response_after_logout() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn completed_first_v1_write_is_saved_before_second_reply_is_lost() {
-    let dir = TempDir::new("two-v1-writes");
+    let dir = temp_dir("two-v1-writes");
     let mock = MockSync::start("user-two-writes").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "code-two-writes").await;
@@ -710,7 +710,7 @@ async fn completed_first_v1_write_is_saved_before_second_reply_is_lost() {
     let run = hold_write(&mock, &sync).await;
     run.abort();
     assert!(run.await.unwrap_err().is_cancelled());
-    let state = cloud_client::StateStore::open(dir.join("a-sync"))
+    let state = cloud_client::StateStore::open(dir.path().join("a-sync"))
         .unwrap()
         .load()
         .unwrap()
@@ -726,7 +726,7 @@ async fn completed_first_v1_write_is_saved_before_second_reply_is_lost() {
         1
     );
     assert!(state.entries["acme.second"].pending.is_some());
-    let gate = crate::ProtocolFence::open(dir.join("a-sync"))
+    let gate = crate::ProtocolFence::open(dir.path().join("a-sync"))
         .unwrap()
         .try_cutover()
         .unwrap();
@@ -744,7 +744,7 @@ async fn completed_first_v1_write_is_saved_before_second_reply_is_lost() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn switched_account_preserves_uncertain_and_other_queued_legacy_edits() {
-    let dir = TempDir::new("v1-account-uncertain");
+    let dir = temp_dir("v1-account-uncertain");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "account-a-code").await;
@@ -753,7 +753,7 @@ async fn switched_account_preserves_uncertain_and_other_queued_legacy_edits() {
     let run = hold_write(&mock, &sync).await;
     run.abort();
     assert!(run.await.unwrap_err().is_cancelled());
-    let root = dir.join("a-sync");
+    let root = dir.path().join("a-sync");
     let original = fs::read(root.join("sync-state.json")).unwrap();
     auth.logout().await.unwrap();
     mock.inner.lock().unwrap().account_id = "user-b".into();
@@ -787,12 +787,12 @@ async fn switched_account_preserves_uncertain_and_other_queued_legacy_edits() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn switched_account_can_use_v1_without_touching_completed_v2_accounts_legacy_file() {
-    let dir = TempDir::new("v1-account-cutover");
+    let dir = temp_dir("v1-account-cutover");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "cutover-a-code").await;
     sync.record_local_change("acme.a", "1.0.0", true).unwrap();
-    let root = dir.join("a-sync");
+    let root = dir.path().join("a-sync");
     let original = fs::read(root.join("sync-state.json")).unwrap();
     let fence = crate::ProtocolFence::open(&root).unwrap();
     let legacy = fence.legacy_snapshot(&mock.origin, "user-a").unwrap();
@@ -828,20 +828,20 @@ async fn switched_account_can_use_v1_without_touching_completed_v2_accounts_lega
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn simultaneous_first_stages_for_distinct_identities_preserve_both() {
-    let dir = TempDir::new("concurrent-distinct-identities");
+    let dir = temp_dir("concurrent-distinct-identities");
     let a = MockSync::start("user-a").await;
     let b = MockSync::start("user-b").await;
     let auth_a = CloudAuth::new(
         Some(a.origin.clone()),
-        dir.join("account-a.json"),
+        dir.path().join("account-a.json"),
         Arc::new(MemoryTokenStore::new()),
     );
     let auth_b = CloudAuth::new(
         Some(b.origin.clone()),
-        dir.join("account-b.json"),
+        dir.path().join("account-b.json"),
         Arc::new(MemoryTokenStore::new()),
     );
-    let root = dir.join("shared-sync");
+    let root = dir.path().join("shared-sync");
     let sync_a = SyncCoordinator::new(auth_a.clone(), &root).unwrap();
     let sync_b = SyncCoordinator::new(auth_b.clone(), &root).unwrap();
     sync_a.set_enabled(true).unwrap();
@@ -913,13 +913,13 @@ async fn simultaneous_first_stages_for_distinct_identities_preserve_both() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn simultaneous_stages_for_same_identity_preserve_both_edits() {
-    let dir = TempDir::new("concurrent-same-identity");
+    let dir = temp_dir("concurrent-same-identity");
     let mock = MockSync::start("user-a").await;
     let (auth, sync_a) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "simultaneous-same").await;
-    let sync_b = SyncCoordinator::new(auth.clone(), dir.join("a-sync")).unwrap();
+    let sync_b = SyncCoordinator::new(auth.clone(), dir.path().join("a-sync")).unwrap();
     record_concurrently(sync_a, sync_b);
-    let state = crate::ProtocolFence::open(dir.join("a-sync"))
+    let state = crate::ProtocolFence::open(dir.path().join("a-sync"))
         .unwrap()
         .legacy_snapshot(&mock.origin, "user-a")
         .unwrap()
@@ -933,7 +933,7 @@ async fn simultaneous_stages_for_same_identity_preserve_both_edits() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn toggling_reports_the_live_session() {
-    let dir = TempDir::new("toggle-status");
+    let dir = temp_dir("toggle-status");
     let mock = MockSync::start("user-toggle").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     assert!(!sync.set_enabled(true).unwrap().signed_in);
@@ -947,13 +947,13 @@ async fn toggling_reports_the_live_session() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn logout_without_sidecar_does_not_stage_or_expose_previous_identity() {
-    let dir = TempDir::new("signed-out-no-staging");
+    let dir = temp_dir("signed-out-no-staging");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "signed-out-code").await;
     sync.record_local_change("acme.keep", "1.0.0", true)
         .unwrap();
-    let root = dir.join("a-sync");
+    let root = dir.path().join("a-sync");
     let original = fs::read(root.join("sync-state.json")).unwrap();
     auth.logout().await.unwrap();
     assert!(!sync

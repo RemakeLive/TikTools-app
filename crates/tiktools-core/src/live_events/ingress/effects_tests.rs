@@ -1,15 +1,10 @@
 use super::tests::isolated_core;
 use super::*;
-use crate::ipc::messages::HostMessage;
-use crate::HostEmitter;
+use crate::control::test_support::Emitter;
 #[cfg(feature = "provider-runtime")]
 use crate::NativeLiveEvent;
 use std::sync::Arc;
 use tiktools_provider_host::events::{CanonicalLiveEvent, ChatEvent, EventMetadata, EventUser};
-struct Emitter;
-impl HostEmitter for Emitter {
-    fn emit(&self, _: HostMessage) {}
-}
 #[tokio::test]
 async fn stalled_persistence_never_hides_originals_and_saturation_is_accounted() {
     let core = isolated_core(Arc::new(Emitter));

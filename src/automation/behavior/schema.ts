@@ -1,3 +1,4 @@
+import { isPlainRecord } from '../../shared/json.ts';
 import type { JsonObject, JsonValue } from '../types.ts';
 import { BUILTIN_EVENT_TYPES, isBuiltinEventInput } from '../contracts/events.ts';
 import type {
@@ -36,7 +37,7 @@ export function normalizeUnresolvedAction(value: unknown): LiveAction {
   const raw = record(value, 'action');
   const id = identifier(raw.id, 'action.id');
   const typeId = text(raw.typeId, 'action.typeId');
-  const config = isRecord(raw.config)
+  const config = isPlainRecord(raw.config)
     ? limitUnknownConfig(raw.config)
     : {};
   return {
@@ -112,7 +113,7 @@ function normalizeCaptureAlias(value: unknown): string | undefined {
 }
 
 function normalizeFilter(value: unknown): EventFilter | null {
-  if (!isRecord(value)) return null;
+  if (!isPlainRecord(value)) return null;
   const raw = value;
   const path = typeof raw.path === 'string' ? raw.path.trim().replace(/^\{\{\s*|\s*\}\}$/g, '') : '';
   if (!path) return null;
@@ -202,7 +203,7 @@ export function readString(value: JsonValue | undefined): string {
 }
 
 export function readStringMap(value: JsonValue | undefined): Record<string, string> {
-  if (!isRecord(value)) return {};
+  if (!isPlainRecord(value)) return {};
   const entries: Record<string, string> = {};
   for (const [key, entry] of Object.entries(value)) {
     if (entry === undefined) continue;
@@ -217,7 +218,7 @@ function limitUnknownConfig(value: Record<string, unknown>): JsonObject {
     if (!key.trim()) continue;
     if (entry === null || typeof entry === 'string' || typeof entry === 'number' || typeof entry === 'boolean') config[key.slice(0, 120)] = typeof entry === 'string' ? entry.slice(0, MAX_CODE) : entry;
     else if (Array.isArray(entry)) config[key.slice(0, 120)] = entry.slice(0, 64).filter((item): item is JsonValue => item === null || typeof item === 'string' || typeof item === 'number' || typeof item === 'boolean');
-    else if (isRecord(entry)) config[key.slice(0, 120)] = limitUnknownConfig(entry);
+    else if (isPlainRecord(entry)) config[key.slice(0, 120)] = limitUnknownConfig(entry);
   }
   return config;
 }
@@ -229,12 +230,8 @@ export function normalizeEmitType(value: string): string {
   return cleaned.slice(0, 64);
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === 'object' && !Array.isArray(value);
-}
-
 function record(value: unknown, label: string): Record<string, unknown> {
-  if (!isRecord(value)) {
+  if (!isPlainRecord(value)) {
     throw new Error(`Invalid ${label}: an object was expected.`);
   }
   return value;

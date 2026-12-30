@@ -1,4 +1,4 @@
-use super::{builtin_action_types, builtin_translations, json, SystemTime, Value, UNIX_EPOCH};
+use super::{builtin_action_types, builtin_translations, json, Value};
 #[cfg(feature = "provider-runtime")]
 use super::{ClientEvent, NativeLiveEvent};
 
@@ -146,55 +146,9 @@ pub(crate) fn validate_http_url_shape(
     Ok(())
 }
 
-/// Loopback-only trust boundary for declarative integrations: local servers
-/// (a SonicBoom instance on this machine) work without a token or a network
-/// permission, while anything beyond loopback requires both. LAN addresses
-/// are private but not loopback.
-pub(crate) fn is_loopback_host(host: &str) -> bool {
-    let normalized = host.trim_matches(['[', ']']).to_ascii_lowercase();
-    if normalized == "localhost" || normalized.ends_with(".localhost") {
-        return true;
-    }
-    normalized
-        .parse::<std::net::IpAddr>()
-        .is_ok_and(|address| match address {
-            std::net::IpAddr::V4(address) => address.octets()[0] == 127,
-            std::net::IpAddr::V6(address) => address.is_loopback(),
-        })
-}
-
-pub(crate) fn is_private_host(host: &str) -> bool {
-    let normalized = host.trim_matches(['[', ']']).to_ascii_lowercase();
-    normalized == "localhost"
-        || normalized.ends_with(".localhost")
-        || normalized.ends_with(".local")
-        || normalized == "::"
-        || normalized == "::1"
-        || normalized
-            .parse::<std::net::IpAddr>()
-            .is_ok_and(is_private_ip)
-}
-
-pub(crate) fn is_private_ip(address: std::net::IpAddr) -> bool {
-    match address {
-        std::net::IpAddr::V4(address) => {
-            let octets = address.octets();
-            octets[0] == 0
-                || octets[0] == 10
-                || octets[0] == 127
-                || (octets[0] == 100 && (64..=127).contains(&octets[1]))
-                || (octets[0] == 169 && octets[1] == 254)
-                || (octets[0] == 172 && (16..=31).contains(&octets[1]))
-                || (octets[0] == 192 && octets[1] == 168)
-        }
-        std::net::IpAddr::V6(address) => {
-            address.is_loopback()
-                || address.is_unspecified()
-                || (address.segments()[0] & 0xfe00) == 0xfc00
-                || (address.segments()[0] & 0xffc0) == 0xfe80
-        }
-    }
-}
+#[cfg(feature = "http")]
+use tiktools_foundation::net::is_private_ip;
+pub(crate) use tiktools_foundation::net::{is_loopback_host, is_private_host};
 
 pub(crate) fn render_json_map(
     value: &Value,
@@ -402,29 +356,9 @@ fn read_global_path(
     globals.get(key).cloned()
 }
 
-pub(crate) fn read_event_path<'a>(event: &'a Value, path: &str) -> Option<&'a Value> {
-    let path = path.trim();
-    let path = path.strip_prefix("event.").unwrap_or(path);
-    let path = path.strip_prefix("event").unwrap_or(path);
-    let mut current = event;
-    for part in path.trim_matches('.').split('.') {
-        if part.is_empty() {
-            continue;
-        }
-        current = current.get(part)?;
-    }
-    Some(current)
-}
+pub(crate) use tiktools_foundation::json::read_event_path;
 
-pub(crate) fn value_to_string(value: &Value) -> String {
-    match value {
-        Value::Null => String::new(),
-        Value::String(value) => value.clone(),
-        Value::Bool(value) => value.to_string(),
-        Value::Number(value) => value.to_string(),
-        Value::Array(_) | Value::Object(_) => serde_json::to_string(value).unwrap_or_default(),
-    }
-}
+pub(crate) use tiktools_foundation::json::value_to_string;
 
 pub(crate) fn result_type(value: &Value) -> &'static str {
     match value {
@@ -512,12 +446,7 @@ pub(crate) fn user_value(user: &tiktools_provider_host::events::EventUser) -> se
     .expect("automation user must serialize")
 }
 
-pub(crate) fn now_millis() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|duration| duration.as_millis().min(u64::MAX as u128) as u64)
-        .unwrap_or_default()
-}
+pub(crate) use tiktools_foundation::time::now_millis;
 
 /// How often running plugins with declared event types are asked for fresh
 /// spontaneous events (global hotkeys, timers, watchers).

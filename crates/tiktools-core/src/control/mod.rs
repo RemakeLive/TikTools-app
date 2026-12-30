@@ -191,74 +191,66 @@ pub struct OperationError {
     pub data: Option<serde_json::Value>,
 }
 
+#[cfg(feature = "persistence")]
+fn journal_error(
+    error: crate::db::DatabaseError,
+    pending: &'static str,
+    invalid: (&'static str, &'static str),
+    unavailable: (&'static str, &'static str),
+) -> OperationError {
+    use crate::db::DatabaseError;
+    let (code, message) = match error {
+        DatabaseError::OwnerAdoptionPending => ("command_pending", pending),
+        DatabaseError::Invalid(_) | DatabaseError::Json(_) => invalid,
+        _ => unavailable,
+    };
+    OperationError::new(code, message)
+}
+
 impl OperationError {
-    pub fn not_found(message: impl Into<String>) -> Self {
+    pub fn new(code: &'static str, message: impl Into<String>) -> Self {
         Self {
-            code: "not_found",
+            code,
             message: message.into(),
             data: None,
         }
+    }
+
+    pub fn not_found(message: impl Into<String>) -> Self {
+        Self::new("not_found", message)
     }
 
     pub fn invalid(message: impl Into<String>) -> Self {
-        Self {
-            code: "invalid_params",
-            message: message.into(),
-            data: None,
-        }
+        Self::new("invalid_params", message)
     }
 
     pub fn unavailable(message: impl Into<String>) -> Self {
-        Self {
-            code: "unavailable",
-            message: message.into(),
-            data: None,
-        }
+        Self::new("unavailable", message)
     }
 
     pub fn conflict(message: impl Into<String>) -> Self {
-        Self {
-            code: "conflict",
-            message: message.into(),
-            data: None,
-        }
+        Self::new("conflict", message)
     }
 
     /// Authenticated caller acts outside its own plugin scope (cross-plugin
     /// action invocation or option-source read). The owner check resolves
     /// through the action catalog, never through name prefixes.
     pub fn forbidden(message: impl Into<String>) -> Self {
-        Self {
-            code: "forbidden",
-            message: message.into(),
-            data: None,
-        }
+        Self::new("forbidden", message)
     }
 
     pub fn timeout(message: impl Into<String>) -> Self {
-        Self {
-            code: "timeout",
-            message: message.into(),
-            data: None,
-        }
+        Self::new("timeout", message)
     }
 
     /// Desktop-only capability (native dialogs, audio output) requested on a
     /// headless host. Callers must not emulate the capability.
     pub fn capability_unavailable(message: impl Into<String>) -> Self {
-        Self {
-            code: "capability_unavailable",
-            message: message.into(),
-            data: None,
-        }
+        Self::new("capability_unavailable", message)
     }
 
     pub fn internal(message: impl Into<String>) -> Self {
-        Self {
-            code: "internal",
-            message: message.into(),
-            data: None,
-        }
+        Self::new("internal", message)
     }
 
     #[cfg(feature = "plugin-install")]

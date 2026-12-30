@@ -37,11 +37,10 @@ import IconChart from '@/shared/ui/icon/icons/IconChart.vue';
 import IconHistory from '@/shared/ui/icon/icons/IconHistory.vue';
 import IconUsers from '@/shared/ui/icon/icons/IconUsers.vue';
 import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
-import IconSearch from '@/shared/ui/icon/icons/IconSearch.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BaseTabs from '@/shared/ui/tabs/BaseTabs.vue';
 import type { TableSort } from '@/shared/ui/table/table-types.ts';
-import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
+import BaseSearchField from '@/shared/ui/text-field/BaseSearchField.vue';
 import AnalyticsActivityPanel from '@/widgets/analytics-activity/ui/AnalyticsActivityPanel.vue';
 
 const { t, locale } = useI18n();
@@ -300,18 +299,12 @@ usePersistentViewState('analytics', () => ({
           <template #actions>
             <DataFilterBar :label="t('analytics.contributors.title')">
               <template #search>
-                <BaseTextField
+                <BaseSearchField
                   v-model="query"
                   class="analytics-page__search"
-                  type="search"
                   size="sm"
-                  :placeholder="t('analytics.contributors.search')"
-                  :aria-label="t('analytics.contributors.search')"
-                >
-                  <template #prefix>
-                    <IconSearch />
-                  </template>
-                </BaseTextField>
+                  :label="t('analytics.contributors.search')"
+                />
               </template>
             </DataFilterBar>
           </template>

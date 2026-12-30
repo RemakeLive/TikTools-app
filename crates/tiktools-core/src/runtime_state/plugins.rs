@@ -236,8 +236,6 @@ impl AppCore {
 #[cfg(test)]
 mod isolation_tests {
     use super::*;
-    use crate::ipc::messages::HostMessage;
-    use crate::HostEmitter;
     use serde_json::json;
     use std::sync::Mutex;
     use std::{path::Path, sync::atomic::AtomicBool, time::Duration};
@@ -296,10 +294,7 @@ mod isolation_tests {
             None
         }
     }
-    struct NoopEmitter;
-    impl HostEmitter for NoopEmitter {
-        fn emit(&self, _: HostMessage) {}
-    }
+    use crate::control::test_support::Emitter as NoopEmitter;
 
     #[tokio::test]
     async fn slow_poll_does_not_starve_push_and_both_owners_join() {

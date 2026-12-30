@@ -115,36 +115,24 @@ impl ApprovalCommand {
 }
 #[cfg(feature = "persistence")]
 fn approval_error(code: &'static str, message: &str) -> OperationError {
-    OperationError {
-        code,
-        message: message.into(),
-        data: None,
-    }
+    OperationError::new(code, message)
 }
 #[cfg(feature = "persistence")]
-pub(crate) fn approval_now() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_millis()
-        .min(9_007_199_254_740_991) as i64
-}
+pub(crate) use tiktools_foundation::time::now_millis_js as approval_now;
 #[cfg(feature = "persistence")]
 pub(crate) fn approval_failure(error: crate::db::DatabaseError) -> OperationError {
-    match error {
-        crate::db::DatabaseError::OwnerAdoptionPending => approval_error(
-            "command_pending",
-            "resolve or explicitly review the pending owner authority transition first",
-        ),
-        crate::db::DatabaseError::Invalid(_) | crate::db::DatabaseError::Json(_) => approval_error(
+    super::journal_error(
+        error,
+        "resolve or explicitly review the pending owner authority transition first",
+        (
             "approval_journal_invalid",
             "owner approval journal requires review",
         ),
-        _ => approval_error(
+        (
             "approval_journal_unavailable",
             "owner approval journal could not be read or persisted",
         ),
-    }
+    )
 }
 #[cfg(feature = "persistence")]
 pub(crate) fn approval_rejection(code: &str) -> bool {
@@ -170,12 +158,15 @@ pub(crate) fn owner_approval_crash(stage: &str) {
 pub(crate) fn owner_approval_crash(_: &str) {}
 
 impl AppCore {
+    #[cfg(feature = "persistence")]
+    fn lock_owner_approval(&self) -> Result<std::sync::MutexGuard<'_, ()>, OperationError> {
+        self.lock_adoption_gate("owner authority coordinator is unavailable")
+    }
+
     pub fn owner_approval_state(&self) -> Result<OwnerApprovalState, OperationError> {
         #[cfg(feature = "persistence")]
         {
-            let _guard = self.owner_adoption_gate.lock().map_err(|_| {
-                OperationError::internal("owner authority coordinator is unavailable")
-            })?;
+            let _guard = self.lock_owner_approval()?;
             let service = self
                 .collaboration()
                 .map_err(super::commands::service_error)?;
@@ -260,9 +251,7 @@ impl AppCore {
                     "host is shutting down",
                 ));
             }
-            let _guard = self.owner_adoption_gate.lock().map_err(|_| {
-                OperationError::internal("owner authority coordinator is unavailable")
-            })?;
+            let _guard = self.lock_owner_approval()?;
             let service = self
                 .collaboration()
                 .map_err(super::commands::service_error)?;
@@ -338,9 +327,7 @@ impl AppCore {
     pub fn owner_approval_resolve(&self) -> Result<OwnerApprovalState, OperationError> {
         #[cfg(feature = "persistence")]
         {
-            let _guard = self.owner_adoption_gate.lock().map_err(|_| {
-                OperationError::internal("owner authority coordinator is unavailable")
-            })?;
+            let _guard = self.lock_owner_approval()?;
             let service = self
                 .collaboration()
                 .map_err(super::commands::service_error)?;
@@ -370,9 +357,7 @@ impl AppCore {
                     "review the unresolved original approval outcome",
                 ));
             }
-            let _guard = self.owner_adoption_gate.lock().map_err(|_| {
-                OperationError::internal("owner authority coordinator is unavailable")
-            })?;
+            let _guard = self.lock_owner_approval()?;
             let service = self
                 .collaboration()
                 .map_err(super::commands::service_error)?;

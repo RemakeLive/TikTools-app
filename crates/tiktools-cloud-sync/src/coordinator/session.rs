@@ -4,6 +4,22 @@ use crate::{SyncCoordError, SyncCoordinator};
 use std::{future::Future, sync::Arc};
 
 impl SyncCoordinator {
+    /// Take an entry snapshot. Callers revalidate consent under their protocol lease.
+    pub(crate) async fn enabled_session(
+        &self,
+    ) -> Result<(SyncConfig, Arc<cloud_client::Session>), SyncCoordError> {
+        let config = self.read_config();
+        if !config.enabled {
+            return Err(SyncCoordError::Disabled);
+        }
+        let session = self
+            .auth
+            .session()
+            .await
+            .ok_or(SyncCoordError::NotSignedIn)?;
+        Ok((config, session))
+    }
+
     /// Run a bounded synchronous state transition while the exact session is
     /// installed. The protocol lease held by sync separately protects opt-in.
     pub(crate) fn with_live_session<R>(

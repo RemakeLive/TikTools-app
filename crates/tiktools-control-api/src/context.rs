@@ -198,6 +198,24 @@ pub(crate) fn forbidden() -> ApiError {
     )
 }
 
+pub(crate) fn require_owner_without_metadata(
+    context: RequestContext,
+    meta: Option<crate::RequestMetadata>,
+    message: &'static str,
+) -> Result<(), ApiError> {
+    if !matches!(context, RequestContext::LocalOwner) {
+        return Err(forbidden());
+    }
+    if meta.is_some_and(|meta| {
+        meta.command_id.is_some()
+            || meta.host_instance_id.is_some()
+            || meta.expected_revision.is_some()
+    }) {
+        return Err(ApiError::invalid_params(message));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -6,14 +6,10 @@ use crate::{
     control::{CommandCaller, WorkflowMutation},
     paths::AppPaths,
 };
-use crate::{ipc, HostEmitter};
 use serde_json::json;
 use std::sync::Arc;
 
-struct Emitter;
-impl HostEmitter for Emitter {
-    fn emit(&self, _: ipc::messages::HostMessage) {}
-}
+use crate::control::test_support::Emitter;
 struct Fixture {
     core: Option<Arc<AppCore>>,
     paths: AppPaths,
@@ -714,14 +710,8 @@ fn point_command_crash_child() {
     let root =
         std::path::PathBuf::from(std::env::var_os("TIKTOOLS_POINTS_COMMAND_CRASH_ROOT").unwrap());
     let paths = AppPaths {
-        data: root.join("data"),
-        plugins: root.join("plugins"),
-        plugin_data: root.join("plugin-data"),
         builtin_plugins: root.join("absent-builtin"),
-        development_plugins: None,
-        logs: root.join("logs"),
-        temp: root.join("temp"),
-        root: root.clone(),
+        ..AppPaths::under(root.as_ref())
     };
     let core = AppCore::with_paths(Arc::new(Emitter), Arc::new(NoopMediaHost), paths);
     let instance = core.collaboration().unwrap().instance_id().to_owned();

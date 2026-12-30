@@ -1,11 +1,8 @@
 <script setup lang="ts">
 defineOptions({ name: "JsonExample" });
-import { computed } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { exampleText } from './text.ts';
-const { locale } = useI18n();
-const t = computed(() => exampleText(locale.value));
+import { useExample } from './use-example.ts';
 const props = withDefaults(defineProps<{ state?: string }>(), { state: 'normal' });
+const { t } = useExample(props);
 import BaseJsonView from '@/shared/ui/json/BaseJsonView.vue';
 import BaseJsonDiff from '@/shared/ui/json/BaseJsonDiff.vue';
 const before = { title: 'Demo', enabled: false }; const after = { title: 'Demo', enabled: true };

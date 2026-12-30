@@ -1,3 +1,5 @@
+import { includesSearchText } from '@/shared/lib/search-text.ts';
+import { isPlainRecord } from '@shared/json.ts';
 import { normalizeUiDescriptor } from '@plugin-ui/index.ts';
 import { projectStageAction, stageManifest } from '@tiktools/stage-alerts';
 import { stageAsset } from '../alerts/release.ts';
@@ -36,23 +38,22 @@ const clone = <T>(value: T): T => structuredClone(value);
 const bounded = (value: unknown, name: string, max = 512) => stringParam(value, name, max);
 const fail = (message: string): never => { throw new DemoRpcError('demo_unsupported', message); };
 const safeNumber = (value: unknown, fallback = 0) => typeof value === 'number' && Number.isFinite(value) ? Math.max(-10000, Math.min(10000, value)) : fallback;
-const isObject = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isLiveAction = (value: unknown): value is LiveAction =>
-  isObject(value) && (value.schemaVersion === 1 || value.schemaVersion === 2) && typeof value.id === 'string' &&
-  typeof value.name === 'string' && typeof value.typeId === 'string' && typeof value.enabled === 'boolean' && isObject(value.config);
+  isPlainRecord(value) && (value.schemaVersion === 1 || value.schemaVersion === 2) && typeof value.id === 'string' &&
+  typeof value.name === 'string' && typeof value.typeId === 'string' && typeof value.enabled === 'boolean' && isPlainRecord(value.config);
 type DemoMatch = NonNullable<ReturnType<typeof matchDemoRule>>;
 type EventSource = NonNullable<BehaviorRun['eventSource']>;
 const isFilters = (value: unknown) => Array.isArray(value) && value.length <= MAX_ANYOF_GROUP_FILTERS
-  && value.every(filter => isObject(filter) && typeof filter.path === 'string' && filter.path.trim());
+  && value.every(filter => isPlainRecord(filter) && typeof filter.path === 'string' && filter.path.trim());
 const isLiveEvent = (value: unknown): value is LiveEvent =>
-  isObject(value) && value.schemaVersion === 1 && typeof value.id === 'string' && typeof value.name === 'string' &&
+  isPlainRecord(value) && value.schemaVersion === 1 && typeof value.id === 'string' && typeof value.name === 'string' &&
   typeof value.enabled === 'boolean' && typeof value.trigger === 'string' && isFilters(value.filters) &&
   (value.anyOf === undefined || (Array.isArray(value.anyOf) && value.anyOf.length <= MAX_ANYOF_GROUPS &&
     value.anyOf.every(group => Array.isArray(group) && group.length > 0 && isFilters(group)))) &&
   typeof value.cooldownMs === 'number' && (value.cooldownScope === 'global' || value.cooldownScope === 'user') &&
   Array.isArray(value.actionIds) && value.actionIds.length <= 16 && value.actionIds.every((id) => typeof id === 'string') && (value.runMode === 'all' || value.runMode === 'random');
 const asLiveRecord = (record: unknown, kind: 'action' | 'event'): LiveAction | LiveEvent => {
-  if (isObject(record)) {
+  if (isPlainRecord(record)) {
     if (kind === 'action') {
       if (isLiveAction(record)) return record;
     } else if (isLiveEvent(record)) {
@@ -591,7 +592,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     const { meta } = demoManagerProfile;
     const query = typeof p.query === 'string' ? p.query.trim().toLowerCase() : '';
     const matches = p.scope === 'public' && !p.after && (!p.kind || p.kind === meta.kind) &&
-      [meta.title, meta.slug].some(value => value.toLowerCase().includes(query));
+      includesSearchText(query, meta.title, meta.slug);
     return { items: matches ? [clone(meta)] : [], nextCursor: null };
   });
   add('cloudLibrary.read', (p) => {

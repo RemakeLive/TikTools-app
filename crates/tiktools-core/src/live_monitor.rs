@@ -3,8 +3,6 @@ use crate::{control::OperationError, AppCore};
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, RwLock};
 use std::time::Duration;
-#[cfg(any(test, feature = "provider-runtime"))]
-use std::time::{SystemTime, UNIX_EPOCH};
 use tiktools_plugin_api::sync::{recover_rwlock_read, recover_rwlock_write};
 use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
@@ -210,12 +208,7 @@ impl MonitorBackend for CoreBackend {
     }
 }
 #[cfg(any(test, feature = "provider-runtime"))]
-fn epoch_ms() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_millis() as u64
-}
+use tiktools_foundation::time::now_millis as epoch_ms;
 #[cfg(any(test, feature = "provider-runtime"))]
 async fn run_monitor(
     backend: Arc<dyn MonitorBackend>,
@@ -434,10 +427,7 @@ mod tests {
             .unwrap();
     }
 
-    struct Emitter;
-    impl crate::HostEmitter for Emitter {
-        fn emit(&self, _: crate::HostMessage) {}
-    }
+    use crate::control::test_support::Emitter;
     #[tokio::test]
     async fn explicit_disconnect_joins_the_supervisor_and_disables_monitoring() {
         let core = Arc::new(AppCore::new(Arc::new(Emitter)));

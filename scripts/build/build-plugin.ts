@@ -1,3 +1,4 @@
+import { runSync } from '../lib/process-runner.ts';
 import { standaloneTool, toolchainManifest } from '../lib/standalone-tools.ts';
 import { mkdir, readFile, stat } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -26,13 +27,11 @@ function fail(message: string): never {
 }
 
 function runInherit(command: string, args: string[], cwd = repositoryRoot): void {
-  const result = Bun.spawnSync({
-    cmd: [command, ...args],
-    cwd,
-    stdout: 'inherit',
-    stderr: 'inherit',
-  });
-  if (!result.success) fail(`${command} ${args.join(' ')} exited with code ${result.exitCode}`);
+  try {
+    runSync(command, args, cwd);
+  } catch (error) {
+    fail(error instanceof Error ? error.message : String(error));
+  }
 }
 
 async function exists(path: string): Promise<boolean> {

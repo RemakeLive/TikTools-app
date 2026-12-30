@@ -1,4 +1,4 @@
-use super::{AwardOptions, PointAction, SystemTime, ViewerState};
+use super::{AwardOptions, PointAction, ViewerState};
 
 pub(super) fn clean_unique_id(value: &str) -> Option<String> {
     let value = value.trim().trim_start_matches('@');
@@ -87,9 +87,4 @@ pub(super) fn new_viewer_state(unique_id: &str, options: &AwardOptions, now: i64
     }
 }
 
-pub(super) fn now_millis() -> i64 {
-    SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|duration| duration.as_millis().min(i64::MAX as u128) as i64)
-        .unwrap_or_default()
-}
+pub(super) use tiktools_foundation::time::now_millis_signed as now_millis;

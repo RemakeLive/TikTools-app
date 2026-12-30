@@ -570,7 +570,7 @@ pub(crate) fn confirm_package_removal_source(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{ipc::messages::HostMessage, AppCore, HostEmitter, NoopMediaHost};
+    use crate::{AppCore, NoopMediaHost};
 
     #[test]
     fn package_compatibility_uses_the_base_host_version() {
@@ -589,10 +589,7 @@ mod tests {
         assert!(range.matches(&compat.host_version));
     }
 
-    struct NoopEmitter;
-    impl HostEmitter for NoopEmitter {
-        fn emit(&self, _: HostMessage) {}
-    }
+    use crate::control::test_support::Emitter as NoopEmitter;
 
     #[cfg(feature = "persistence")]
     #[tokio::test]
@@ -669,14 +666,8 @@ mod tests {
             fastrand::u64(..)
         ));
         let paths = AppPaths {
-            data: root.join("data"),
-            plugins: root.join("plugins"),
-            plugin_data: root.join("plugin-data"),
             builtin_plugins: root.join("absent"),
-            development_plugins: None,
-            logs: root.join("logs"),
-            temp: root.join("temp"),
-            root: root.clone(),
+            ..AppPaths::under(root.as_ref())
         };
         paths.ensure_directories().unwrap();
         let core = Arc::new(AppCore::with_paths(
@@ -764,14 +755,8 @@ mod tests {
             fastrand::u64(..)
         ));
         let paths = AppPaths {
-            data: root.join("data"),
-            plugins: root.join("plugins"),
-            plugin_data: root.join("plugin-data"),
             builtin_plugins: root.join("absent"),
-            development_plugins: None,
-            logs: root.join("logs"),
-            temp: root.join("temp"),
-            root: root.clone(),
+            ..AppPaths::under(root.as_ref())
         };
         paths.ensure_directories().unwrap();
         let mut core = AppCore::with_paths(
@@ -882,14 +867,8 @@ mod tests {
             fastrand::u64(..)
         ));
         let paths = AppPaths {
-            data: root.join("data"),
-            plugins: root.join("plugins"),
-            plugin_data: root.join("plugin-data"),
             builtin_plugins: root.join("absent"),
-            development_plugins: None,
-            logs: root.join("logs"),
-            temp: root.join("temp"),
-            root: root.clone(),
+            ..AppPaths::under(root.as_ref())
         };
         paths.ensure_directories().unwrap();
         let mut core = AppCore::with_paths(
@@ -938,14 +917,8 @@ mod tests {
             fastrand::u64(..)
         ));
         let paths = AppPaths {
-            data: root.join("data"),
-            plugins: root.join("plugins"),
-            plugin_data: root.join("plugin-data"),
             builtin_plugins: root.join("absent"),
-            development_plugins: None,
-            logs: root.join("logs"),
-            temp: root.join("temp"),
-            root: root.clone(),
+            ..AppPaths::under(root.as_ref())
         };
         paths.ensure_directories().unwrap();
         let core = Arc::new(AppCore::with_paths(
@@ -1145,14 +1118,8 @@ mod tests {
             fastrand::u64(..)
         ));
         let paths = AppPaths {
-            data: root.join("data"),
-            plugins: root.join("plugins"),
-            plugin_data: root.join("plugin-data"),
             builtin_plugins: root.join("absent"),
-            development_plugins: None,
-            logs: root.join("logs"),
-            temp: root.join("temp"),
-            root: root.clone(),
+            ..AppPaths::under(root.as_ref())
         };
         paths.ensure_directories().unwrap();
         let core = Arc::new(AppCore::with_paths(

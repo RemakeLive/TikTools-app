@@ -1,6 +1,7 @@
 // Shared helpers for the Termux scripts. Node built-ins only, so these run on
 // Termux's Node (>= 22.18, native type stripping) as well as under Bun.
-import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
+import { runSync } from '../lib/process-node.mjs';
+import type { SpawnSyncReturns } from 'node:child_process';
 import { accessSync, constants } from 'node:fs';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,10 +33,9 @@ export interface RunOptions {
 }
 
 export function run(command: string, args: string[], options: RunOptions = {}): SpawnSyncReturns<string> {
-  return spawnSync(command, args, {
+  return runSync(command, args, {
     cwd: options.cwd ?? repoRoot,
     env: options.env ?? process.env,
-    encoding: 'utf8',
     stdio: options.inherit ? 'inherit' : 'pipe',
     timeout: options.timeoutMs,
   });

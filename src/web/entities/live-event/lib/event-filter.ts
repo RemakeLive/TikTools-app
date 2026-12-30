@@ -1,3 +1,4 @@
+import { includesSearchText } from '@/shared/lib/search-text.ts';
 import type { DisplayEvent, EventFilter } from '@/types.ts';
 
 export const eventFilters: readonly EventFilter[] = ['all', 'chat', 'gift', 'like', 'follow', 'join', 'social'];
@@ -55,7 +56,7 @@ export function filterEvents(events: readonly DisplayEvent[], filter: EventFilte
   const result = events.filter(
     (event) =>
       matchesKind(event, filter) &&
-      (!needle || event.author.toLowerCase().includes(needle) || event.text.toLowerCase().includes(needle) || event.giftDetails?.name.toLowerCase().includes(needle) || event.giftDetails?.giftId === needle),
+      (!needle || includesSearchText(needle, event.author, event.text, event.giftDetails?.name) || event.giftDetails?.giftId === needle),
   );
   cache.set(events, { key, result });
   return result;

@@ -32,6 +32,7 @@ cloud-auth = [
 e2e-cloud-origin = ["tiktools-core/e2e-cloud-origin"]
 
 [dependencies]
+tiktools-foundation.workspace = true
 remakelive-host = { workspace = true, optional = true, features = ["http", "websocket"] }
 tiktools-client = { path = "../tiktools-client" }
 tiktools-tls = { path = "../tiktools-tls", default-features = false }

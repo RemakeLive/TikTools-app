@@ -69,15 +69,7 @@ fn reject_rewind(local: Option<&Record>, remote: Option<&Record>) -> Result<(), 
 impl SyncCoordinator {
     /// Enumerate only keys for the current live account; values remain native.
     pub async fn uncertain_v1_keys(&self) -> Result<Vec<String>, SyncCoordError> {
-        let config = self.read_config();
-        if !config.enabled {
-            return Err(SyncCoordError::Disabled);
-        }
-        let session = self
-            .auth
-            .session()
-            .await
-            .ok_or(SyncCoordError::NotSignedIn)?;
+        let (config, session) = self.enabled_session().await?;
         if !config.allows_session(&session) {
             return Err(SyncCoordError::Disabled);
         }
@@ -109,15 +101,7 @@ impl SyncCoordinator {
         &self,
         key: &str,
     ) -> Result<V1UncertainReview, SyncCoordError> {
-        let config = self.read_config();
-        if !config.enabled {
-            return Err(SyncCoordError::Disabled);
-        }
-        let session = self
-            .auth
-            .session()
-            .await
-            .ok_or(SyncCoordError::NotSignedIn)?;
+        let (config, session) = self.enabled_session().await?;
         if !config.allows_session(&session) || !self.auth.is_current_session(&session) {
             return Err(SyncCoordError::StaleReview);
         }

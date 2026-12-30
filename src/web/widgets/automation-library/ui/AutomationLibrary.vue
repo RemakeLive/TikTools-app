@@ -10,14 +10,13 @@ import IconFilter from '@/shared/ui/icon/icons/IconFilter.vue';
 import IconHash from '@/shared/ui/icon/icons/IconHash.vue';
 import IconPlay from '@/shared/ui/icon/icons/IconPlay.vue';
 import IconPlus from '@/shared/ui/icon/icons/IconPlus.vue';
-import IconSearch from '@/shared/ui/icon/icons/IconSearch.vue';
 import IconTrash from '@/shared/ui/icon/icons/IconTrash.vue';
 import IconZap from '@/shared/ui/icon/icons/IconZap.vue';
 import BaseContextMenu from '@/shared/ui/menu/BaseContextMenu.vue';
 import BaseMenu from '@/shared/ui/menu/BaseMenu.vue';
 import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
 import BaseTabs from '@/shared/ui/tabs/BaseTabs.vue';
-import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
+import BaseSearchField from '@/shared/ui/text-field/BaseSearchField.vue';
 import { isLibraryTab, type LibraryArea, type LibraryTab } from '../model/library-tab.ts';
 
 import type { AutomationLibraryProps } from '../model/library-props.ts';
@@ -153,17 +152,11 @@ const sort = computed({
       >
         <div class="automation-library__pane">
           <AdaptiveHeader class="automation-library__toolbar">
-            <BaseTextField
+            <BaseSearchField
               v-model="query"
               class="automation-library__search"
-              type="search"
-              :placeholder="tab === 'events' ? t('automations.library.searchEvents') : t('automations.library.searchActions')"
-              :aria-label="tab === 'events' ? t('automations.library.searchEvents') : t('automations.library.searchActions')"
-            >
-              <template #prefix>
-                <IconSearch />
-              </template>
-            </BaseTextField>
+              :label="tab === 'events' ? t('automations.library.searchEvents') : t('automations.library.searchActions')"
+            />
             <template #actions>
               <slot
                 name="sync"

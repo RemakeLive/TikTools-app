@@ -436,22 +436,9 @@ fn validate_effect_addresses(
         return Err("HTTP DNS response is unavailable or too large.".into());
     }
     if !allow_private
-        && addresses.iter().any(|address| {
-            let ip = match address.ip() {
-                std::net::IpAddr::V6(ip) => ip
-                    .to_ipv4_mapped()
-                    .map(std::net::IpAddr::V4)
-                    .unwrap_or(std::net::IpAddr::V6(ip)),
-                ip => ip,
-            };
-            crate::helpers::is_private_ip(ip)
-                || match ip {
-                    std::net::IpAddr::V4(ip) => {
-                        ip.is_multicast() || ip.is_broadcast() || ip.is_link_local()
-                    }
-                    std::net::IpAddr::V6(ip) => ip.is_multicast(),
-                }
-        })
+        && addresses
+            .iter()
+            .any(|address| tiktools_foundation::net::is_restricted_destination(address.ip()))
     {
         return Err("HTTP destination resolves outside the permitted network scope.".into());
     }

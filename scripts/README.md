@@ -165,7 +165,8 @@ Helpers imported by the scripts above (never run directly).
 | `plugin-id.ts` | The plugin id contract shared with the host and the plugin schema |
 | `plugin-targets.ts` | Plugin build target detection and mapping |
 | `process-memory.ts` | Cross-platform process-tree memory and activity probing |
-| `process-runner.ts` | Child process execution with cancellation and signal forwarding |
+| `process-node.mjs` | Synchronous UTF-8 child output for dependency-free Node CI and Termux |
+| `process-runner.ts` | Bun child process execution with cancellation, signal forwarding and synchronous build hooks |
 | `site-config.ts` | Site base path normalization shared by docs, demo and previews |
 | `static-server.ts` | Traversal-safe loopback static artifact server |
 | `site-tasks.ts` | Site, docs and demo task definitions |

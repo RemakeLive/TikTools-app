@@ -1,12 +1,9 @@
 <script setup lang="ts">
 defineOptions({ name: "SwitchesExample" });
-import { ref, computed } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { exampleText } from './text.ts';
-const { locale } = useI18n();
-const t = computed(() => exampleText(locale.value));
+import { ref } from 'vue';
+import { useExample } from './use-example.ts';
 const props = withDefaults(defineProps<{ state?: string }>(), { state: 'normal' });
-const disabled = computed(() => props.state === 'disabled' || props.state === 'loading');
+const { t, disabled } = useExample(props);
 import BaseSwitch from '@/shared/ui/switch/BaseSwitch.vue';
 const value = ref(false);
 </script>

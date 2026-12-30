@@ -291,19 +291,20 @@ test('desktop jobs use strict Forge while the MSRV stays native', () => {
 
 test('Windows recovery installs mold from the workflow revision for historical tags', () => {
   const recovery = job(workflow('release-recover'), 'build');
-  const checkout = recovery.split('      - name: Check out mold installer at the workflow revision\n')[1]
+  const checkout = recovery.split('      - name: Check out release build action\n')[1]
     ?.split('\n      - name:')[0];
   assert.ok(checkout, 'recovery must check out the current mold installer');
   assert.match(checkout, /ref: \$\{\{ github\.sha \}\}/u);
-  assert.match(checkout, /path: recovery-mold-tools/u);
-  assert.match(checkout, /sparse-checkout: scripts\/ci\/install-windows-mold\.ps1/u);
+  assert.match(checkout, /path: recovery-build-tools/u);
+  assert.match(checkout, /sparse-checkout: \|\s+\.github\/actions\/release-build\s+scripts\/ci\/install-windows-mold\.ps1/u);
+  assert.match(recovery, /git -C recovery-build-tools rev-parse HEAD[\s\S]*uses: \.\/recovery-build-tools\/\.github\/actions\/release-build/u);
   const install = recovery.split('      - name: Install mold Windows linker\n')[1]
     ?.split('\n      - name:')[0];
   assert.ok(install, 'recovery must install mold');
-  assert.match(install, /Move-Item recovery-mold-tools \$tooling/u);
+  assert.match(install, /Move-Item recovery-build-tools \$tooling/u);
   assert.match(install, /Join-Path \$tooling 'scripts\/ci\/install-windows-mold\.ps1'/u);
   assert.doesNotMatch(install, /\.\/scripts\/ci\/install-windows-mold\.ps1/u);
-  assert.ok(recovery.indexOf('Check out mold installer') < recovery.indexOf('Install mold Windows linker'));
+  assert.ok(recovery.indexOf('Check out release build action') < recovery.indexOf('Install mold Windows linker'));
   assert.ok(recovery.indexOf('Install mold Windows linker') < recovery.indexOf('Build release desktop binary'));
   const cargo = readFileSync('.cargo/config.toml', 'utf8');
   assert.match(cargo, /\[target\.x86_64-pc-windows-msvc\]\s+linker = "mold-link"/u);
@@ -377,8 +378,10 @@ test('Windows release packaging uses verified Forge output instead of restored s
   assert.match(release, /Install mold Windows linker[\s\S]*install-windows-mold\.ps1/u);
   assert.match(release, /RUSTUP_TOOLCHAIN: 1\.100\.1-x86_64-pc-windows-msvc\s+run: \.\/scripts\/ci\/forge-windows-pilot\.ps1 -Mode Release/u);
   assert.match(release, /Build Linux release desktop binary\s+if: runner\.os != 'Windows'\s+run: node scripts\/build\/cargo-with-linker\.mjs build -p tiktools-desktop --release --locked/u);
-  const windowsCache = release.split('      - name: Cache Cargo dependency inputs (Windows)\n')[1]
-    ?.split('\n      - name:')[0];
+  assert.match(release, /uses: \.\/\.github\/actions\/release-build/u);
+  const setup = readFileSync('.github/actions/release-build/action.yml', 'utf8');
+  const windowsCache = setup.split('    - name: Cache Cargo dependency inputs (Windows)\n')[1]
+    ?.split('\n    - name:')[0];
   assert.ok(windowsCache, 'Windows dependency-input cache must exist');
   assert.match(windowsCache, /C:\/c\/registry\/index\s+C:\/c\/registry\/cache\s+C:\/c\/git\/db/u);
   assert.match(windowsCache, /cargo-release-v3-/u);

@@ -1,3 +1,4 @@
+import { runSync } from '../lib/process-runner.ts';
 import { chmod, copyFile, cp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { PLUGINS_REPO_ENV, PLUGINS_REPO_NAME, resolvePluginsRepository } from '../lib/external-plugins.ts';
@@ -24,16 +25,7 @@ type PluginManifest = ExamplePluginManifest;
 
 
 function run(command: string, args: string[], cwd = repositoryRoot, environment: Record<string, string> = {}): void {
-  const result = Bun.spawnSync({
-    cmd: [command, ...args],
-    cwd,
-    env: { ...process.env, ...environment },
-    stdout: 'inherit',
-    stderr: 'inherit',
-  });
-  if (!result.success) {
-    throw new Error(`${command} ${args.join(' ')} exited with code ${result.exitCode}`);
-  }
+  runSync(command, args, cwd, environment);
 }
 
 async function exists(path: string): Promise<boolean> {

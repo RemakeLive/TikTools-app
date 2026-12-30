@@ -1,0 +1,17 @@
+[package]
+name = "tiktools-foundation"
+version.workspace = true
+publish = false
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Shared host policies and value helpers"
+
+[dependencies]
+url.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { sha256Bytes } from './fs-artifacts.ts';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -38,7 +38,7 @@ export async function downloadWebSdk(source: string, request = (url: string) =>
     const response = await request(asset.url);
     if (!response.ok) throw new Error(asset.name + ' download failed with HTTP ' + response.status);
     const bytes = new Uint8Array(await response.arrayBuffer());
-    if (createHash('sha256').update(bytes).digest('hex') !== asset.sha256) {
+    if (sha256Bytes(bytes) !== asset.sha256) {
       throw new Error('Pinned SDK archive verification failed: ' + asset.name);
     }
     return { ...asset, bytes };

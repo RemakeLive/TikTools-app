@@ -2,7 +2,7 @@ use super::*;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn v1_held_pull_does_not_upload_after_same_account_relogin() {
-    let dir = TempDir::new("v1-pull-relogin");
+    let dir = temp_dir("v1-pull-relogin");
     let mock = MockSync::start("v1-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "v1-before").await;
@@ -24,7 +24,7 @@ async fn v1_held_pull_does_not_upload_after_same_account_relogin() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn v1_logout_after_dispatched_write_preserves_uncertain_marker() {
-    let dir = TempDir::new("v1-write-logout");
+    let dir = temp_dir("v1-write-logout");
     let mock = MockSync::start("v1-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "v1-write-before").await;
@@ -50,7 +50,7 @@ async fn v1_logout_after_dispatched_write_preserves_uncertain_marker() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn v1_changed_config_after_pull_prevents_later_dispatch() {
-    let dir = TempDir::new("v1-pull-opt-out");
+    let dir = temp_dir("v1-pull-opt-out");
     let mock = MockSync::start("v1-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "v1-optout").await;
@@ -81,7 +81,7 @@ async fn v1_changed_config_after_pull_prevents_later_dispatch() {
 
 #[tokio::test]
 async fn v1_local_edit_and_epoch_bind_identity_and_consent() {
-    let dir = TempDir::new("v1-edit-identity");
+    let dir = temp_dir("v1-edit-identity");
     let mock = MockSync::start("v1-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "v1-epoch-before").await;

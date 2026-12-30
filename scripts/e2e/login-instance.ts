@@ -7,6 +7,8 @@
 // Without --email/--password a new temporary account is created on the backend.
 // Env: TT_BIN (CLI), TT_CLOUD_ORIGIN (default http://127.0.0.1:3000), TT_DEV_PLUGINS (default .dev-plugins)
 import { spawn } from 'node:child_process';
+import { enumOption, parseCliArgs } from '../lib/cli-args.ts';
+import { createProcessRunner } from '../lib/process-runner.ts';
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { completeCloudHandoff, signInAccount, signUpAccount, temporaryCredentials } from '../lib/cloud-e2e.ts';
@@ -17,14 +19,13 @@ const bin = process.env.TT_BIN ?? join(root, 'target', 'debug', exe);
 const origin = process.env.TT_CLOUD_ORIGIN ?? 'http://127.0.0.1:3000';
 const pluginsDir = process.env.TT_DEV_PLUGINS ?? join(root, '.dev-plugins');
 
-const args = process.argv.slice(2);
-const flag = (name: string) => {
-  const index = args.indexOf(name);
-  return index >= 0 ? args[index + 1] : undefined;
-};
-const target = flag('--target') ?? 'desktop';
-const name = flag('--name');
-const home = flag('--home');
+const args = parseCliArgs(process.argv.slice(2), {
+  values: ['--target', '--name', '--home', '--email', '--password'],
+  flags: ['--start-host'],
+});
+const target = enumOption(args, '--target', 'desktop', ['desktop', 'headless']);
+const name = args.values.get('--name');
+const home = args.values.get('--home');
 
 function fail(message: string): never {
   console.error(`FAIL: ${message}`);
@@ -44,15 +45,11 @@ function envFor(): NodeJS.ProcessEnv {
   return { ...process.env, TIKTOOLS_IPC_NAME: name, TIKTOOLS_HOME: home };
 }
 
-function cli(cliArgs: string[]): Promise<{ code: number; out: string; err: string }> {
-  return new Promise((done) => {
-    const child = spawn(bin, cliArgs, { env: envFor() });
-    let out = '';
-    let err = '';
-    child.stdout.on('data', (chunk) => (out += chunk));
-    child.stderr.on('data', (chunk) => (err += chunk));
-    child.on('close', (code) => done({ code: code ?? 1, out, err }));
-  });
+const runner = createProcessRunner({ cwd: process.cwd(), env: envFor() });
+
+async function cli(cliArgs: string[]) {
+  const { code, stdout, stderr } = await runner.capture([bin, ...cliArgs]);
+  return { code: code ?? 1, out: stdout, err: stderr };
 }
 
 // The CLI prints arbitrary JSON; the e2e script reads it directly.
@@ -64,10 +61,10 @@ async function cliJson(cliArgs: string[]): Promise<any> {
 }
 
 async function ensureAccount(): Promise<{ email: string; password: string; generated: boolean }> {
-  const existing = flag('--email');
+  const existing = args.values.get('--email');
   const generated = temporaryCredentials();
   const credentials = existing
-    ? { email: existing, password: flag('--password') ?? generated.password, generated: false }
+    ? { email: existing, password: args.values.get('--password') ?? generated.password, generated: false }
     : { ...generated, generated: true };
   if (!existing) await signUpAccount(origin, credentials).catch((error) => fail(error instanceof Error ? error.message : String(error)));
   return credentials;
@@ -101,7 +98,7 @@ async function login(email: string, password: string): Promise<void> {
 }
 
 const { email, password, generated } = await ensureAccount();
-if (target === 'headless' && args.includes('--start-host')) await startHeadless();
+if (target === 'headless' && args.flags.has('--start-host')) await startHeadless();
 await login(email, password);
 const status = await cliJson(['api', 'call', 'cloud.status']);
 if (status.state !== 'signed-in') fail(`${target} is not signed in: ${JSON.stringify(status)}`);

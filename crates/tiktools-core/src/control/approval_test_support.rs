@@ -8,15 +8,12 @@ use crate::{
     control::{ApprovalEnablement, CommandCaller},
     paths::AppPaths,
     services::{AwardOptions, NoopMediaHost, PointAction},
-    AppCore, HostEmitter,
+    AppCore,
 };
 use serde_json::Value;
 use std::sync::Arc;
 
-pub(crate) struct Emitter;
-impl HostEmitter for Emitter {
-    fn emit(&self, _: crate::ipc::messages::HostMessage) {}
-}
+pub(crate) use crate::control::test_support::Emitter;
 pub(crate) struct Fixture {
     pub(crate) core: Option<Arc<AppCore>>,
     pub(crate) paths: AppPaths,

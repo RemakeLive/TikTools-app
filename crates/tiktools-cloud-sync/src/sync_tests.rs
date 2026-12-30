@@ -15,13 +15,12 @@ use std::{
     fs,
     path::PathBuf,
     sync::{Arc, Mutex},
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::Duration,
 };
 
 use tiktools_cloud_auth::{CloudAuth, MemoryTokenStore, TokenStore};
-use tokio::io::AsyncWriteExt;
-#[path = "../../shared/http_request.rs"]
-pub(crate) mod http_request;
+pub(crate) use tiktools_test_support::http_request;
+use tiktools_test_support::mock_http::{reason, write_json};
 
 use crate::{PluginSelection, ProtocolFenceError, SyncCoordError, SyncCoordinator};
 
@@ -563,7 +562,7 @@ async fn assert_pushed_disabled_and_stop(
 /// which cannot be prepared for push.
 fn assert_selection_conflict_blocks_push(dir: &TempDir, mock: &MockSync) {
     let workspace = crate::WorkspaceCoordinator::open(
-        dir.join("a-sync"),
+        dir.path().join("a-sync"),
         mock.origin.clone(),
         "cutover-user".into(),
     )
@@ -933,12 +932,7 @@ impl MockSync {
                             held_v2_write.committed.notify_one();
                             held_v2_write.release.notified().await;
                         }
-                        let head = format!(
-                            "HTTP/1.1 {status}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
-                            payload.len()
-                        );
-                        let _ = socket.write_all(head.as_bytes()).await;
-                        let _ = socket.write_all(payload.as_bytes()).await;
+                        let _ = write_json(&mut socket, &status, &payload).await;
                     });
                 }
             }
@@ -967,20 +961,6 @@ fn json(status: u16, value: serde_json::Value) -> (String, String) {
         format!("{status} {}", reason(status)),
         serde_json::to_string(&value).unwrap(),
     )
-}
-
-fn reason(status: u16) -> &'static str {
-    match status {
-        200 => "OK",
-        204 => "No Content",
-        400 => "Bad Request",
-        401 => "Unauthorized",
-        404 => "Not Found",
-        409 => "Conflict",
-        410 => "Gone",
-        500 => "Internal Server Error",
-        _ => "Error",
-    }
 }
 
 /// The wire form of a stored `plugin-selections` record.
@@ -1337,33 +1317,10 @@ fn route(
     }
 }
 
-struct TempDir(PathBuf);
+use tempfile::TempDir;
 
-impl TempDir {
-    fn new(name: &str) -> Self {
-        static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        let suffix = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        let path = std::env::temp_dir().join(format!(
-            "tiktools-sync-{name}-{}-{suffix}-{}",
-            std::process::id(),
-            COUNTER.fetch_add(1, std::sync::atomic::Ordering::AcqRel)
-        ));
-        fs::create_dir_all(&path).unwrap();
-        Self(path)
-    }
-
-    fn join(&self, name: &str) -> PathBuf {
-        self.0.join(name)
-    }
-}
-
-impl Drop for TempDir {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
+fn temp_dir(name: &str) -> TempDir {
+    tempfile::Builder::new().prefix(name).tempdir().unwrap()
 }
 
 /// Drive the loopback callback while `complete_login` is parked, mirroring
@@ -1392,10 +1349,11 @@ fn coordinator(
 ) -> (CloudAuth, SyncCoordinator) {
     let auth = CloudAuth::new(
         Some(mock.origin.clone()),
-        dir.join(&format!("{name}-account.json")),
+        dir.path().join(&format!("{name}-account.json")),
         store,
     );
-    let sync = SyncCoordinator::new(auth.clone(), dir.join(&format!("{name}-sync"))).unwrap();
+    let sync =
+        SyncCoordinator::new(auth.clone(), dir.path().join(&format!("{name}-sync"))).unwrap();
     sync.set_enabled(true).unwrap();
     (auth, sync)
 }

@@ -11,11 +11,45 @@
 //! translations fails the build, so catalogs cannot drift from the registry.
 //! Usage lines are parser syntax and are never translated.
 
-mod es;
-mod fr;
-mod ja;
-mod pt;
-mod zh;
+use std::{collections::BTreeMap, sync::LazyLock};
+
+type Catalog = BTreeMap<&'static str, &'static str>;
+
+fn translations(locale: Locale) -> Option<&'static Catalog> {
+    match locale {
+        Locale::En => None,
+        Locale::Es => {
+            static MESSAGES: LazyLock<Catalog> = LazyLock::new(|| {
+                serde_json::from_str(include_str!("es.json")).expect("valid CLI translations")
+            });
+            Some(&MESSAGES)
+        }
+        Locale::Fr => {
+            static MESSAGES: LazyLock<Catalog> = LazyLock::new(|| {
+                serde_json::from_str(include_str!("fr.json")).expect("valid CLI translations")
+            });
+            Some(&MESSAGES)
+        }
+        Locale::Pt => {
+            static MESSAGES: LazyLock<Catalog> = LazyLock::new(|| {
+                serde_json::from_str(include_str!("pt.json")).expect("valid CLI translations")
+            });
+            Some(&MESSAGES)
+        }
+        Locale::Ja => {
+            static MESSAGES: LazyLock<Catalog> = LazyLock::new(|| {
+                serde_json::from_str(include_str!("ja.json")).expect("valid CLI translations")
+            });
+            Some(&MESSAGES)
+        }
+        Locale::Zh => {
+            static MESSAGES: LazyLock<Catalog> = LazyLock::new(|| {
+                serde_json::from_str(include_str!("zh.json")).expect("valid CLI translations")
+            });
+            Some(&MESSAGES)
+        }
+    }
+}
 
 /// Locales with a complete CLI help catalog. `en` is the inline fallback and
 /// is not part of [`CATALOG_LOCALES`].
@@ -87,14 +121,7 @@ impl Locale {
 }
 
 fn catalog(locale: Locale, key: &str) -> Option<&'static str> {
-    match locale {
-        Locale::En => None,
-        Locale::Es => es::lookup(key),
-        Locale::Pt => pt::lookup(key),
-        Locale::Fr => fr::lookup(key),
-        Locale::Zh => zh::lookup(key),
-        Locale::Ja => ja::lookup(key),
-    }
+    translations(locale)?.get(key).copied()
 }
 
 /// Resolves one key for a locale, falling back to the inline English text
@@ -179,10 +206,6 @@ mod tests {
     /// leaves its translation behind otherwise.
     #[test]
     fn catalogs_carry_no_orphan_keys() {
-        // Orphans are detected indirectly: every catalog is a complete match
-        // keyed from the registry, and the completeness test above proves
-        // coverage. A hand-added orphan key would still compile, so scan the
-        // sources for keys absent from the registry.
         let mut valid: std::collections::BTreeSet<String> =
             CHROME_KEYS.iter().map(|key| key.to_string()).collect();
         for domain in registry() {
@@ -195,22 +218,13 @@ mod tests {
             valid.insert(convention_key(topic));
             valid.insert(format!("topic.{}", topic.replace(' ', "-")));
         }
-        for file in ["es.rs", "pt.rs", "fr.rs", "zh.rs", "ja.rs"] {
-            let source = std::fs::read_to_string(format!(
-                "{}/src/commands/i18n/{file}",
-                env!("CARGO_MANIFEST_DIR")
-            ))
-            .unwrap();
-            for line in source.lines() {
-                let trimmed = line.trim();
-                if let Some(rest) = trimmed.strip_prefix('"') {
-                    if let Some(key) = rest.split('"').next() {
-                        assert!(
-                            valid.contains(key),
-                            "{file}: orphan translation key `{key}`"
-                        );
-                    }
-                }
+        for locale in CATALOG_LOCALES {
+            for key in translations(*locale).unwrap().keys() {
+                assert!(
+                    valid.contains(*key),
+                    "{}: orphan translation key `{key}`",
+                    locale.code()
+                );
             }
         }
     }

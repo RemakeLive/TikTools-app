@@ -2,14 +2,14 @@
 use std::io::{Error, ErrorKind, Result};
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, BufReader};
 
-pub(super) const HEADER_LIMIT: usize = 16 * 1024;
-pub(super) const BODY_LIMIT: usize = 8 * 1024 * 1024;
+pub const HEADER_LIMIT: usize = 16 * 1024;
+pub const BODY_LIMIT: usize = 8 * 1024 * 1024;
 
-pub(super) async fn read_frame(reader: impl AsyncRead + Unpin) -> Result<String> {
+pub async fn read_frame(reader: impl AsyncRead + Unpin) -> Result<String> {
     read_bounded(reader, HEADER_LIMIT, BODY_LIMIT).await
 }
 
-pub(super) async fn read_bounded(
+pub async fn read_bounded(
     reader: impl AsyncRead + Unpin,
     header_limit: usize,
     body_limit: usize,

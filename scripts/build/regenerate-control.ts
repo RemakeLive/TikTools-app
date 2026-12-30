@@ -1,20 +1,19 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { writeFile } from 'node:fs/promises';
+import { sourceCommit } from '../lib/git-tools.ts';
+import { withTemporaryDirectory } from '../lib/fs-artifacts.ts';
+import { parseCliArgs, requiredOption } from '../lib/cli-args.ts';
 import { resolve, join } from 'node:path';
 import { contractSources, digest } from '../lib/control-contract.ts';
 
 const root = resolve(import.meta.dirname, '../..');
-const args = process.argv.slice(2);
-if (args.length !== 0 && (args.length !== 2 || args[0] !== '--binary' || !args[1])) {
-  throw new Error('usage: bun scripts/build/regenerate-control.ts [--binary path-to-tiktools]');
-}
-const profile = await mkdtemp(join(tmpdir(), 'tiktools-docs-schema-'));
-try {
-  if (!args.length) {
+const args = parseCliArgs(process.argv.slice(2), { values: ['--binary'] });
+const binary = args.values.has('--binary') ? requiredOption(args, '--binary') : undefined;
+await withTemporaryDirectory('tiktools-docs-schema-', async (profile) => {
+  if (!binary) {
     execFileSync('bun', ['scripts/task.ts', 'rust', 'build', '--locked', '-p', 'tiktools-cli', '--bin', 'tiktools', '--features', 'control-reference'], { cwd: root, stdio: 'inherit' });
   }
-  const executable = args[1] ? resolve(args[1]) : resolve(root, 'target/debug', process.platform === 'win32' ? 'tiktools.exe' : 'tiktools');
+  const executable = binary ? resolve(binary) : resolve(root, 'target/debug', process.platform === 'win32' ? 'tiktools.exe' : 'tiktools');
   const schema = execFileSync(executable, ['--standalone', '--json', 'api', 'discover'], {
     cwd: root,
     env: { ...process.env, XDG_DATA_HOME: join(profile, 'data'), XDG_CONFIG_HOME: join(profile, 'config'), APPDATA: join(profile, 'roaming'), LOCALAPPDATA: join(profile, 'local') },
@@ -30,12 +29,10 @@ try {
   await writeFile(resolve(root, 'contracts/cli-help.json'), help);
   await writeFile(resolve(root, 'contracts/provenance.json'), JSON.stringify({
     version: 1,
-    sourceCommit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
+    sourceCommit: sourceCommit(root),
     generator: 'tiktools --standalone --json api discover',
     schemaSha256: digest(schema),
     cliHelpSha256: digest(help),
     sources: await contractSources(),
   }, null, 2) + '\n');
-} finally {
-  await rm(profile, { recursive: true, force: true });
-}
+});

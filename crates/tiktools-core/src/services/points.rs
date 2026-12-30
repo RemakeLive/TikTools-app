@@ -4,7 +4,6 @@ use std::{
         atomic::{AtomicU64, Ordering},
         Arc, Mutex, RwLock,
     },
-    time::SystemTime,
 };
 #[cfg(feature = "persistence")]
 use std::{

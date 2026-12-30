@@ -485,16 +485,7 @@ fn invalid_development_url(url: &Url) -> Option<&'static str> {
     None
 }
 
-fn is_loopback_url(url: &Url) -> bool {
-    let Some(host) = url.host_str() else {
-        return false;
-    };
-    host.eq_ignore_ascii_case("localhost")
-        || host
-            .parse::<std::net::IpAddr>()
-            .map(|address| address.is_loopback())
-            .unwrap_or(false)
-}
+use tiktools_foundation::net::is_loopback_url;
 
 pub(crate) fn requested_path(raw: &str) -> Result<PathBuf, String> {
     let decoded = percent_decode_str(raw)

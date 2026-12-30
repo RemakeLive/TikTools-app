@@ -8,7 +8,8 @@
  *   bun scripts/tools/collaboration-lab.ts --directory <lab> approve <requestId>
  */
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { integerOption, parseCliArgs, requiredOption } from '../lib/cli-args.ts';
+import { sha256Bytes } from '../lib/fs-artifacts.ts';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync, chmodSync } from 'node:fs';
 import https from 'node:https';
 import { extname, dirname, join, resolve } from 'node:path';
@@ -38,23 +39,15 @@ function fail(message: string): never {
 }
 
 function parseArgs(argv: string[]): Args {
-  const flags = new Map<string, string>();
-  const positionals: string[] = [];
-  for (let index = 0; index < argv.length; index += 1) {
-    const token = argv[index]!;
-    if (token.startsWith('--')) {
-      const value = argv[index + 1];
-      if (value === undefined || value.startsWith('--')) fail(`${token} requires a value`);
-      flags.set(token, value);
-      index += 1;
-    } else {
-      positionals.push(token);
-    }
-  }
-  const directory = flags.get('--directory') ?? fail('--directory is required');
+  const args = parseCliArgs(argv, {
+    values: ['--directory', '--binary', '--address', '--bind', '--port'],
+    allowPositionals: true,
+  });
+  const { values: flags, positionals } = args;
+  const directory = requiredOption(args, '--directory');
   const command = positionals[0] ?? fail('a command is required');
   if (!(SUBCOMMANDS as readonly string[]).includes(command)) fail(`unknown command: ${command}`);
-  const port = Number(flags.get('--port') ?? '8788');
+  const port = integerOption(args, '--port', 8788, { min: 1, max: 65535 });
   return {
     directory,
     binary: flags.get('--binary') ?? join(REPO_ROOT, 'target/debug/tiktools'),
@@ -77,7 +70,7 @@ function save(path: string, value: unknown, compact = false): void {
 function environment(lab: string): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env };
   env.TIKTOOLS_HOME = lab;
-  env.TIKTOOLS_IPC_NAME = `two-pc-${createHash('sha256').update(lab).digest('hex').slice(0, 20)}`;
+  env.TIKTOOLS_IPC_NAME = `two-pc-${sha256Bytes(lab).slice(0, 20)}`;
   const directories: Record<string, string> = {
     DATA: 'data', PLUGINS: 'plugins', PLUGIN_DATA: 'plugin-data', BUILTIN_PLUGINS: 'builtins',
     DEV_PLUGINS: 'dev-plugins', LOG: 'logs', TEMP: 'temp', PLUGIN_STORE: 'plugin-store',
@@ -121,7 +114,6 @@ function prepare(args: Args, lab: string): void {
   }
   const bind = args.bind ?? address;
   if (!isIP(bind)) fail('bind must be an IP address; it is required for DNS names');
-  if (!Number.isInteger(args.port) || args.port < 1 || args.port > 65535) fail('port must be between 1 and 65535');
 
   const cert = join(lab, 'certificate.pem');
   const key = join(lab, 'private-key.pem');

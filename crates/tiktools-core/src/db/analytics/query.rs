@@ -401,10 +401,7 @@ fn session_rows(
     end_day: i64,
     samples: &[(i64, AnalyticsTotals)],
 ) -> Result<Vec<AnalyticsSessionRow>, DatabaseError> {
-    let now_secs = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_secs() as i64)
-        .unwrap_or(0);
+    let now_secs = tiktools_foundation::time::now_secs_signed();
     let mut sessions_statement = connection.prepare(
         "SELECT started_at, ended_at, peak_viewers FROM live_sessions
          WHERE creator_unique_id = ?1

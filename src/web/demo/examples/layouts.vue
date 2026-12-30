@@ -1,11 +1,9 @@
 <script setup lang="ts">
 defineOptions({ name: "LayoutsExample" });
-import { ref, computed } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { exampleText } from './text.ts';
-const { locale } = useI18n();
-const t = computed(() => exampleText(locale.value));
+import { ref } from 'vue';
+import { useExample } from './use-example.ts';
 const props = withDefaults(defineProps<{ state?: string }>(), { state: 'normal' });
+const { t } = useExample(props);
 import MasterDetailLayout from '@/shared/ui/layout/MasterDetailLayout.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 const detail = ref(false); const size = ref(280);

@@ -3,7 +3,7 @@ use super::*;
 #[tokio::test]
 async fn v2_resume_requires_fresh_review_exact_session_and_unchanged_workspace() {
     for finish in [false, true] {
-        let dir = TempDir::new("v2-resume-consent");
+        let dir = temp_dir("v2-resume-consent");
         let mock = MockSync::start("resume-user").await;
         let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
         login(&auth, "resume-before").await;
@@ -17,7 +17,7 @@ async fn v2_resume_requires_fresh_review_exact_session_and_unchanged_workspace()
             .prepare(&preview, &mock.origin, "resume-user", &[])
             .unwrap();
         let workspace = crate::WorkspaceCoordinator::open(
-            dir.join("a-sync"),
+            dir.path().join("a-sync"),
             mock.origin.clone(),
             "resume-user".into(),
         )
@@ -55,9 +55,12 @@ async fn v2_resume_requires_fresh_review_exact_session_and_unchanged_workspace()
             fs::rename(&backup, &sync.config_path).unwrap();
         }
         if finish {
-            let store =
-                cloud_client::WorkspaceStore::open(dir.join("a-sync"), &mock.origin, "resume-user")
-                    .unwrap();
+            let store = cloud_client::WorkspaceStore::open(
+                dir.path().join("a-sync"),
+                &mock.origin,
+                "resume-user",
+            )
+            .unwrap();
             let original = store.load().unwrap().unwrap();
             let mut incomplete = original.state.clone();
             incomplete.bootstrap_complete = false;
@@ -93,11 +96,14 @@ async fn v2_resume_requires_fresh_review_exact_session_and_unchanged_workspace()
         assert!(sync.confirm_v2_resume(&review).is_err());
         assert!(!sync.is_enabled());
         let review = sync.review_v2_resume(&session, inputs).unwrap();
-        let other = SyncCoordinator::new(auth.clone(), dir.join("a-sync")).unwrap();
+        let other = SyncCoordinator::new(auth.clone(), dir.path().join("a-sync")).unwrap();
         assert!(other.confirm_v2_resume(&review).is_err());
-        let store =
-            cloud_client::WorkspaceStore::open(dir.join("a-sync"), &mock.origin, "resume-user")
-                .unwrap();
+        let store = cloud_client::WorkspaceStore::open(
+            dir.path().join("a-sync"),
+            &mock.origin,
+            "resume-user",
+        )
+        .unwrap();
         store
             .try_with_locked_snapshot::<_, SyncCoordError>(|_| {
                 assert!(matches!(
@@ -187,7 +193,7 @@ async fn v2_resume_requires_fresh_review_exact_session_and_unchanged_workspace()
 #[tokio::test]
 async fn opt_out_remains_available_during_and_after_cutover_without_discarding_data() {
     for finish in [false, true] {
-        let dir = TempDir::new("cutover-opt-out");
+        let dir = temp_dir("cutover-opt-out");
         let mock = MockSync::start("cutover-user").await;
         let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
         login(&auth, "cutover-opt-out").await;
@@ -210,7 +216,7 @@ async fn opt_out_remains_available_during_and_after_cutover_without_discarding_d
             Err(SyncCoordError::Protocol(ProtocolFenceError::Busy))
         ));
         let workspace = crate::WorkspaceCoordinator::open(
-            dir.join("a-sync"),
+            dir.path().join("a-sync"),
             mock.origin.clone(),
             "cutover-user".into(),
         )
@@ -252,7 +258,7 @@ async fn opt_out_remains_available_during_and_after_cutover_without_discarding_d
 #[tokio::test]
 async fn guarded_cutover_resumes_interrupted_durable_steps_and_retries_once() {
     use crate::CutoverExecution;
-    let dir = TempDir::new("guarded-cutover-restart");
+    let dir = temp_dir("guarded-cutover-restart");
     let mock = MockSync::start("cutover-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "cutover-resume").await;
@@ -305,12 +311,12 @@ async fn guarded_cutover_resumes_interrupted_durable_steps_and_retries_once() {
     drop(auth);
     let auth = CloudAuth::new(
         Some(mock.origin.clone()),
-        dir.join("restarted-account.json"),
+        dir.path().join("restarted-account.json"),
         Arc::new(MemoryTokenStore::new()),
     );
     login(&auth, "cutover-restarted").await;
     let session = auth.session().await.unwrap();
-    let sync = SyncCoordinator::new(auth.clone(), dir.join("a-sync")).unwrap();
+    let sync = SyncCoordinator::new(auth.clone(), dir.path().join("a-sync")).unwrap();
     assert!(sync.guarded_cutover_review(&session, &changed).is_err());
     let review = sync.guarded_cutover_review(&session, &source).unwrap();
     assert!(sync
@@ -322,7 +328,7 @@ async fn guarded_cutover_resumes_interrupted_durable_steps_and_retries_once() {
         )
         .is_err());
     let workspace = crate::WorkspaceCoordinator::open(
-        dir.join("a-sync"),
+        dir.path().join("a-sync"),
         mock.origin.clone(),
         "cutover-user".into(),
     )
@@ -332,7 +338,7 @@ async fn guarded_cutover_resumes_interrupted_durable_steps_and_retries_once() {
     assert_eq!(frozen.state.cursor, 0);
     // The review is coordinator-bound and cannot be transferred to a fresh
     // coordinator; reconstruction again leaves staged values untouched.
-    let restarted = SyncCoordinator::new(auth.clone(), dir.join("a-sync")).unwrap();
+    let restarted = SyncCoordinator::new(auth.clone(), dir.path().join("a-sync")).unwrap();
     assert!(matches!(
         restarted.execute_guarded_cutover(&review, &source),
         Err(SyncCoordError::StaleReview)
@@ -384,7 +390,7 @@ async fn guarded_cutover_resumes_interrupted_durable_steps_and_retries_once() {
 #[tokio::test]
 async fn marked_cutover_binds_receipts_and_resumes_as_conflicts_after_restart() {
     use crate::{CutoverExecution, CutoverSource, V1CutoverReceipt};
-    let dir = TempDir::new("marked-cutover-receipts");
+    let dir = temp_dir("marked-cutover-receipts");
     let mock = MockSync::start("cutover-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "marked-cutover").await;
@@ -434,7 +440,7 @@ async fn marked_cutover_binds_receipts_and_resumes_as_conflicts_after_restart() 
             .status,
         cloud_client::WorkspacePendingStatus::Conflict
     );
-    let marker_path = fs::read_dir(dir.join("a-sync"))
+    let marker_path = fs::read_dir(dir.path().join("a-sync"))
         .unwrap()
         .map(|entry| entry.unwrap().path())
         .find(|path| {
@@ -463,7 +469,7 @@ async fn marked_cutover_binds_receipts_and_resumes_as_conflicts_after_restart() 
             || Ok(())
         )
         .is_err());
-    let restarted = SyncCoordinator::new(auth.clone(), dir.join("a-sync")).unwrap();
+    let restarted = SyncCoordinator::new(auth.clone(), dir.path().join("a-sync")).unwrap();
     fs::remove_file(&marker_path).unwrap();
     assert!(restarted
         .guarded_marked_cutover_review(&session, &source, std::slice::from_ref(&receipt))
@@ -561,7 +567,7 @@ async fn marked_cutover_binds_receipts_and_resumes_as_conflicts_after_restart() 
 
 #[tokio::test]
 async fn guarded_cutover_refuses_stale_consent_or_replaced_session() {
-    let dir = TempDir::new("guarded-cutover-stale");
+    let dir = temp_dir("guarded-cutover-stale");
     let mock = MockSync::start("cutover-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "old-session").await;
@@ -591,7 +597,7 @@ async fn guarded_cutover_refuses_stale_consent_or_replaced_session() {
 
 #[tokio::test]
 async fn guarded_cutover_never_replaces_a_different_bootstrapped_workspace() {
-    let dir = TempDir::new("guarded-cutover-bootstrap-conflict");
+    let dir = temp_dir("guarded-cutover-bootstrap-conflict");
     let mock = MockSync::start("cutover-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "bootstrap-conflict").await;
@@ -606,7 +612,7 @@ async fn guarded_cutover_never_replaces_a_different_bootstrapped_workspace() {
     let mut different = source.clone();
     different[0].enabled = false;
     let workspace = crate::WorkspaceCoordinator::open(
-        dir.join("a-sync"),
+        dir.path().join("a-sync"),
         mock.origin.clone(),
         "cutover-user".into(),
     )
@@ -633,7 +639,7 @@ async fn guarded_cutover_never_replaces_a_different_bootstrapped_workspace() {
 #[tokio::test]
 async fn incomplete_workspace_pending_edits_survive_cutover_preflight_and_bootstrap() {
     for existing_key in ["acme.plugin", "other.plugin"] {
-        let dir = TempDir::new("cutover-unfinished-workspace");
+        let dir = temp_dir("cutover-unfinished-workspace");
         let mock = MockSync::start("cutover-user").await;
         let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
         login(&auth, "unfinished-workspace").await;
@@ -645,7 +651,7 @@ async fn incomplete_workspace_pending_edits_survive_cutover_preflight_and_bootst
             enabled: true,
         }];
         let review = sync.guarded_cutover_review(&session, &source).unwrap();
-        let root = dir.join("a-sync");
+        let root = dir.path().join("a-sync");
         let store =
             cloud_client::WorkspaceStore::open(&root, mock.origin.clone(), "cutover-user").unwrap();
         let mut unfinished =
@@ -697,7 +703,7 @@ async fn incomplete_workspace_pending_edits_survive_cutover_preflight_and_bootst
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn guarded_cutover_linearizes_before_queued_logout_and_blocks_opt_out() {
     use crate::CutoverExecution;
-    let dir = TempDir::new("guarded-cutover-logout");
+    let dir = temp_dir("guarded-cutover-logout");
     let mock = MockSync::start("cutover-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "cutover-logout").await;
@@ -754,7 +760,7 @@ async fn guarded_cutover_linearizes_before_queued_logout_and_blocks_opt_out() {
 
 #[tokio::test]
 async fn consent_identity_never_reuses_legacy_epoch_after_config_loss_or_corruption() {
-    let dir = TempDir::new("v1-consent-identity");
+    let dir = temp_dir("v1-consent-identity");
     let mock = MockSync::start("v1-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "consent-identity").await;

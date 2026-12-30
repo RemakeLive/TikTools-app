@@ -2,7 +2,7 @@ use super::*;
 
 #[tokio::test]
 async fn product_conflict_review_is_read_only_and_rejects_source_aba() {
-    let dir = TempDir::new("product-conflict-review");
+    let dir = temp_dir("product-conflict-review");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "product-conflict-review").await;
@@ -21,7 +21,7 @@ async fn product_conflict_review_is_read_only_and_rejects_source_aba() {
     assert!(sync
         .product_conflict_review_is_current(&review, &mut outbox)
         .unwrap());
-    let other = SyncCoordinator::new(auth.clone(), dir.join("a-sync")).unwrap();
+    let other = SyncCoordinator::new(auth.clone(), dir.path().join("a-sync")).unwrap();
     assert!(!other
         .product_conflict_review_is_current(&review, &mut outbox)
         .unwrap());
@@ -50,7 +50,7 @@ async fn product_conflict_review_is_read_only_and_rejects_source_aba() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn product_conflict_review_rejects_new_edit_during_cloud_read() {
-    let dir = TempDir::new("product-conflict-concurrent");
+    let dir = temp_dir("product-conflict-concurrent");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "product-conflict-concurrent").await;
@@ -77,7 +77,7 @@ async fn product_conflict_review_rejects_new_edit_during_cloud_read() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn product_conflict_review_discards_response_after_same_account_relogin() {
-    let dir = TempDir::new("product-conflict-relogin");
+    let dir = temp_dir("product-conflict-relogin");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "product-conflict-before").await;
@@ -101,7 +101,7 @@ async fn product_conflict_review_discards_response_after_same_account_relogin() 
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn product_conflict_review_discards_response_after_opt_out_and_in() {
-    let dir = TempDir::new("product-conflict-opt-out");
+    let dir = temp_dir("product-conflict-opt-out");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "product-conflict-opt-out").await;
@@ -125,7 +125,7 @@ async fn product_conflict_review_discards_response_after_opt_out_and_in() {
 
 #[tokio::test]
 async fn product_conflict_review_rejects_cloud_rewind_without_mutation() {
-    let dir = TempDir::new("product-conflict-rewind");
+    let dir = temp_dir("product-conflict-rewind");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "product-conflict-rewind").await;
@@ -147,7 +147,7 @@ async fn product_conflict_review_rejects_cloud_rewind_without_mutation() {
 
 #[tokio::test]
 async fn product_conflict_review_requires_source_proof_before_network() {
-    let dir = TempDir::new("product-conflict-source");
+    let dir = temp_dir("product-conflict-source");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "product-conflict-source").await;
@@ -170,7 +170,7 @@ async fn product_conflict_review_requires_source_proof_before_network() {
 
 #[tokio::test]
 async fn product_keep_local_rebases_only_after_review_and_fresh_cloud_read() {
-    let dir = TempDir::new("product-keep-local");
+    let dir = temp_dir("product-keep-local");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "product-keep-local").await;
@@ -200,7 +200,7 @@ async fn product_keep_local_rebases_only_after_review_and_fresh_cloud_read() {
 
 #[tokio::test]
 async fn product_keep_local_absent_tombstone_finishes_without_a_write() {
-    let dir = TempDir::new("product-keep-absent-delete");
+    let dir = temp_dir("product-keep-absent-delete");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "product-keep-absent-delete").await;
@@ -249,7 +249,7 @@ async fn product_keep_local_absent_tombstone_finishes_without_a_write() {
 
 #[tokio::test]
 async fn product_keep_local_rejects_changed_cloud_without_journal_or_mutation() {
-    let dir = TempDir::new("product-keep-stale-cloud");
+    let dir = temp_dir("product-keep-stale-cloud");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "product-keep-stale-cloud").await;
@@ -276,7 +276,7 @@ async fn product_keep_local_rejects_changed_cloud_without_journal_or_mutation() 
 
 #[tokio::test]
 async fn previous_consent_rebase_abandon_recovers_after_interrupted_restore() {
-    let dir = TempDir::new("previous-consent-rebase");
+    let dir = temp_dir("previous-consent-rebase");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "previous-consent-rebase").await;
@@ -299,7 +299,7 @@ async fn previous_consent_rebase_abandon_recovers_after_interrupted_restore() {
     assert!(sync
         .abandon_previous_consent_rebase(&recovery, &mut outbox)
         .is_err());
-    let restarted = SyncCoordinator::new(auth.clone(), dir.join("a-sync")).unwrap();
+    let restarted = SyncCoordinator::new(auth.clone(), dir.path().join("a-sync")).unwrap();
     let recovery = restarted
         .review_previous_consent_rebase("acme.one", &mut outbox)
         .await
@@ -315,7 +315,7 @@ async fn previous_consent_rebase_abandon_recovers_after_interrupted_restore() {
         .unwrap();
     assert_eq!(restored.state, original.state);
     assert!(outbox.0.lock().unwrap().rebase.is_some());
-    let restarted = SyncCoordinator::new(auth.clone(), dir.join("a-sync")).unwrap();
+    let restarted = SyncCoordinator::new(auth.clone(), dir.path().join("a-sync")).unwrap();
     let recovery = restarted
         .review_previous_consent_rebase("acme.one", &mut outbox)
         .await
@@ -335,7 +335,7 @@ async fn previous_consent_rebase_abandon_recovers_after_interrupted_restore() {
 
 #[tokio::test]
 async fn product_keep_local_recovers_after_json_save_only_after_new_review() {
-    let dir = TempDir::new("product-keep-recover-json");
+    let dir = temp_dir("product-keep-recover-json");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "product-keep-recover-json").await;
@@ -347,7 +347,7 @@ async fn product_keep_local_recovers_after_json_save_only_after_new_review() {
         Err(SyncCoordError::Local(_))
     ));
     assert_eq!(mock.inner.lock().unwrap().records["acme.one"].revision, 1);
-    let restarted = SyncCoordinator::new(auth.clone(), dir.join("a-sync")).unwrap();
+    let restarted = SyncCoordinator::new(auth.clone(), dir.path().join("a-sync")).unwrap();
     outbox.0.lock().unwrap().proof_epoch_override = Some("b".repeat(64));
     let recovery = restarted
         .review_keep_local_recovery("acme.one", &mut outbox)
@@ -373,7 +373,7 @@ async fn product_keep_local_recovers_after_json_save_only_after_new_review() {
 
 #[tokio::test]
 async fn product_keep_local_preserves_a_newer_edit_after_interrupted_rebase() {
-    let dir = TempDir::new("product-keep-newer-after-crash");
+    let dir = temp_dir("product-keep-newer-after-crash");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "product-keep-newer-after-crash").await;
@@ -381,7 +381,7 @@ async fn product_keep_local_preserves_a_newer_edit_after_interrupted_rebase() {
     interrupt_keep_local_rebase(&sync, &mock, &mut outbox).await;
     sync.with_v1_local_edit(|_| outbox.stage("acme.one", 2, false))
         .unwrap();
-    let restarted = SyncCoordinator::new(auth.clone(), dir.join("a-sync")).unwrap();
+    let restarted = SyncCoordinator::new(auth.clone(), dir.path().join("a-sync")).unwrap();
     assert!(matches!(
         restarted
             .review_keep_local_recovery("acme.one", &mut outbox)
@@ -402,7 +402,7 @@ async fn product_keep_local_preserves_a_newer_edit_after_interrupted_rebase() {
 
 #[tokio::test]
 async fn product_abandon_restores_original_conflict_before_draining_newer_candidate() {
-    let dir = TempDir::new("product-abandon-before");
+    let dir = temp_dir("product-abandon-before");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "product-abandon-before").await;
@@ -452,7 +452,7 @@ async fn product_abandon_restores_original_conflict_before_draining_newer_candid
 
 #[tokio::test]
 async fn product_abandon_recovers_after_restoring_json_and_retains_newer_edit() {
-    let dir = TempDir::new("product-abandon-restored");
+    let dir = temp_dir("product-abandon-restored");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "product-abandon-restored").await;
@@ -479,7 +479,7 @@ async fn product_abandon_recovers_after_restoring_json_and_retains_newer_edit() 
         sync.sync_now_with_outbox(&mut outbox).await,
         Err(SyncCoordError::Local(_))
     ));
-    let restarted = SyncCoordinator::new(auth.clone(), dir.join("a-sync")).unwrap();
+    let restarted = SyncCoordinator::new(auth.clone(), dir.path().join("a-sync")).unwrap();
     assert!(matches!(
         restarted.abandon_keep_local_recovery(&review, &mut outbox),
         Err(SyncCoordError::StaleReview)
@@ -503,7 +503,7 @@ async fn product_abandon_recovers_after_restoring_json_and_retains_newer_edit() 
 
 #[tokio::test]
 async fn product_abandon_rejects_review_if_candidate_or_consent_changes() {
-    let dir = TempDir::new("product-abandon-stale");
+    let dir = temp_dir("product-abandon-stale");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "product-abandon-stale").await;
@@ -541,7 +541,7 @@ async fn product_abandon_rejects_review_if_candidate_or_consent_changes() {
 
 #[tokio::test]
 async fn superseded_rebase_local_only_source_restores_conflict_without_runtime_confirmation() {
-    let dir = TempDir::new("superseded-rebase-local-only");
+    let dir = temp_dir("superseded-rebase-local-only");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "superseded-rebase-local-only").await;
@@ -595,7 +595,7 @@ async fn superseded_rebase_local_only_source_restores_conflict_without_runtime_c
 
 #[tokio::test]
 async fn superseded_rebase_keeps_foreign_candidate_and_recovers_after_restoring_json() {
-    let dir = TempDir::new("superseded-rebase-foreign-crash");
+    let dir = temp_dir("superseded-rebase-foreign-crash");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "superseded-rebase-foreign-crash").await;
@@ -635,7 +635,7 @@ async fn superseded_rebase_keeps_foreign_candidate_and_recovers_after_restoring_
         assert_eq!(state.entries["acme.one"], foreign_candidate);
         assert_eq!(state.receipts["acme.one"], receipt);
     }
-    let restarted = SyncCoordinator::new(auth.clone(), dir.join("a-sync")).unwrap();
+    let restarted = SyncCoordinator::new(auth.clone(), dir.path().join("a-sync")).unwrap();
     assert!(matches!(
         restarted.abandon_superseded_rebase(&review, &mut outbox),
         Err(SyncCoordError::StaleReview)
@@ -678,7 +678,7 @@ async fn superseded_rebase_keeps_foreign_candidate_and_recovers_after_restoring_
 
 #[tokio::test]
 async fn product_keep_local_recovers_after_lost_prepare_outcome() {
-    let dir = TempDir::new("product-keep-recover-before");
+    let dir = temp_dir("product-keep-recover-before");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "product-keep-recover-before").await;
@@ -696,7 +696,7 @@ async fn product_keep_local_recovers_after_lost_prepare_outcome() {
     ));
     assert!(outbox.0.lock().unwrap().rebase.is_some());
     assert_legacy_state_unchanged(&sync, &mock, &before);
-    let restarted = SyncCoordinator::new(auth.clone(), dir.join("a-sync")).unwrap();
+    let restarted = SyncCoordinator::new(auth.clone(), dir.path().join("a-sync")).unwrap();
     let recovery = restarted
         .review_keep_local_recovery("acme.one", &mut outbox)
         .await
@@ -712,7 +712,7 @@ async fn product_keep_local_recovers_after_lost_prepare_outcome() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn product_keep_local_rejects_new_source_during_fresh_cloud_read() {
-    let dir = TempDir::new("product-keep-new-source");
+    let dir = temp_dir("product-keep-new-source");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "product-keep-new-source").await;
@@ -744,7 +744,7 @@ async fn product_keep_local_rejects_new_source_during_fresh_cloud_read() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn product_keep_local_journal_blocks_a_concurrent_sync_checkpoint() {
-    let dir = TempDir::new("product-keep-concurrent-checkpoint");
+    let dir = temp_dir("product-keep-concurrent-checkpoint");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "product-keep-concurrent-checkpoint").await;

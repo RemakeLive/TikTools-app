@@ -12,12 +12,7 @@ pub(super) fn reset_file(port: u16) -> PathBuf {
         .join(format!("tiktools-web-reset-{port}.json"))
 }
 
-pub(super) fn now_unix() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_secs())
-        .unwrap_or(0)
-}
+pub(super) use tiktools_foundation::time::now_secs as now_unix;
 
 fn write_private_json<T: serde::Serialize>(path: &Path, value: &T) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {

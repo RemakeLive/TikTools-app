@@ -1,4 +1,5 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { sha256Bytes } from './fs-artifacts.ts';
+import { randomUUID } from 'node:crypto';
 import { realpath, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
@@ -9,7 +10,7 @@ type Tool = typeof tools[number];
 const hashes: Record<string, string> = pins.sha256;
 
 export function verifyTool(bytes: Uint8Array, digest: string): void {
-  if (createHash('sha256').update(bytes).digest('hex') !== digest) throw new Error('Developer tool SHA-256 mismatch');
+  if (sha256Bytes(bytes) !== digest) throw new Error('Developer tool SHA-256 mismatch');
 }
 
 export function checkToolchainTarget(target: string): void {

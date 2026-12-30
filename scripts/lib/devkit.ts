@@ -1,3 +1,4 @@
+import { runSync } from './process-runner.ts';
 import { standaloneTool, toolchainManifest } from './standalone-tools.ts';
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -35,14 +36,7 @@ function supportsArtifactProtocol(binary: string, cwd: string): boolean {
 }
 
 function run(command: string, args: string[], cwd: string): void {
-  const result = Bun.spawnSync({
-    cmd: [command, ...args],
-    cwd,
-    env: { ...process.env, ...quietCargoEnvironment },
-    stdout: 'inherit',
-    stderr: 'inherit',
-  });
-  if (!result.success) throw new Error(`${command} ${args.join(' ')} exited with code ${result.exitCode}`);
+  runSync(command, args, cwd, quietCargoEnvironment);
 }
 
 function ensureDevkitBinary(repositoryRoot: string): string {

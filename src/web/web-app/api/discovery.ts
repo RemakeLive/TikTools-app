@@ -1,3 +1,4 @@
+import { handleQuery, includesSearchText } from '@/shared/lib/search-text.ts';
 import type { DiscoverLiveChannels } from '@/entities/live-room/api/live-rooms-api.ts';
 import { ControlCallError } from '@/shared/api/control-client.ts';
 import { isPlainRecord } from '@/shared/api/control-wire.ts';
@@ -31,7 +32,7 @@ function readRoom(value: unknown, origin: string): LiveChannel {
 
 function kickRooms(value: unknown, keyword: string, offset: number, limit: number) {
   if (!isPlainRecord(value) || !Array.isArray(value.channels) || value.channels.length > 25) return invalidPage();
-  const needle = keyword.trim().replace(/^@/, '').toLowerCase();
+  const needle = handleQuery(keyword);
   const rooms = value.channels.map((channel: unknown): LiveChannel => {
     if (!isPlainRecord(channel)) return invalidPage();
     const { uniqueId, nickname, viewerCount } = channel;
@@ -39,7 +40,7 @@ function kickRooms(value: unknown, keyword: string, offset: number, limit: numbe
       || !Number.isSafeInteger(viewerCount) || viewerCount < 0) return invalidPage();
     // The directory is a snapshot. Only the stream handshake can establish a broadcaster ID.
     return { uniqueId, nickname, viewers: viewerCount, title: '', roomId: '' };
-  }).filter(room => room.uniqueId.includes(needle) || room.nickname.toLowerCase().includes(needle));
+  }).filter(room => includesSearchText(needle, room.uniqueId, room.nickname));
   return {
     rooms: rooms.slice(offset, offset + limit),
     nextOffset: offset + limit < rooms.length ? offset + limit : undefined,

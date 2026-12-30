@@ -9,6 +9,8 @@
 // Env:   TT_BIN           tiktools CLI (default: target/debug/tiktools[.exe])
 //        TT_CLOUD_ORIGIN  backend origin (default: http://127.0.0.1:3000)
 //        TT_DEV_PLUGINS   development plugins dir (default: .dev-plugins)
+import { parseCliArgs, requiredOption } from '../lib/cli-args.ts';
+import { createProcessRunner } from '../lib/process-runner.ts';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -20,10 +22,9 @@ const exe = process.platform === 'win32' ? 'tiktools.exe' : 'tiktools';
 const bin = process.env.TT_BIN ?? join(root, 'target', 'debug', exe);
 const origin = process.env.TT_CLOUD_ORIGIN ?? 'http://127.0.0.1:3000';
 const pluginsDir = process.env.TT_DEV_PLUGINS ?? join(root, '.dev-plugins');
-const args = process.argv.slice(2);
-const keep = args.includes('--keep');
-const pluginIndex = args.indexOf('--plugin');
-const pluginId = pluginIndex >= 0 ? args[pluginIndex + 1] : 'audio.play.process';
+const args = parseCliArgs(process.argv.slice(2), { values: ['--plugin'], flags: ['--keep'] });
+const keep = args.flags.has('--keep');
+const pluginId = args.values.has('--plugin') ? requiredOption(args, '--plugin') : 'audio.play.process';
 
 function fail(message: string): never {
   console.error(`FAIL: ${message}`);
@@ -40,9 +41,9 @@ function env(ws: Workspace): Record<string, string> {
 }
 
 async function cli(ws: Workspace, ...cliArgs: string[]): Promise<{ code: number; out: string; err: string }> {
-  const proc = Bun.spawn([bin, ...cliArgs], { env: env(ws), stdout: 'pipe', stderr: 'pipe' });
-  const [out, err] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
-  return { code: await proc.exited, out, err };
+  const runner = createProcessRunner({ cwd: process.cwd(), env: env(ws) });
+  const { code, stdout, stderr } = await runner.capture([bin, ...cliArgs]);
+  return { code: code ?? 1, out: stdout, err: stderr };
 }
 
 // The CLI prints arbitrary JSON; the e2e script reads it directly.

@@ -1,3 +1,4 @@
+import { handleQuery, includesSearchText } from '@/shared/lib/search-text.ts';
 import type { GiftCatalogEntry, UiEvent, ViewerRecord } from '../../../shared/messages.ts';
 import type { AutomationEventType, JsonObject } from '../../../automation/types.ts';
 import type { DemoLocale } from '../scenarios.ts';
@@ -14,10 +15,10 @@ const audience = [
 ] as const;
 // Fictional creators reuse the same handles and room IDs as simulated connections.
 export function demoRooms(keyword: string) {
-  const search = keyword.trim().replace(/^@/, '').toLowerCase();
+  const search = handleQuery(keyword);
   return audience.slice(0, 4).map(({ uniqueId, nickname }, index) => ({
     uniqueId, nickname, roomId: `demo-room-${uniqueId}`, title: `${nickname} LIVE`, viewers: 96 - index * 23,
-  })).filter(room => room.uniqueId.includes(search) || room.title.toLowerCase().includes(search));
+  })).filter(room => includesSearchText(search, room.uniqueId, room.title));
 }
 
 type ViewerId = typeof audience[number]['uniqueId'];

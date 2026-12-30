@@ -65,7 +65,7 @@ fn replace_remote(store: &WorkspaceStore, enabled: bool, revision: i64) {
 
 #[tokio::test]
 async fn cached_v2_remote_review_rejects_legacy_v2_without_product_marker() {
-    let dir = TempDir::new("v2-cached-legacy-marker");
+    let dir = temp_dir("v2-cached-legacy-marker");
     let mock = MockSync::start("v2-legacy-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "legacy-v2-login").await;
@@ -76,7 +76,7 @@ async fn cached_v2_remote_review_rejects_legacy_v2_without_product_marker() {
         .prepare(&preview, &mock.origin, "v2-legacy-user", &[])
         .unwrap();
     let workspace = crate::WorkspaceCoordinator::open(
-        dir.join("a-sync"),
+        dir.path().join("a-sync"),
         mock.origin.clone(),
         "v2-legacy-user".into(),
     )
@@ -89,7 +89,8 @@ async fn cached_v2_remote_review_rejects_legacy_v2_without_product_marker() {
     sync.set_enabled(false).unwrap();
     let consent = sync.review_v2_resume(&session, None).unwrap();
     sync.confirm_v2_resume(&consent).unwrap();
-    let store = WorkspaceStore::open(dir.join("a-sync"), &mock.origin, "v2-legacy-user").unwrap();
+    let store =
+        WorkspaceStore::open(dir.path().join("a-sync"), &mock.origin, "v2-legacy-user").unwrap();
     replace_remote(&store, true, 1);
     // Legacy-format v2 remains readable by the protocol itself, but cannot
     // enter product admission without its independently required marker.
@@ -105,13 +106,14 @@ async fn cached_v2_remote_review_rejects_legacy_v2_without_product_marker() {
 
 #[tokio::test]
 async fn cached_v2_remote_review_revalidates_session_consent_snapshot_and_pending_edit() {
-    let dir = TempDir::new("v2-cached-remote-review");
+    let dir = temp_dir("v2-cached-remote-review");
     let mock = MockSync::start("v2-remote-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "first-login").await;
     let session = auth.session().await.unwrap();
     marked_v2(&sync, &session);
-    let store = WorkspaceStore::open(dir.join("a-sync"), &mock.origin, "v2-remote-user").unwrap();
+    let store =
+        WorkspaceStore::open(dir.path().join("a-sync"), &mock.origin, "v2-remote-user").unwrap();
     replace_remote(&store, true, 1);
     let review = sync
         .review_v2_product_remote(&session, "acme.plugin")
@@ -158,25 +160,26 @@ async fn cached_v2_remote_review_revalidates_session_consent_snapshot_and_pendin
 
 #[tokio::test]
 async fn cached_v2_remote_review_rejects_optout_and_foreign_coordinator() {
-    let dir = TempDir::new("v2-cached-remote-consent");
+    let dir = temp_dir("v2-cached-remote-consent");
     let mock = MockSync::start("v2-consent-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "consent-login").await;
     let session = auth.session().await.unwrap();
     marked_v2(&sync, &session);
-    let store = WorkspaceStore::open(dir.join("a-sync"), &mock.origin, "v2-consent-user").unwrap();
+    let store =
+        WorkspaceStore::open(dir.path().join("a-sync"), &mock.origin, "v2-consent-user").unwrap();
     replace_remote(&store, true, 1);
     let review = sync
         .review_v2_product_remote(&session, "acme.plugin")
         .unwrap();
-    let other = SyncCoordinator::new(auth.clone(), dir.join("a-sync")).unwrap();
+    let other = SyncCoordinator::new(auth.clone(), dir.path().join("a-sync")).unwrap();
     assert!(other
         .with_reviewed_v2_product_remote::<()>(&review, |_, _| panic!(
             "foreign coordinator admitted"
         ))
         .is_err());
 
-    let marker = std::fs::read_dir(dir.join("a-sync"))
+    let marker = std::fs::read_dir(dir.path().join("a-sync"))
         .unwrap()
         .map(|entry| entry.unwrap().path())
         .find(|path| {

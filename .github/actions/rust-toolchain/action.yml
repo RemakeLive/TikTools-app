@@ -1,0 +1,14 @@
+name: rust-toolchain
+description: Install the requested minimal Rust toolchain on runners with rustup
+inputs:
+  toolchain:
+    description: Rust toolchain name, defaulting to the workflow pin
+    required: false
+runs:
+  using: composite
+  steps:
+    - name: Install pinned Rust
+      shell: bash
+      env:
+        TOOLCHAIN: ${{ inputs.toolchain || env.RUSTUP_TOOLCHAIN }}
+      run: rustup toolchain install "${TOOLCHAIN:?Missing Rust toolchain}" --profile minimal

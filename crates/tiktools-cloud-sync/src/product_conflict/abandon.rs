@@ -85,15 +85,7 @@ impl SyncCoordinator {
         key: &str,
         outbox: &mut dyn V1ProductOutbox,
     ) -> Result<V1KeepLocalAbandonReview, SyncCoordError> {
-        let config = self.read_config();
-        if !config.enabled {
-            return Err(SyncCoordError::Disabled);
-        }
-        let session = self
-            .auth
-            .session()
-            .await
-            .ok_or(SyncCoordError::NotSignedIn)?;
+        let (config, session) = self.enabled_session().await?;
         let captured = self.capture_keep_local_abandon(&session, config, key, outbox)?;
         Ok(V1KeepLocalAbandonReview {
             binding: self.recovery_binding.clone(),

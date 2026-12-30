@@ -28,7 +28,24 @@ pub struct AppPaths {
 }
 
 impl AppPaths {
+    /// Construct the standard directory layout without reading environment overrides.
+    pub fn under(root: &Path) -> Self {
+        Self {
+            root: root.into(),
+            data: root.join("data"),
+            plugins: root.join("plugins"),
+            plugin_data: root.join("plugin-data"),
+            builtin_plugins: root.join("builtin-plugins"),
+            development_plugins: None,
+            logs: root.join("logs"),
+            temp: root.join("temp"),
+        }
+    }
+
     pub fn from_environment() -> Self {
+        #[cfg(test)]
+        let root = default_root();
+        #[cfg(not(test))]
         let root = configured_path("TIKTOOLS_HOME", default_root());
         let builtin_plugins = env::var_os("TIKTOOLS_BUILTIN_PLUGINS_DIR")
             .map(PathBuf::from)
@@ -110,6 +127,12 @@ impl AppPaths {
     }
 }
 
+#[cfg(test)]
+fn configured_path(_: &str, fallback: PathBuf) -> PathBuf {
+    normalize(fallback)
+}
+
+#[cfg(not(test))]
 fn configured_path(variable: &str, fallback: PathBuf) -> PathBuf {
     env::var_os(variable)
         .filter(|value| !value.is_empty())
@@ -165,13 +188,14 @@ pub fn bundled_provider_root() -> Option<PathBuf> {
     executable_directory().map(|dir| resource_path(&dir, "providers"))
 }
 
-/// Unit tests may run one process per test (nextest) or share a process
-/// (libtest); either way an unset `TIKTOOLS_HOME` must never resolve to the
-/// operator's real data root. A PID-scoped temp dir matches the isolation
-/// `isolated_test_home()` already provides when it sets the variable first.
+/// Libtest runs each test on its own thread. Reopening the core within a
+/// test must reuse its database, while independent tests get clean roots.
 #[cfg(test)]
 fn default_root() -> PathBuf {
-    env::temp_dir().join(format!("tiktools-core-test-{}", std::process::id()))
+    thread_local! {
+        static ROOT: tempfile::TempDir = tempfile::tempdir().expect("isolated core test directory");
+    }
+    ROOT.with(|root| root.path().to_owned())
 }
 
 #[cfg(not(test))]
@@ -205,6 +229,17 @@ fn home_directory() -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_root_is_stable_within_a_thread_and_isolated_between_threads() {
+        let root = AppPaths::from_environment().root;
+        assert_eq!(root, AppPaths::from_environment().root);
+        let other = std::thread::spawn(|| AppPaths::from_environment().root)
+            .join()
+            .unwrap();
+        assert_ne!(root, other);
+        assert!(!other.exists());
+    }
 
     #[test]
     fn default_database_names_are_compatible() {

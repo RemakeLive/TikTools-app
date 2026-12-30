@@ -1,11 +1,11 @@
-import { createHash } from 'node:crypto';
+import { sha256Bytes } from '../lib/fs-artifacts.ts';
+import { parseCliArgs, requiredOption } from '../lib/cli-args.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { buildSiteApi } from '../lib/site-artifacts.ts';
 import { sourceCommit } from '../lib/git-tools.ts';
 
 const root = resolve(import.meta.dirname, '../..');
-const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 
 const contractFiles = ['control-api.json', 'cli-help.json', 'provenance.json'] as const;
 
@@ -36,7 +36,7 @@ export async function generateSiteArtifacts(outputDirectory = resolve(root, 'dis
   const hashes: Record<string, string> = {};
   for (const path of written) {
     const relative = path.slice(outputDirectory.length + 1).replaceAll('\\', '/');
-    hashes[relative] = sha256(await readFile(path));
+    hashes[relative] = sha256Bytes(await readFile(path));
   }
   let commit = 'unknown';
   try {
@@ -50,15 +50,8 @@ export async function generateSiteArtifacts(outputDirectory = resolve(root, 'dis
 }
 
 if (import.meta.main) {
-  const args = process.argv.slice(2);
-  let outputDirectory = resolve(root, 'dist/api');
-  for (let index = 0; index < args.length; index += 1) {
-    if (args[index] === '--output' && args[index + 1]) {
-      outputDirectory = resolve(args[++index]!);
-    } else {
-      throw new Error('usage: bun scripts/build/generate-site-artifacts.ts [--output dist/api]');
-    }
-  }
+  const args = parseCliArgs(process.argv.slice(2), { values: ['--output'] });
+  const outputDirectory = args.values.has('--output') ? resolve(requiredOption(args, '--output')) : resolve(root, 'dist/api');
   const written = await generateSiteArtifacts(outputDirectory);
   console.log(`Generated ${written.length} site artifact files in ${outputDirectory}.`);
 }

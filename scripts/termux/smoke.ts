@@ -2,7 +2,8 @@
 // Standalone CLI smoke test on Termux or any host: IPC ownership, SIGINT/SIGTERM
 // shutdown, stale sockets, stdio events and sandbox verification.
 // Replaces scripts/termux/smoke.sh, which embedded a Python script. Node built-ins only.
-import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { runSync } from '../lib/process-node.mjs';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -37,7 +38,7 @@ const logFd = openSync(logPath, 'w+');
 /** Runs one CLI JSON command and returns the parsed value, failing like the Python original. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the CLI JSON is inspected field by field here
 function cliJson(...args: string[]): any {
-  const proc = spawnSync(cli, ['--json', ...args], { cwd: root, env, encoding: 'utf8', timeout: 30_000 });
+  const proc = runSync(cli, ['--json', ...args], { cwd: root, env, timeout: 30_000 });
   if (proc.error || proc.status !== 0) {
     throw new Error(`${args}: ${proc.status}: ${proc.stderr}: ${proc.stdout}`);
   }
@@ -95,7 +96,7 @@ async function main(): Promise<void> {
   await start();
   const current = host!;
 
-  const duplicate = spawnSync(cli, ['host', '--ipc'], { cwd: root, env, encoding: 'utf8', timeout: 10_000 });
+  const duplicate = runSync(cli, ['host', '--ipc'], { cwd: root, env, timeout: 10_000 });
   assert(duplicate.status !== 0, 'duplicate host acquired ownership');
 
   const discoveries: [string, ...string[]][] = [
@@ -186,7 +187,7 @@ async function main(): Promise<void> {
   assert(cliJson('globals', 'get', 'termuxSmoke').value === 'Unicode 😀', 'globals lost after SIGKILL');
   if (android) {
     assert(JSON.stringify(cliJson('plugin', 'list')).includes('Android ABI validation'), 'native plugin validation missing');
-    const refused = spawnSync(cli, ['--json', 'plugin', 'start', 'unvalidated-native'], { cwd: root, env, encoding: 'utf8', timeout: 10_000 });
+    const refused = runSync(cli, ['--json', 'plugin', 'start', 'unvalidated-native'], { cwd: root, env, timeout: 10_000 });
     assert(refused.status === 1, refused.stderr);
     assert(JSON.parse(refused.stdout).error.code === 'capability_unavailable', refused.stdout);
   }
@@ -199,7 +200,7 @@ async function main(): Promise<void> {
     { jsonrpc: '2.0', id: 1, method: 'points.adjust', params: { uniqueId: 'smoke', delta: 1 } },
     { jsonrpc: '2.0', id: 2, method: 'system.shutdown', params: {} },
   ].map((request) => JSON.stringify(request)).join('\n') + '\n';
-  const stdio = spawnSync(cli, ['host', '--stdio', '--events'], { cwd: root, env, input: requests, encoding: 'utf8', timeout: 40_000 });
+  const stdio = runSync(cli, ['host', '--stdio', '--events'], { cwd: root, env, input: requests, timeout: 40_000 });
   assert(stdio.status === 0, stdio.stderr);
   const messages = stdio.stdout.split('\n').filter(Boolean).map((line) => JSON.parse(line));
   assert(messages.some((message) => JSON.stringify(message).includes('points.changed')), JSON.stringify(messages));

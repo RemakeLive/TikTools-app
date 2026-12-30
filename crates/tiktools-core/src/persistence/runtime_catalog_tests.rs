@@ -2,11 +2,7 @@ use super::*;
 use std::sync::Arc;
 use tiktools_plugin_loader::{PluginManager, PluginRoot, PluginSource};
 
-struct NullEmitter;
-
-impl crate::HostEmitter for NullEmitter {
-    fn emit(&self, _message: crate::HostMessage) {}
-}
+use crate::control::test_support::Emitter as NullEmitter;
 
 /// A declarative plugin that contributes to every catalog section: an
 /// action, an event type, a template, a CLI command, a page, a guide,

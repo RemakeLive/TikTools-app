@@ -1,10 +1,9 @@
 <script setup lang="ts">
 defineOptions({ name: "ButtonsExample" });
-import { ref, computed } from 'vue';
-import { exampleText } from './text.ts';
+import { ref } from 'vue';
+import { useExample } from './use-example.ts';
 const props = withDefaults(defineProps<{ state?: string; locale?: string }>(), { state: 'normal', locale: 'en' });
-const t = computed(() => exampleText(props.locale));
-const disabled = computed(() => props.state === 'disabled' || props.state === 'loading');
+const { t, disabled } = useExample(props);
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 const count = ref(0);
 </script>

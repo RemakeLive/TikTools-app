@@ -8,11 +8,7 @@ use std::collections::BTreeMap;
 use std::sync::atomic::AtomicU64;
 use std::sync::Arc;
 
-struct NoopEmitter;
-
-impl crate::HostEmitter for NoopEmitter {
-    fn emit(&self, _message: crate::ipc::messages::HostMessage) {}
-}
+use crate::control::test_support::Emitter as NoopEmitter;
 
 fn worker_handle() -> WorkerHandle {
     let (sender, _) = tokio::sync::mpsc::channel(PLUGIN_EVENT_QUEUE_CAPACITY);

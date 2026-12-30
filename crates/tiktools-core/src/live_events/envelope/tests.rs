@@ -1,5 +1,5 @@
 use super::*;
-use crate::{AppCore, HostEmitter, NoopMediaHost};
+use crate::{AppCore, NoopMediaHost};
 use serde_json::json;
 use std::{
     path::{Path, PathBuf},
@@ -13,10 +13,7 @@ use tiktools_plugin_loader::{
     RuntimeRegistry,
 };
 
-struct Emitter;
-impl HostEmitter for Emitter {
-    fn emit(&self, _: crate::ipc::messages::HostMessage) {}
-}
+use crate::control::test_support::Emitter;
 struct Runtime(Arc<AtomicU64>);
 struct Instance {
     id: String,

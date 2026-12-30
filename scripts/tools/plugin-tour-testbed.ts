@@ -1,3 +1,4 @@
+import { integerOption, parseCliArgs } from '../lib/cli-args.ts';
 import { execFileSync } from 'node:child_process';
 import { compilePluginArtifacts, devkitBinary } from '../lib/devkit.ts';
 import { cp, mkdir, rm, readFile, writeFile } from 'node:fs/promises';
@@ -11,11 +12,9 @@ const outputRoot = join(root, 'dist/plugin-tour-testbed');
 const workRoot = join(outputRoot, 'work');
 const distDir = join(outputRoot, 'public');
 const stagedRoot = join(outputRoot, 'staged');
-const args = process.argv.slice(2);
-const buildOnly = args.includes('--build');
-const portArg = args.find((arg) => arg.startsWith('--port='));
-const port = Number(portArg?.slice('--port='.length) ?? 4174);
-if (!Number.isInteger(port) || port <= 0) throw new Error(`invalid --port value: ${portArg ?? '(missing)'}`);
+const args = parseCliArgs(process.argv.slice(2), { values: ['--port'], flags: ['--build'] });
+const buildOnly = args.flags.has('--build');
+const port = integerOption(args, '--port', 4174, { min: 1, max: 65535 });
 
 const origin = `http://127.0.0.1:${port}`;
 

@@ -2,7 +2,7 @@ use super::*;
 
 #[tokio::test]
 async fn v2_cutover_preview_is_read_only_and_requires_the_exact_current_session() {
-    let dir = TempDir::new("v2-cutover-product-preview");
+    let dir = temp_dir("v2-cutover-product-preview");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "first").await;
@@ -72,7 +72,7 @@ async fn v2_cutover_preview_is_read_only_and_requires_the_exact_current_session(
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn v2_cutover_preview_releases_admission_during_candidate_build_and_rechecks_consent() {
-    let dir = TempDir::new("v2-cutover-preview-admission");
+    let dir = temp_dir("v2-cutover-preview-admission");
     let mock = MockSync::start("user-a").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "preview-admission").await;

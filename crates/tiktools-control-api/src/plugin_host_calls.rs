@@ -656,14 +656,8 @@ mod tests {
                     .as_nanos()
             ));
             let paths = tiktools_core::paths::AppPaths {
-                data: root.join("data"),
-                plugins: root.join("plugins"),
-                plugin_data: root.join("plugin-data"),
                 builtin_plugins: root.join("builtins"),
-                development_plugins: None,
-                logs: root.join("logs"),
-                temp: root.join("temp"),
-                root: root.clone(),
+                ..tiktools_core::paths::AppPaths::under(root.as_ref())
             };
             paths.ensure_directories().unwrap();
             for (id, extra) in plugins {

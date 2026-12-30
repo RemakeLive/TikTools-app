@@ -20,6 +20,7 @@ system-browser = ["account", "dep:open", "cloud-client/system-browser"]
 os-keychain = ["account", "cloud-client/os-keychain"]
 
 [dependencies]
+tiktools-foundation.workspace = true
 open = { workspace = true, optional = true }
 cloud-client = { workspace = true, optional = true }
 getrandom.workspace = true
@@ -36,6 +37,7 @@ url.workspace = true
 libc.workspace = true
 
 [dev-dependencies]
+tiktools-test-support.workspace = true
 tiktools-route-stub.workspace = true
 reqwest.workspace = true
 tiktools-tls = { path = "../tiktools-tls", features = ["ring"] }

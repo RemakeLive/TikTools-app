@@ -1,3 +1,4 @@
+import { handleQuery, includesSearchText } from '@/shared/lib/search-text.ts';
 import type { AnalyticsTopViewer } from '@shared/messages.ts';
 
 export type ContributorSortKey = 'rank' | 'uniqueId' | 'chats' | 'gifts' | 'likes' | 'shares' | 'diamonds' | 'interactions' | 'lastSeen';
@@ -11,8 +12,8 @@ export function rankContributors(viewers: readonly AnalyticsTopViewer[]): Ranked
 }
 
 export function filterContributors(rows: readonly RankedContributor[], query: string): RankedContributor[] {
-  const needle = query.trim().replace(/^@/, '').toLowerCase();
-  return needle ? rows.filter((row) => row.uniqueId.toLowerCase().includes(needle)) : [...rows];
+  const needle = handleQuery(query);
+  return needle ? rows.filter((row) => includesSearchText(needle, row.uniqueId)) : [...rows];
 }
 
 export function sortContributors(
