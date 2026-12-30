@@ -1,11 +1,8 @@
 use super::*;
-use crate::{ipc::messages::HostMessage, HostEmitter, NoopMediaHost};
+use crate::control::test_support::Emitter;
+use crate::NoopMediaHost;
 use serde_json::json;
 use std::{path::PathBuf, sync::Arc};
-struct Emitter;
-impl HostEmitter for Emitter {
-    fn emit(&self, _: HostMessage) {}
-}
 struct Fixture {
     core: Option<Arc<AppCore>>,
     root: PathBuf,

@@ -1,5 +1,6 @@
 /** Build once, then run Rust tests in parallel processes with isolated test homes. */
 import { dirname, relative, resolve } from 'node:path';
+import { createProcessRunner } from '../lib/process-runner.ts';
 import { partitionTestNames } from '../lib/test-shards.ts';
 
 const root = resolve(import.meta.dir, '../..');
@@ -48,21 +49,14 @@ const cargoArgs = ['test', '--workspace', '--locked', '--no-run', '--message-for
 interface TestTarget { executable: string; cwd: string; name: string; key: string }
 interface TestJob { target: TestTarget; names: string[] }
 
-async function readChild(child: ReturnType<typeof Bun.spawn>): Promise<{ out: string; err: string; code: number }> {
-  const [out, err, code] = await Promise.all([
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-    child.exited,
-  ]);
-  return { out, err, code };
-}
-
-const build = Bun.spawn(['node', 'scripts/build/cargo-with-linker.mjs', ...cargoArgs], { cwd: root, stdout: 'pipe', stderr: 'inherit' });
-const built = await readChild(build);
-if (built.code !== 0) process.exit(built.code);
+const built = await createProcessRunner({ cwd: root }).capture(
+  ['node', 'scripts/build/cargo-with-linker.mjs', ...cargoArgs],
+  { stderr: 'inherit' },
+);
+if (built.code !== 0) process.exit(built.code ?? 1);
 
 const targets: TestTarget[] = [];
-for (const line of built.out.split('\n')) {
+for (const line of built.stdout.split('\n')) {
   if (!line.trim()) continue;
   let artifact: Record<string, unknown>;
   try { artifact = JSON.parse(line); } catch { continue; }
@@ -84,18 +78,17 @@ for (const target of targets) {
     selected.add(target);
     continue;
   }
-  const listing = Bun.spawn([target.executable, '--list'], { cwd: target.cwd, stdout: 'pipe', stderr: 'pipe' });
-  const listed = await readChild(listing);
+  const listed = await createProcessRunner({ cwd: target.cwd }).capture([target.executable, '--list']);
   if (listed.code !== 0) {
     if (!targetMatches) {
-      console.error(`Could not list Rust tests in ${target.name}: ${listed.err}`);
-      process.exit(listed.code);
+      console.error(`Could not list Rust tests in ${target.name}: ${listed.stderr}`);
+      process.exit(listed.code ?? 1);
     }
     jobs.push({ target, names: [] });
     selected.add(target);
     continue;
   }
-  const names = listed.out.split('\n').flatMap((line) => {
+  const names = listed.stdout.split('\n').flatMap((line) => {
     const test = /^(.*): test\s*$/.exec(line);
     return test?.[1] ? [test[1]] : [];
   });
@@ -129,16 +122,15 @@ async function worker(): Promise<void> {
     const started = Date.now();
     const threads = parallelTargets.has(job.target.key) ? 4 : 1;
     const args = [`--test-threads=${threads}`, ...(job.names.length > 0 ? ['--exact', ...job.names] : [])];
-    const child = Bun.spawn({ cmd: [job.target.executable, ...args], cwd: job.target.cwd, stdout: 'pipe', stderr: 'pipe' });
-    const result = await readChild(child);
+    const result = await createProcessRunner({ cwd: job.target.cwd }).capture([job.target.executable, ...args]);
     const seconds = ((Date.now() - started) / 1000).toFixed(1);
     const label = job.names.length > 0 ? `${job.target.name}[shard ${job.names.length} tests]` : job.target.name;
     if (result.code === 0) {
       console.log(`ok   ${label} ${seconds}s (threads=${threads})`);
     } else {
       console.error(`FAIL ${label} ${seconds}s (exit ${result.code})`);
-      console.error(result.out.slice(-6000));
-      console.error(result.err.slice(-6000));
+      console.error(result.stdout.slice(-6000));
+      console.error(result.stderr.slice(-6000));
       failures.push(label);
     }
   }

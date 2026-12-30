@@ -120,10 +120,7 @@ pub async fn execute(client: &TikToolsClient, command: Command) -> Result<Value,
             let manifest = client
                 .call_value("cloud.backup.create", serde_json::json!({}))
                 .await?;
-            let stamp = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_secs();
+            let stamp = tiktools_foundation::time::now_secs();
             let file = out.unwrap_or_else(|| format!("tiktools-cloud-backup-{stamp}.json"));
             let bytes = serde_json::to_vec_pretty(&manifest)
                 .map_err(|error| ClientError::new("protocol", error.to_string()))?;

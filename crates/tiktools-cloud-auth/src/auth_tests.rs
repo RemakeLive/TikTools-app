@@ -1,50 +1,21 @@
 use std::{
     collections::{HashMap, HashSet},
     fs,
-    path::PathBuf,
-    sync::{
-        atomic::{AtomicU64, Ordering},
-        Arc, Mutex,
-    },
-    time::{SystemTime, UNIX_EPOCH},
+    sync::{Arc, Mutex},
 };
 
-use tokio::io::AsyncWriteExt;
-#[path = "../../shared/http_request.rs"]
-pub(crate) mod http_request;
+pub(crate) use tiktools_test_support::http_request;
+use tiktools_test_support::mock_http::{reason, write_json};
 
 use crate::{
     AccountState, AccountStatus, AuthError, CloudAuth, MemoryTokenStore, Persistence, TokenStore,
 };
 use secrecy::ExposeSecret;
 
-struct TempDir(PathBuf);
+use tempfile::TempDir;
 
-impl TempDir {
-    fn new(name: &str) -> Self {
-        static COUNTER: AtomicU64 = AtomicU64::new(0);
-        let suffix = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        let path = std::env::temp_dir().join(format!(
-            "tiktools-auth-{name}-{}-{suffix}-{}",
-            std::process::id(),
-            COUNTER.fetch_add(1, Ordering::AcqRel)
-        ));
-        fs::create_dir_all(&path).unwrap();
-        Self(path)
-    }
-
-    fn join(&self, path: &str) -> PathBuf {
-        self.0.join(path)
-    }
-}
-
-impl Drop for TempDir {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
+fn temp_dir(name: &str) -> TempDir {
+    tempfile::Builder::new().prefix(name).tempdir().unwrap()
 }
 
 struct MockState {
@@ -112,12 +83,7 @@ impl MockCloud {
                             hold.observed.notify_one();
                             hold.release.notified().await;
                         }
-                        let head = format!(
-                        "HTTP/1.1 {status}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
-                        payload.len()
-                    );
-                        let _ = socket.write_all(head.as_bytes()).await;
-                        let _ = socket.write_all(payload.as_bytes()).await;
+                        let _ = write_json(&mut socket, &status, &payload).await;
                     });
                 }
             }
@@ -127,17 +93,6 @@ impl MockCloud {
 
     fn stop(self) {
         self.task.abort();
-    }
-}
-
-fn reason(status: u16) -> &'static str {
-    match status {
-        200 => "OK",
-        204 => "No Content",
-        400 => "Bad Request",
-        401 => "Unauthorized",
-        404 => "Not Found",
-        _ => "Error",
     }
 }
 
@@ -316,7 +271,7 @@ async fn deliver_callback(browser_url: &str, code: &str) {
 
 fn manager(dir: &TempDir, origin: Option<String>, store: Arc<dyn TokenStore>) -> CloudAuth {
     tiktools_tls::ensure_default_crypto_provider();
-    CloudAuth::new(origin, dir.join("cloud-account.json"), store)
+    CloudAuth::new(origin, dir.path().join("cloud-account.json"), store)
 }
 
 /// Waits until the task holding the identity permit signals `ready_rx`, then
@@ -345,7 +300,7 @@ async fn start_logout_behind_permit(
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn login_logout_round_trip() {
-    let dir = TempDir::new("round-trip");
+    let dir = temp_dir("round-trip");
     let mock = MockCloud::start("user-1").await;
     let store: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::new());
     let auth = manager(&dir, Some(mock.origin.clone()), store.clone());
@@ -365,7 +320,7 @@ async fn login_logout_round_trip() {
     assert_eq!(status.display_name.as_deref(), Some("Test User"));
 
     // The sidecar remembers the account but never the token.
-    let sidecar = fs::read_to_string(dir.join("cloud-account.json")).unwrap();
+    let sidecar = fs::read_to_string(dir.path().join("cloud-account.json")).unwrap();
     assert!(sidecar.contains("user-1"));
     assert!(!sidecar.contains("token-code-1"));
 
@@ -377,13 +332,13 @@ async fn login_logout_round_trip() {
     let status = auth.logout().await.unwrap();
     assert_eq!(status.state, AccountState::SignedOut);
     assert!(store.load(&mock.origin, "user-1").unwrap().is_none());
-    assert!(!dir.join("cloud-account.json").exists());
+    assert!(!dir.path().join("cloud-account.json").exists());
     mock.stop();
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn captured_session_is_invalid_after_logout_and_same_account_login() {
-    let dir = TempDir::new("session-identity");
+    let dir = temp_dir("session-identity");
     let mock = MockCloud::start("same-account").await;
     let auth = manager(
         &dir,
@@ -430,7 +385,7 @@ async fn captured_session_is_invalid_after_logout_and_same_account_login() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn session_permit_defers_logout_without_holding_account_mutex() {
-    let dir = TempDir::new("session-permit");
+    let dir = temp_dir("session-permit");
     let mock = MockCloud::start("permit-account").await;
     let auth = manager(
         &dir,
@@ -489,7 +444,7 @@ async fn session_permit_defers_logout_without_holding_account_mutex() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn owned_session_emission_permit_fences_transitions_and_releases_on_cancellation() {
-    let dir = TempDir::new("owned-session-emission");
+    let dir = temp_dir("owned-session-emission");
     let mock = MockCloud::start("permit-account").await;
     let auth = manager(
         &dir,
@@ -585,7 +540,7 @@ async fn owned_session_emission_permit_fences_transitions_and_releases_on_cancel
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn identity_is_unavailable_during_pending_and_completing_login() {
-    let dir = TempDir::new("identity-login-transition");
+    let dir = temp_dir("identity-login-transition");
     let mock = MockCloud::start("user-transition").await;
     let auth = manager(
         &dir,
@@ -606,7 +561,7 @@ async fn identity_is_unavailable_during_pending_and_completing_login() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn cancel_and_logout_during_redeem_do_not_resurrect_session() {
     for cancel in [true, false] {
-        let dir = TempDir::new("held-redeem");
+        let dir = temp_dir("held-redeem");
         let mock = MockCloud::start("user-held").await;
         let store: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::new());
         let auth = manager(&dir, Some(mock.origin.clone()), store.clone());
@@ -634,14 +589,14 @@ async fn cancel_and_logout_during_redeem_do_not_resurrect_session() {
         assert!(auth.session().await.is_none());
         assert!(auth.try_sync_identity().unwrap().is_none());
         assert!(store.load(&mock.origin, "user-held").unwrap().is_none());
-        assert!(!dir.join("cloud-account.json").exists());
+        assert!(!dir.path().join("cloud-account.json").exists());
         mock.stop();
     }
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn restore_finishing_after_logout_cannot_install_session() {
-    let dir = TempDir::new("held-restore");
+    let dir = temp_dir("held-restore");
     let mock = MockCloud::start("user-restored").await;
     let store: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::new());
     let original = manager(&dir, Some(mock.origin.clone()), store.clone());
@@ -667,13 +622,13 @@ async fn restore_finishing_after_logout_cannot_install_session() {
     assert!(fresh.session().await.is_none());
     assert!(fresh.try_sync_identity().unwrap().is_none());
     assert!(store.load(&mock.origin, "user-restored").unwrap().is_none());
-    assert!(!dir.join("cloud-account.json").exists());
+    assert!(!dir.path().join("cloud-account.json").exists());
     mock.stop();
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn aborted_logout_does_not_leave_local_credentials_or_identity() {
-    let dir = TempDir::new("held-logout");
+    let dir = temp_dir("held-logout");
     let mock = MockCloud::start("user-logout").await;
     let store: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::new());
     let auth = manager(&dir, Some(mock.origin.clone()), store.clone());
@@ -692,7 +647,7 @@ async fn aborted_logout_does_not_leave_local_credentials_or_identity() {
     )
     .await
     .unwrap();
-    assert!(!dir.join("cloud-account.json").exists());
+    assert!(!dir.path().join("cloud-account.json").exists());
     assert!(store.load(&mock.origin, "user-logout").unwrap().is_none());
     logout.abort();
     assert!(logout.await.unwrap_err().is_cancelled());
@@ -704,7 +659,7 @@ async fn aborted_logout_does_not_leave_local_credentials_or_identity() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn aborting_completion_does_not_leave_identity_permanently_busy() {
-    let dir = TempDir::new("aborted-login");
+    let dir = temp_dir("aborted-login");
     let mock = MockCloud::start("user-aborted").await;
     let auth = manager(
         &dir,
@@ -733,7 +688,7 @@ async fn aborting_completion_does_not_leave_identity_permanently_busy() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn logout_from_fresh_process_revokes_and_cleans_up() {
-    let dir = TempDir::new("fresh-logout");
+    let dir = temp_dir("fresh-logout");
     let mock = MockCloud::start("user-11").await;
     let store: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::new());
     let auth = manager(&dir, Some(mock.origin.clone()), store.clone());
@@ -756,7 +711,7 @@ async fn logout_from_fresh_process_revokes_and_cleans_up() {
     let status = fresh.logout().await.unwrap();
     assert_eq!(status.state, AccountState::SignedOut);
     assert!(store.load(&mock.origin, "user-11").unwrap().is_none());
-    assert!(!dir.join("cloud-account.json").exists());
+    assert!(!dir.path().join("cloud-account.json").exists());
 
     // The revoked Bearer [REDACTED] no longer passes /me.
     let me = reqwest::Client::new()
@@ -771,7 +726,7 @@ async fn logout_from_fresh_process_revokes_and_cleans_up() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn restore_reconnects_after_restart() {
-    let dir = TempDir::new("restore");
+    let dir = temp_dir("restore");
     let mock = MockCloud::start("user-2").await;
     let store: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::new());
     let auth = manager(&dir, Some(mock.origin.clone()), store.clone());
@@ -790,7 +745,7 @@ async fn restore_reconnects_after_restart() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn expired_sessions_surface_on_restore() {
-    let dir = TempDir::new("expired");
+    let dir = temp_dir("expired");
     let mock = MockCloud::start("user-3").await;
     let store: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::new());
     let auth = manager(&dir, Some(mock.origin.clone()), store.clone());
@@ -813,7 +768,7 @@ async fn expired_sessions_surface_on_restore() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn invalid_state_and_replay_fail_closed() {
-    let dir = TempDir::new("state");
+    let dir = temp_dir("state");
     let mock = MockCloud::start("user-4").await;
     let store: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::new());
     let auth = manager(&dir, Some(mock.origin.clone()), store);
@@ -847,7 +802,7 @@ async fn invalid_state_and_replay_fail_closed() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn browser_cancellation_aborts_login() {
-    let dir = TempDir::new("cancel");
+    let dir = temp_dir("cancel");
     let mock = MockCloud::start("user-6").await;
     let store: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::new());
     let auth = manager(&dir, Some(mock.origin.clone()), store);
@@ -875,7 +830,7 @@ async fn browser_cancellation_aborts_login() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn offline_restore_keeps_local_state_intact() {
-    let dir = TempDir::new("offline");
+    let dir = temp_dir("offline");
     let mock = MockCloud::start("user-7").await;
     let store: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::new());
     let auth = manager(&dir, Some(mock.origin.clone()), store.clone());
@@ -910,7 +865,7 @@ async fn offline_restore_keeps_local_state_intact() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn accounts_are_isolated_by_origin() {
-    let dir = TempDir::new("isolation");
+    let dir = temp_dir("isolation");
     let first = MockCloud::start("alice").await;
     let second = MockCloud::start("bob").await;
     let store: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::new());
@@ -967,7 +922,7 @@ impl TokenStore for FailingStore {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn storage_failures_never_fall_back_to_files() {
-    let dir = TempDir::new("storage");
+    let dir = temp_dir("storage");
     let mock = MockCloud::start("user-9").await;
     let store: Arc<dyn TokenStore> = Arc::new(FailingStore);
     let auth = manager(&dir, Some(mock.origin.clone()), store);
@@ -979,7 +934,7 @@ async fn storage_failures_never_fall_back_to_files() {
     assert!(matches!(error, AuthError::StorageUnavailable), "{error:?}");
     // No session was kept and nothing was written anywhere.
     assert_eq!(auth.status().await.state, AccountState::SignedOut);
-    assert!(!dir.join("cloud-account.json").exists());
+    assert!(!dir.path().join("cloud-account.json").exists());
 
     // The real OS adapter is at least exercised: it either works or reports
     // unavailable, never a silent file fallback.
@@ -993,14 +948,14 @@ async fn storage_failures_never_fall_back_to_files() {
             matches!(probed, Ok(_) | Err(crate::TokenStoreError::Unavailable)),
             "keychain probe must answer or report unavailable, got: {probed:?}"
         );
-        assert!(!dir.join("cloud-account.json").exists());
+        assert!(!dir.path().join("cloud-account.json").exists());
     }
     mock.stop();
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn begin_guards_and_unconfigured() {
-    let dir = TempDir::new("guards");
+    let dir = temp_dir("guards");
     let store: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::new());
     let auth = manager(&dir, None, store.clone());
     assert_eq!(auth.status().await.state, AccountState::Unconfigured);
@@ -1036,7 +991,7 @@ async fn begin_guards_and_unconfigured() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn login_code_round_trip_uses_keychain_and_never_exposes_a_token() {
-    let dir = TempDir::new("code-login");
+    let dir = temp_dir("code-login");
     let mock = MockCloud::start("user-1").await;
     let store: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::new());
     let auth = manager(
@@ -1080,12 +1035,12 @@ async fn login_code_round_trip_uses_keychain_and_never_exposes_a_token() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "requires an isolated native credential store"]
 async fn native_keyring_login_restore_logout() {
-    let dir = TempDir::new("native-keyring");
+    let dir = temp_dir("native-keyring");
     let account = format!(
         "synthetic-{}-{}",
         std::process::id(),
-        SystemTime::now()
-            .duration_since(UNIX_EPOCH)
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_nanos()
     );
@@ -1117,7 +1072,7 @@ async fn native_keyring_login_restore_logout() {
         .unwrap();
     assert_eq!(status.state, AccountState::SignedIn);
     assert!(store.load(&mock.origin, &account).unwrap().is_some());
-    let sidecar = fs::read_to_string(dir.join("cloud-account.json")).unwrap();
+    let sidecar = fs::read_to_string(dir.path().join("cloud-account.json")).unwrap();
     assert!(!sidecar.contains("code-token"));
     drop(auth);
     let restored = manager(&dir, Some(mock.origin.clone()), store.clone());
@@ -1133,7 +1088,7 @@ async fn native_keyring_login_restore_logout() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn login_code_for_unknown_account_requires_oauth_without_issuing_a_code() {
-    let dir = TempDir::new("code-oauth");
+    let dir = temp_dir("code-oauth");
     let mock = MockCloud::start("user-1").await;
     let store: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::new());
     let auth = manager(

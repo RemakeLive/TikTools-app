@@ -32,7 +32,7 @@ import IconUpload from '@/shared/ui/icon/icons/IconUpload.vue';
 import BaseContextMenu from '@/shared/ui/menu/BaseContextMenu.vue';
 import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
 import BaseTabs from '@/shared/ui/tabs/BaseTabs.vue';
-import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
+import BaseSearchField from '@/shared/ui/text-field/BaseSearchField.vue';
 
 const props = defineProps<PluginCatalogProps>();
 
@@ -204,18 +204,12 @@ function openCatalogPlugin(id: string, installed: boolean): void {
             role="search"
             @submit.prevent="submitSearch"
           >
-            <BaseTextField
+            <BaseSearchField
               v-model="searchValue"
               data-guide="plugins-search"
-              type="search"
               size="sm"
-              :placeholder="searchLabel"
-              :aria-label="searchLabel"
-            >
-              <template #prefix>
-                <IconSearch />
-              </template>
-            </BaseTextField>
+              :label="searchLabel"
+            />
           </form>
           <span v-if="!managed" class="plugin-catalog__tools">
             <BaseButton

@@ -8,7 +8,7 @@ const root = resolve(import.meta.dir, '../../..');
 // The simulated libtest executable is a POSIX shell script.
 async function runFallback(filter: string) {
   return withTemporaryDirectory('rust-fallback-', async directory => {
-    for (const file of ['scripts/ci/rust-test-sharded.ts', 'scripts/lib/test-shards.ts']) {
+    for (const file of ['scripts/ci/rust-test-sharded.ts', 'scripts/lib/test-shards.ts', 'scripts/lib/process-runner.ts']) {
       await mkdir(dirname(join(directory, file)), { recursive: true });
       await copyFile(join(root, file), join(directory, file));
     }

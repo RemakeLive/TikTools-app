@@ -8,8 +8,7 @@ import { matchesQuery, moveId, toggleId } from '@/entities/automation/lib/automa
 import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 import IconDice from '@/shared/ui/icon/icons/IconDice.vue';
 import IconGrip from '@/shared/ui/icon/icons/IconGrip.vue';
-import IconSearch from '@/shared/ui/icon/icons/IconSearch.vue';
-import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
+import BaseSearchField from '@/shared/ui/text-field/BaseSearchField.vue';
 const props = defineProps<{ event: LiveEvent; actions: readonly LiveAction[] }>();
 const emit = defineEmits<{ change: [patch: Partial<Pick<LiveEvent, 'actionIds' | 'runMode'>>] }>();
 const { t } = useAutomationText();
@@ -76,18 +75,12 @@ function onKeydown(event: KeyboardEvent, id: string): void {
 <template>
   <BaseSection :title="t('automations.event.run')">
     <template #actions>
-      <BaseTextField
+      <BaseSearchField
         v-model="query"
-        type="search"
         class="event-editor__action-search"
         size="sm"
-        :placeholder="t('automations.event.search')"
-        :aria-label="t('automations.event.search')"
-      >
-        <template #prefix>
-          <IconSearch />
-        </template>
-      </BaseTextField>
+        :label="t('automations.event.search')"
+      />
       <BaseIconButton
         v-if="event.actionIds.length > 1"
         :label="t('automations.event.random')"

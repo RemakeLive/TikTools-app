@@ -69,15 +69,7 @@ impl SyncCoordinator {
         key: &str,
         outbox: &mut dyn V1ProductOutbox,
     ) -> Result<V1RemoteApplyReview, SyncCoordError> {
-        let config = self.read_config();
-        if !config.enabled {
-            return Err(SyncCoordError::Disabled);
-        }
-        let session = self
-            .auth
-            .session()
-            .await
-            .ok_or(SyncCoordError::NotSignedIn)?;
+        let (config, session) = self.enabled_session().await?;
         let lease = self.protocol.try_v1()?;
         let _admission = lease.try_admission()?;
         let (snapshot_generation, record) = self.with_live_session(&session, config, || {

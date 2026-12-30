@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { createRequestScope } from '@/shared/lib/request-scope.ts';
 import { computed, inject, onBeforeUnmount, ref, watch } from 'vue';
 import { liveTopic } from '@automation/live-topics.ts';
 import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
@@ -39,7 +40,7 @@ const confirmationLabel = computed(() => leavingLive.value
 const confirmationMessage = computed(() => leavingLive.value
   ? t('automations.event.leaveLiveHint', { trigger: triggerName(requested.value, props.eventTypes) })
   : t('automations.event.widenHint', { trigger: requested.value }));
-let generation = 0;
+const reviewScope = createRequestScope();
 
 const triggerOptions = computed(() => {
   const options: SearchOption[] = triggers(props.eventTypes)
@@ -59,7 +60,7 @@ const triggerOptions = computed(() => {
 });
 
 function reset(): void {
-  generation++;
+  reviewScope.invalidate();
   checking.value = false;
   retained.value = false;
   confirmOpen.value = false;
@@ -82,20 +83,20 @@ async function review(): Promise<void> {
     retained.value = true;
     return;
   }
-  const current = ++generation;
+  const current = reviewScope.begin();
   checking.value = true;
   try {
     const preview = await previewLiveImport(client, [{ event, actions: cloneRecord(actions) }]);
-    if (current !== generation) return;
+    if (!current.isCurrent()) return;
     const next = preview.entries[0]?.event;
     if (preview.diagnostics?.normalized === 1 && next && next.trigger === canonical.value
         && next.matchMode === event.matchMode && Array.isArray(next.filters) && liveRuleScope(next)) {
       emit('change', { trigger: next.trigger, filters: next.filters, anyOf: next.anyOf });
     } else retained.value = true;
   } catch {
-    if (current === generation) retained.value = true;
+    if (current.isCurrent()) retained.value = true;
   } finally {
-    if (current === generation) checking.value = false;
+    if (current.isCurrent()) checking.value = false;
   }
 }
 

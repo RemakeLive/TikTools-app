@@ -37,55 +37,7 @@ const CONNECT_RETRY_DELAY: std::time::Duration = std::time::Duration::from_milli
 
 /// Machine-readable client failure. Operation errors from the host surface
 /// with the host's own `code` so CLI exit paths stay stable.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ClientError {
-    pub code: String,
-    pub message: String,
-    pub data: Option<Value>,
-}
-
-impl ClientError {
-    pub fn new(code: impl Into<String>, message: impl Into<String>) -> Self {
-        Self {
-            code: code.into(),
-            message: message.into(),
-            data: None,
-        }
-    }
-
-    pub fn host_unavailable() -> Self {
-        Self::new(
-            "host_unavailable",
-            "RemakeLive Studio control host is not running.",
-        )
-    }
-
-    fn transport(message: impl Into<String>) -> Self {
-        Self::new("transport", message)
-    }
-
-    fn protocol(message: impl Into<String>) -> Self {
-        Self::new("protocol", message)
-    }
-}
-
-impl std::fmt::Display for ClientError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(formatter, "[{}] {}", self.code, self.message)
-    }
-}
-
-impl std::error::Error for ClientError {}
-
-impl From<ClientError> for crate::ApiError {
-    fn from(error: ClientError) -> Self {
-        Self {
-            code: error.code,
-            message: error.message,
-            data: error.data,
-        }
-    }
-}
+pub use crate::ApiError as ClientError;
 
 enum ClientStream {
     // Unit tests exercise the real client/framing without requiring an OS socket.

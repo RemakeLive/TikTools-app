@@ -131,9 +131,4 @@ impl AppCore {
 }
 
 #[cfg(feature = "persistence")]
-fn analytics_now() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|duration| duration.as_secs() as i64)
-        .unwrap_or(0)
-}
+use tiktools_foundation::time::now_secs_signed as analytics_now;

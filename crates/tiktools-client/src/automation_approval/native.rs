@@ -19,14 +19,10 @@ fn exact<'a>(
     value: &'a Value,
     keys: &[&str],
 ) -> Result<&'a serde_json::Map<String, Value>, ClientError> {
-    let object = value.as_object().ok_or_else(protocol)?;
-    if object.len() != keys.len() || keys.iter().any(|key| !object.contains_key(*key)) {
-        return Err(protocol());
-    }
-    Ok(object)
+    crate::validation::exact(value, keys, protocol)
 }
 fn text(value: &Value) -> Result<&str, ClientError> {
-    value.as_str().ok_or_else(protocol)
+    crate::validation::text(value, protocol)
 }
 fn timestamp(value: &Value) -> Result<(), ClientError> {
     if value

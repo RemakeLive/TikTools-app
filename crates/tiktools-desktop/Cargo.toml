@@ -33,6 +33,7 @@ os-keychain = ["cloud-auth", "tiktools-core/os-keychain"]
 e2e-cloud-origin = ["tiktools-core/e2e-cloud-origin"]
 
 [dependencies]
+tiktools-foundation.workspace = true
 getrandom.workspace = true
 remakelive-webview.workspace = true
 tiktools-provider-registry = { path = "../tiktools-provider-registry" }

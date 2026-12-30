@@ -1,14 +1,15 @@
 // #232: reuse only the successful CI run for the exact PR merge tested on remake.
+import { runSync } from '../lib/process-node.mjs';
 import { createHash } from 'node:crypto';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 
 const validSha = (s) => typeof s === 'string' && /^[a-f0-9]{40}$/.test(s);
 const repo = 'RemakeLive/remakelive-studio';
 
 export function checkout(sha) {
   if (!validSha(sha)) return null;
-  const result = spawnSync('git', ['log', '-1', '--format=%H %T %P'], {
-    encoding: 'utf8', timeout: 5000,
+  const result = runSync('git', ['log', '-1', '--format=%H %T %P'], {
+    timeout: 5000,
   });
   if (result.status !== 0) return null;
   const [commit, tree, base, head, extra] = result.stdout.trim().split(' ');

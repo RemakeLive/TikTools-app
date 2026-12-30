@@ -1,3 +1,4 @@
+import { chromiumLaunch } from './playwright.shared.ts';
 import { defineConfig } from '@playwright/test';
 
 /** Uses the loopback package server and demo Vite server described in manual/manager.md. */
@@ -8,6 +9,6 @@ export default defineConfig({
     baseURL: 'http://localhost:4174',
     viewport: { width: 1280, height: 900 },
     reducedMotion: 'reduce',
-    launchOptions: { executablePath: process.env.TIKTOOLS_TEST_CHROMIUM },
+    launchOptions: chromiumLaunch(),
   },
 });

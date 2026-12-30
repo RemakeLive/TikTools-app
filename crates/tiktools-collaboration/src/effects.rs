@@ -168,7 +168,10 @@ impl HttpEffectGrant {
             && self.methods.contains(request.method)
             && self.paths.contains(url.path())
             && (!request.allow_private_network || self.allow_private_network)
-            && (!local_host(url) || self.allow_private_network)
+            && (!url
+                .host_str()
+                .is_some_and(tiktools_foundation::net::is_private_host)
+                || self.allow_private_network)
             && request.response_limit > 0
             && request.response_limit <= self.max_response_bytes
             && request.header_names.len() <= 64
@@ -315,18 +318,10 @@ fn valid_origin(origin: &str, allow_private: bool) -> bool {
         && url.password().is_none()
         && url.query().is_none()
         && url.fragment().is_none()
-        && (url.scheme() == "https" || url.scheme() == "http" && allow_private && local_host(&url))
-}
-
-fn local_host(url: &Url) -> bool {
-    match url.host() {
-        Some(url::Host::Domain(host)) => host == "localhost" || host.ends_with(".localhost"),
-        Some(url::Host::Ipv4(ip)) => ip.is_private() || ip.is_loopback() || ip.is_link_local(),
-        Some(url::Host::Ipv6(ip)) => {
-            ip.is_loopback() || ip.is_unique_local() || ip.is_unicast_link_local()
-        }
-        None => false,
-    }
+        && (url.scheme() == "https"
+            || url.scheme() == "http"
+                && allow_private
+                && tiktools_foundation::net::is_local_origin(&url))
 }
 
 pub fn valid_effect_path(path: &str) -> bool {

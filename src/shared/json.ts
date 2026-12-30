@@ -13,6 +13,15 @@ export type JsonValue = JsonPrimitive | JsonObject | JsonArray;
 export type JsonObject = { [key: string]: JsonValue | undefined };
 export type JsonArray = JsonValue[];
 
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+/** A JSON object: like `isRecord`, but arrays are not records. */
+export function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return isRecord(value) && !Array.isArray(value);
+}
+
 export function isJsonValue(value: unknown): value is JsonValue {
   if (value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return true;
   if (Array.isArray(value)) return value.every(isJsonValue);
@@ -20,5 +29,5 @@ export function isJsonValue(value: unknown): value is JsonValue {
 }
 
 export function isJsonObject(value: unknown): value is JsonObject {
-  return value !== null && typeof value === 'object' && !Array.isArray(value) && isJsonValue(value);
+  return isPlainRecord(value) && isJsonValue(value);
 }

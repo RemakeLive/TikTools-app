@@ -1,5 +1,5 @@
 //! Keep CLI output and workspace upload checks consistent for compound field names.
-pub(crate) fn is_secret_key(key: &str) -> bool {
+pub fn is_secret_key(key: &str) -> bool {
     let normalized: String = key
         .bytes()
         .filter(u8::is_ascii_alphanumeric)

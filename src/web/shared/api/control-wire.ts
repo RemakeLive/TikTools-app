@@ -1,3 +1,4 @@
+import { isRecord } from '@shared/json.ts';
 import type { ResponseMetadata } from './control-contracts.ts';
 
 export type RpcResponseWire = {
@@ -7,14 +8,7 @@ export type RpcResponseWire = {
   error?: { code?: unknown; message?: unknown; data?: unknown };
 };
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-/** A JSON object: like `isRecord`, but arrays are not records. */
-export function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  return isRecord(value) && !Array.isArray(value);
-}
+export { isRecord, isPlainRecord } from '@shared/json.ts';
 
 /** Canonical textual UUID (any version, case-insensitive) as the host returns ids. */
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

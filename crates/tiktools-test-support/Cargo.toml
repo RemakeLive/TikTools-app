@@ -1,0 +1,17 @@
+[package]
+name = "tiktools-test-support"
+version.workspace = true
+publish = false
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Bounded test server fixtures"
+
+[dependencies]
+tokio.workspace = true
+tiktools-route-stub.workspace = true
+
+[lints]
+workspace = true

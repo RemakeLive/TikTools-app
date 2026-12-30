@@ -474,11 +474,8 @@ mod tests {
     #[cfg(feature = "http")]
     #[tokio::test]
     async fn current_sonicboom_admin_login_mints_and_saves_a_usable_token() {
+        use crate::control::test_support::Emitter;
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
-        struct Emitter;
-        impl crate::HostEmitter for Emitter {
-            fn emit(&self, _: crate::ipc::messages::HostMessage) {}
-        }
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
         let csrf = "a".repeat(64);

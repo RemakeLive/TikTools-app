@@ -1,3 +1,4 @@
+import { envWorkers } from './playwright.shared.ts';
 import { defineConfig, devices } from '@playwright/test';
 import { frontendE2eOutput } from './scripts/lib/frontend-e2e-path.ts';
 
@@ -15,9 +16,6 @@ const useBuiltApp = process.env.TIKTOOLS_E2E_BUILT_APP === '1';
  *
  * Docs: `docs/content/en/developer/testing.md`.
  */
-const e2eWorkers = Number(process.env.TIKTOOLS_E2E_WORKERS ?? 2);
-if (!Number.isInteger(e2eWorkers) || e2eWorkers < 1) throw new Error('TIKTOOLS_E2E_WORKERS must be a positive integer.');
-
 export default defineConfig({
   testDir: './tests/e2e',
 
@@ -28,7 +26,7 @@ export default defineConfig({
   // noise. Default 2 workers fits the 12 CPU / 14 GiB machine; CI passes
   // --workers=3.
   fullyParallel: true,
-  workers: e2eWorkers,
+  workers: envWorkers('TIKTOOLS_E2E_WORKERS'),
   ...(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE ? { reporter: [['dot'], ['json']] } : {}),
 
   use: {

@@ -1,12 +1,9 @@
 <script setup lang="ts">
 defineOptions({ name: "FormsExample" });
 import { ref, computed } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { exampleText } from './text.ts';
-const { locale } = useI18n();
-const t = computed(() => exampleText(locale.value));
+import { useExample } from './use-example.ts';
 const props = withDefaults(defineProps<{ state?: string }>(), { state: 'normal' });
-const disabled = computed(() => props.state === 'disabled' || props.state === 'loading');
+const { t, disabled } = useExample(props);
 import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import BaseSchemaForm from '@/shared/ui/schema-form/BaseSchemaForm.vue';

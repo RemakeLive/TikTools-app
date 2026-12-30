@@ -60,24 +60,15 @@ mod invalidation_tests {
 
     #[tokio::test]
     async fn real_account_and_consent_operations_notify_owner_without_secrets() {
-        struct Emitter;
-        impl crate::HostEmitter for Emitter {
-            fn emit(&self, _: crate::HostMessage) {}
-        }
+        use crate::control::test_support::Emitter;
         let root = std::env::temp_dir().join(format!(
             "cloud-context-events-{}-{}",
             std::process::id(),
             fastrand::u64(..)
         ));
         let paths = crate::paths::AppPaths {
-            data: root.join("data"),
-            plugins: root.join("plugins"),
-            plugin_data: root.join("plugin-data"),
             builtin_plugins: root.join("no-builtins"),
-            development_plugins: None,
-            logs: root.join("logs"),
-            temp: root.join("temp"),
-            root: root.clone(),
+            ..crate::AppPaths::under(root.as_ref())
         };
         let core = Arc::new(AppCore::with_paths(
             Arc::new(Emitter),

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { includesSearchText } from '@/shared/lib/search-text.ts';
 import { CatalogRow, MetricGroup } from '@remakelive/ui';
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
@@ -6,10 +7,8 @@ import { useI18n } from 'vue-i18n';
 import { DEFAULT_PROFILE_ID, type ProfilePack } from '@/entities/rule-template/lib/rule-profiles.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
+import ProfileNameDialog from './ProfileNameDialog.vue';
 import BaseConfirmDialog from '@/shared/ui/dialog/BaseConfirmDialog.vue';
-import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
-import BaseFormGrid from '@/shared/ui/form/BaseFormGrid.vue';
-import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import BaseContextMenu from '@/shared/ui/menu/BaseContextMenu.vue';
 import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
@@ -104,7 +103,7 @@ const filteredPacks = computed(() => {
   const needle = query.value.trim().toLowerCase();
   if (!needle) return props.packs;
   return props.packs.filter(
-    (pack) => packName(pack).toLowerCase().includes(needle) || pack.id.toLowerCase().includes(needle),
+    (pack) => includesSearchText(needle, packName(pack), pack.id),
   );
 });
 
@@ -482,70 +481,24 @@ const peekMembers = computed(() => {
         />
       </div>
     </Teleport>
-    <BaseDialog
+    <ProfileNameDialog
       v-model:open="createOpen"
+      v-model:name="name"
+      :field-id="`${id}-name`"
       :title="t('automations.profile.createTitle')"
-      :width="400"
-    >
-      <form @submit.prevent="create">
-        <BaseFormGrid>
-          <BaseFormRow
-            :for="`${id}-name`"
-            :label="t('automations.profile.createName')"
-          >
-            <BaseTextField
-              :id="`${id}-name`"
-              v-model="name"
-              maxlength="80"
-            />
-          </BaseFormRow>
-        </BaseFormGrid>
-      </form>
-      <template #footer>
-        <BaseButton
-          variant="primary"
-          :disabled="disabled || !name.trim()"
-          @click="create"
-        >
-          {{ t('automations.profile.createConfirm') }}
-        </BaseButton>
-        <BaseButton @click="createOpen = false">
-          {{ t('common.cancel') }}
-        </BaseButton>
-      </template>
-    </BaseDialog>
-    <BaseDialog
+      :confirm-label="t('automations.profile.createConfirm')"
+      :disabled="disabled"
+      @confirm="create"
+    />
+    <ProfileNameDialog
       v-model:open="renameOpen"
+      v-model:name="renameName"
+      :field-id="`${id}-rename`"
       :title="t('automations.profile.renameTitle')"
-      :width="400"
-    >
-      <form @submit.prevent="confirmRename">
-        <BaseFormGrid>
-          <BaseFormRow
-            :for="`${id}-rename`"
-            :label="t('automations.profile.createName')"
-          >
-            <BaseTextField
-              :id="`${id}-rename`"
-              v-model="renameName"
-              maxlength="80"
-            />
-          </BaseFormRow>
-        </BaseFormGrid>
-      </form>
-      <template #footer>
-        <BaseButton
-          variant="primary"
-          :disabled="disabled || !renameName.trim()"
-          @click="confirmRename"
-        >
-          {{ t('automations.profile.renameConfirm') }}
-        </BaseButton>
-        <BaseButton @click="renameOpen = false">
-          {{ t('common.cancel') }}
-        </BaseButton>
-      </template>
-    </BaseDialog>
+      :confirm-label="t('automations.profile.renameConfirm')"
+      :disabled="disabled"
+      @confirm="confirmRename"
+    />
     <BaseConfirmDialog
       v-model:open="deleteOpen"
       :title="t('automations.profile.deleteTitle')"

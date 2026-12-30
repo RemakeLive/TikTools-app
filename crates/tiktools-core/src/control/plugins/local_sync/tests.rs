@@ -18,14 +18,8 @@ impl Fixture {
             fastrand::u64(..)
         ));
         let paths = crate::paths::AppPaths {
-            data: root.join("data"),
-            plugins: root.join("plugins"),
-            plugin_data: root.join("plugin-data"),
             builtin_plugins: root.join("absent"),
-            development_plugins: None,
-            logs: root.join("logs"),
-            temp: root.join("temp"),
-            root: root.clone(),
+            ..crate::AppPaths::under(root.as_ref())
         };
         paths.ensure_directories().unwrap();
         let sidecar = paths.data.join("account.json");
@@ -209,7 +203,7 @@ fn runtime_identity_is_needed_only_for_an_opted_in_candidate() {
 
 #[test]
 fn sqlite_adapter_requires_confirmed_exact_source_and_retains_receipt() {
-    use crate::cloud_sync::product_outbox::SqliteProductOutbox;
+    use crate::cloud_sync::sqlite_product_outbox::SqliteProductOutbox;
     use tiktools_cloud_sync::{V1LocalEditContext, V1Pending, V1ProductOutbox};
 
     let f = Fixture::new();

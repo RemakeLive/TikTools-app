@@ -2,14 +2,11 @@
 
 use super::merge::*;
 use super::*;
-use crate::{HostEmitter, NoopMediaHost};
+use crate::NoopMediaHost;
 use serde_json::json;
 use std::sync::Arc;
 
-struct Emitter;
-impl HostEmitter for Emitter {
-    fn emit(&self, _: crate::ipc::messages::HostMessage) {}
-}
+use crate::control::test_support::Emitter;
 
 fn core() -> Arc<AppCore> {
     let root = std::env::temp_dir().join(format!(

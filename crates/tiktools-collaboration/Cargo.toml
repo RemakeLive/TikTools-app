@@ -10,6 +10,7 @@ homepage.workspace = true
 description = "Host-owned collaborative LIVE identity, grants and durable sessions"
 
 [dependencies]
+tiktools-foundation.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 schemars.workspace = true

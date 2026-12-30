@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { sha256Bytes } from './fs-artifacts.ts';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
@@ -26,7 +26,7 @@ export function stagePackage(root: string): Plugin {
       const response = await fetch(stageAsset, { signal: AbortSignal.timeout(30000) });
       if (!response.ok) throw new Error('Stage Alerts download failed: ' + response.status);
       const bytes = Buffer.from(await response.arrayBuffer());
-      if (bytes.length !== stageSize || createHash('sha256').update(bytes).digest('hex') !== stageDigest) {
+      if (bytes.length !== stageSize || sha256Bytes(bytes) !== stageDigest) {
         throw new Error('Stage Alerts package mismatch');
       }
       return { publicDir: assets, define: {

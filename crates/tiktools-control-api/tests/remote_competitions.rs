@@ -25,14 +25,8 @@ async fn scoped_competition_summary_is_bounded_redacted_and_reauthorized() {
             .as_nanos()
     ));
     let paths = AppPaths {
-        root: root.clone(),
-        data: root.join("data"),
-        plugins: root.join("plugins"),
-        plugin_data: root.join("plugin-data"),
         builtin_plugins: root.join("builtin"),
-        development_plugins: None,
-        logs: root.join("logs"),
-        temp: root.join("temp"),
+        ..AppPaths::under(root.as_ref())
     };
     tiktools_tls::ensure_default_crypto_provider();
     let core = Arc::new(AppCore::with_paths(

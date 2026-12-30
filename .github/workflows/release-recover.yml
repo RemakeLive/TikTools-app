@@ -225,136 +225,41 @@ jobs:
       - name: Build frontend assets
         run: bun scripts/task.ts frontend-build
 
-      - name: Install Linux build dependencies
-        if: runner.os == 'Linux'
-        timeout-minutes: 30
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Inside ubuntu:22.04 the job runs as root and has no sudo. Keep the
-          # sudo path for anyone reproducing this step on a hosted runner.
-          if command -v sudo >/dev/null 2>&1; then SUDO=sudo; else SUDO=; fi
-          # Exported once: inline `VAR=value` after `time` is executed as a
-          # command when SUDO is empty inside the container (exit 127).
-          export DEBIAN_FRONTEND=noninteractive
-          # Avoid hanging indefinitely on an unresponsive Ubuntu package mirror.
-          apt_opts=(
-            -o Acquire::Retries=2
-            -o Acquire::http::Timeout=30
-            -o Acquire::https::Timeout=30
-          )
-          echo "::group::Refresh APT indexes"
-          time $SUDO apt-get "${apt_opts[@]}" update
-          echo "::endgroup::"
-          echo "::group::Install native build dependencies"
-          # jammy's libwebkit2gtk-4.1-dev comes from jammy-security as 2.50.4,
-          # which satisfies wry 0.57 while keeping the glibc ceiling at 2.35.
-          time $SUDO apt-get "${apt_opts[@]}" install --no-install-recommends -y \
-            libssl-dev libasound2-dev \
-            libayatana-appindicator3-1 \
-            libgtk-3-dev libgtk-3-bin librsvg2-common libsecret-1-0 \
-            libwebkit2gtk-4.1-dev libjavascriptcoregtk-4.1-dev libsoup-3.0-dev \
-            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
-            gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav \
-            libxdo-dev \
-            libxkbcommon-x11-0 libxkbcommon-x11-dev \
-            xvfb xauth dbus-x11 \
-            build-essential cmake clang python3 \
-            file patchelf zsync squashfs-tools desktop-file-utils \
-            pkg-config
-          echo "::endgroup::"
-
-      - name: Use a short Cargo home on Windows
-        if: runner.os == 'Windows'
-        shell: pwsh
-        # Vize snapshot fixture paths exceed Windows MAX_PATH below the default
-        # C:\Users\runneradmin\.cargo directory. C:\c keeps every checkout below it.
-        run: |
-          "CARGO_HOME=C:\c" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "C:\c\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
-
-      - name: Install current Rust in the container
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          set -euo pipefail
-          # rustup is baked into the hosted runner image, not into ubuntu:22.04.
-          curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs \
-            | sh -s -- -y --profile minimal --default-toolchain "${{ env.RUSTUP_TOOLCHAIN }}"
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-
-      - name: Install current Rust
-        if: runner.os != 'Linux'
-        run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal
-
-      - name: Set up MSVC developer environment
-        if: runner.os == 'Windows'
-        uses: TheMrMilchmann/setup-msvc-dev@b01428496a7be6ea8716337c299ffccc9fadc0c8 # v4.1.1
-        with:
-          arch: x64
-
-      # Historical release tags may predate the mold installer.
-      - name: Check out mold installer at the workflow revision
-        if: runner.os == 'Windows'
+      # The source tag can predate composite actions. Load tooling from the workflow revision.
+      - name: Check out release build action
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
-          path: recovery-mold-tools
-          sparse-checkout: scripts/ci/install-windows-mold.ps1
+          path: recovery-build-tools
+          sparse-checkout: |
+            .github/actions/release-build
+            scripts/ci/install-windows-mold.ps1
           sparse-checkout-cone-mode: false
+
+      - name: Verify build tooling revision
+        shell: bash
+        env:
+          TOOLING_SHA: ${{ github.sha }}
+        run: test "$(git -C recovery-build-tools rev-parse HEAD)" = "$TOOLING_SHA"
+
+      - name: Prepare native release build
+        timeout-minutes: 30
+        uses: ./recovery-build-tools/.github/actions/release-build
+
+      - name: Isolate recovery build tools on Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        run: mv recovery-build-tools "$RUNNER_TEMP/tiktools-recovery-build"
 
       - name: Install mold Windows linker
         if: runner.os == 'Windows'
         shell: pwsh
-        env:
-          TOOLING_SHA: ${{ github.sha }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $actual = git -C recovery-mold-tools rev-parse HEAD
-          if ($LASTEXITCODE -ne 0 -or $actual -ne $env:TOOLING_SHA) { throw 'Unexpected mold installer revision' }
           $tooling = Join-Path $env:RUNNER_TEMP 'tiktools-recovery-mold'
-          Move-Item recovery-mold-tools $tooling
+          Move-Item recovery-build-tools $tooling
           & (Join-Path $tooling 'scripts/ci/install-windows-mold.ps1')
-
-      - name: Install native Perl for vendored OpenSSL
-        if: runner.os == 'Windows'
-        run: choco install strawberryperl --no-progress -y
-
-      - name: Cache Cargo dependencies and build output (Windows)
-        if: runner.os == 'Windows'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            C:/c/registry/index
-            C:/c/registry/cache
-            C:/c/git/db
-            C:/c/bin/cargo-packager.exe
-            target
-          # A container build must never restore target/ objects linked on the
-          # newer host userland: they would still carry GLIBC_2.38/2.39 symbols.
-          # Keep this key stable across source-only commits; Cargo decides which
-          # restored artifacts are stale, while exact hits avoid duplicate uploads.
-          key: cargo-release-v3-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: |
-            cargo-release-v3-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-
-
-      - name: Cache Cargo dependencies and build output
-        if: runner.os == 'Linux'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            ~/.cargo/bin/cargo-packager
-            target
-          # A container build must never restore target/ objects linked on the
-          # newer host userland: they would still carry GLIBC_2.38/2.39 symbols.
-          # Keep this key stable across source-only commits; Cargo decides which
-          # restored artifacts are stale, while exact hits avoid duplicate uploads.
-          key: cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: |
-            cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-
 
       - name: Build release desktop binary
         shell: bash
@@ -612,47 +517,10 @@ jobs:
           test "$(git rev-parse HEAD)" = "$TOOLING_SHA"
           test "$(git -C recovery-source rev-parse HEAD)" = "$RELEASE_SOURCE_SHA"
 
-      - name: Download release linux-x86_64
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - name: Prepare release publication
+        uses: ./.github/actions/release-publish
         with:
-          name: release-linux-x86_64
-          path: release-assets
-
-      - name: Download release windows-x86_64
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: release-windows-x86_64
-          path: release-assets
-
-      - name: Download release backend
-        if: needs.version.outputs.backend == 'true'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: release-backend
-          path: release-assets
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: ${{ env.BUN_VERSION }}
-
-      - name: Verify asset inventory and generate SHA-256 checksums
-        run: bun scripts/release/check-release-assets.ts release-assets ${{ needs.version.outputs.backend == 'true' && '--backend' || '--installers-only' }}
-
-      - name: Install current Rust
-        if: env.UPDATE_FEED == '1'
-        run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal
-
-      - name: Cache pinned cargo-packager
-        if: env.UPDATE_FEED == '1'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cargo/bin/cargo-packager
-          key: cargo-packager-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/release/ensure-cargo-packager.mjs') }}
-
-      - name: Install pinned cargo-packager
-        if: env.UPDATE_FEED == '1'
-        run: node scripts/release/ensure-cargo-packager.mjs
+          backend: ${{ needs.version.outputs.backend }}
 
       # Sign before anything is published, so a signing failure never leaves a
       # public release without a matching feed entry.

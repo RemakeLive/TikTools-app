@@ -365,16 +365,7 @@ fn persistence_at_scale_and_restart() {
     assert!(diagnostics.hot_size <= diagnostics.hot_capacity + 64);
     drop(service);
     // Restart on the same directory: every balance survives.
-    let paths = AppPaths {
-        data: root.join("data"),
-        plugins: root.join("plugins"),
-        plugin_data: root.join("plugin-data"),
-        builtin_plugins: root.join("builtin-plugins"),
-        development_plugins: None,
-        logs: root.join("logs"),
-        temp: root.join("temp"),
-        root: root.clone(),
-    };
+    let paths = AppPaths::under(root.as_ref());
     let restarted = PointsService::new(Arc::new(DatabaseManager::new(paths)));
     let mut total = 0.0;
     for id in 0..viewers {

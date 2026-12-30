@@ -7,8 +7,7 @@ import { useHostedWorkspace } from '@/shared/model/hosted-workspace.ts';
 import WebResourceLink from '@/web-app/WebResourceLink.vue';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
-import IconSearch from '@/shared/ui/icon/icons/IconSearch.vue';
-import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
+import BaseSearchField from '@/shared/ui/text-field/BaseSearchField.vue';
 import { startDynamicTour, startTour } from '../model/coordinator.ts';
 import { requestPluginTour } from '@/entities/plugin/api/plugin-webview-host.ts';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
@@ -163,17 +162,11 @@ async function launch(id: string): Promise<void> {
         @navigate="navigateWizard"
       />
       <div v-if="screen !== 'detail'" class="tutorial-catalog__filters">
-        <BaseTextField
+        <BaseSearchField
           v-model="query"
           class="tutorial-catalog__search"
-          type="search"
-          :placeholder="t('guides.catalog.search')"
-          :aria-label="t('guides.catalog.search')"
-        >
-          <template #prefix>
-            <IconSearch />
-          </template>
-        </BaseTextField>
+          :label="t('guides.catalog.search')"
+        />
         <BaseComboBox
           v-if="showFilterSelect"
           v-model="activeFilter"

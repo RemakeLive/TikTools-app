@@ -900,14 +900,20 @@ impl AppCore {
         data: serde_json::Value,
         user: Option<serde_json::Value>,
     ) -> serde_json::Value {
+        let mut event = self.automation_event(event_type, data);
+        event["user"] = user.unwrap_or(serde_json::Value::Null);
+        event
+    }
+
+    fn automation_event(&self, event_type: &str, data: serde_json::Value) -> serde_json::Value {
         json!({
-                "id": format!("{}-{}", event_type.replace('.', "-"), self.next_sequence()),
-                "type": event_type,
-                "timestamp": now_millis(),
-                "data": data,
-                "user": user
+            "id": format!("{}-{}", event_type.replace('.', "-"), self.next_sequence()),
+            "type": event_type,
+            "timestamp": now_millis(),
+            "data": data,
         })
     }
+
     pub(crate) fn make_automation_event_with_context(
         &self,
         event_type: &str,
@@ -915,14 +921,9 @@ impl AppCore {
         user: Option<serde_json::Value>,
         context: &LiveContext,
     ) -> serde_json::Value {
-        let mut event = json!({
-            "id": format!("{}-{}", event_type.replace('.', "-"), self.next_sequence()),
-            "type": event_type,
-            "timestamp": now_millis(),
-            "connectionId": context.connection_id,
-            "creator": {"uniqueId": context.unique_id, "roomId": context.room_id},
-            "data": data
-        });
+        let mut event = self.automation_event(event_type, data);
+        event["connectionId"] = json!(context.connection_id);
+        event["creator"] = json!({"uniqueId": context.unique_id, "roomId": context.room_id});
         if let Some(user) = user {
             event["user"] = user;
         }
@@ -933,13 +934,9 @@ impl AppCore {
 #[cfg(all(test, feature = "provider-runtime"))]
 mod regression_tests {
     use super::*;
-    use crate::ipc::messages::HostMessage;
-    use crate::{recover_rwlock_read, recover_rwlock_write, HostEmitter};
+    use crate::control::test_support::Emitter;
+    use crate::{recover_rwlock_read, recover_rwlock_write};
     use std::sync::Arc;
-    struct Emitter;
-    impl HostEmitter for Emitter {
-        fn emit(&self, _: HostMessage) {}
-    }
 
     /// Full native path: TikTok LikeEvent -> dedup -> packet delta totals ->
     /// normalized live.like -> filter/cooldown -> REAL core.log action.

@@ -4,11 +4,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::{collections::BTreeMap, sync::Arc};
 use tiktools_plugin_loader::{PluginManager, PluginRoot, PluginSource};
 
-struct NullEmitter;
-
-impl crate::HostEmitter for NullEmitter {
-    fn emit(&self, _message: crate::HostMessage) {}
-}
+use crate::control::test_support::Emitter as NullEmitter;
 
 fn manifest(id: &str, actions: &[&str]) -> String {
     let actions = actions

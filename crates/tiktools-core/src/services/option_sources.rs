@@ -928,10 +928,7 @@ mod tests {
         assert!(core.option_sources.cached(source).is_some());
     }
 
-    struct Emitter;
-    impl crate::HostEmitter for Emitter {
-        fn emit(&self, _message: crate::ipc::messages::HostMessage) {}
-    }
+    use crate::control::test_support::Emitter;
 
     #[tokio::test]
     async fn resolution_errors_stay_display_safe() {

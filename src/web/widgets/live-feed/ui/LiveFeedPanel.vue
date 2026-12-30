@@ -35,7 +35,7 @@ import IconUsers from '@/shared/ui/icon/icons/IconUsers.vue';
 import BaseMenu from '@/shared/ui/menu/BaseMenu.vue';
 import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
-import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
+import BaseSearchField from '@/shared/ui/text-field/BaseSearchField.vue';
 import { vTooltip } from '@/shared/ui/tooltip/v-tooltip.ts';
 import type { DisplayEvent, EventFilter } from '@/types.ts';
 
@@ -191,19 +191,13 @@ function onMenu(action: MenuAction): void {
             :aria-label="t('feed.filterLabel')"
           />
         </div>
-        <BaseTextField
+        <BaseSearchField
           v-model="query"
           class="live-feed__search"
           data-guide="feed-search"
-          type="search"
           size="sm"
-          :placeholder="t('feed.search')"
-          :aria-label="t('feed.search')"
-        >
-          <template #prefix>
-            <IconSearch />
-          </template>
-        </BaseTextField>
+          :label="t('feed.search')"
+        />
         <div v-if="phone && ((filter !== 'all' && phoneControls !== 'tools') || (query.trim() && phoneControls !== 'search'))"
           class="live-feed__mobile-selection" aria-live="polite">
           <span v-if="filter !== 'all' && phoneControls !== 'tools'">{{ t(`feed.filters.${filter}`) }}</span>

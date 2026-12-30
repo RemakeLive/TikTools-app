@@ -15,9 +15,7 @@ use super::{OwnerLibraryCommandPhase, OwnerLibraryCommandStatus};
 use crate::AppCore;
 
 #[cfg(feature = "persistence")]
-pub(crate) fn library_now() -> i64 {
-    super::super::owner_approval::approval_now()
-}
+pub(crate) use tiktools_foundation::time::now_millis_js as library_now;
 
 #[cfg(feature = "persistence")]
 pub(crate) fn library_rejection(code: &str) -> bool {
@@ -196,6 +194,11 @@ fn command_status(
 
 impl AppCore {
     #[cfg(feature = "persistence")]
+    fn lock_owner_library(&self) -> Result<std::sync::MutexGuard<'_, ()>, OperationError> {
+        self.lock_adoption_gate("Owner coordinator is unavailable")
+    }
+
+    #[cfg(feature = "persistence")]
     pub(crate) fn library_app_state_projection(
         &self,
         keys: Option<&[String]>,
@@ -220,10 +223,7 @@ impl AppCore {
             return Ok(state);
         }
         if !initialized {
-            let _owner = self
-                .owner_adoption_gate
-                .lock()
-                .map_err(|_| OperationError::internal("Owner coordinator is unavailable"))?;
+            let _owner = self.lock_owner_library()?;
             let _coordination = self
                 .coordination_gate
                 .lock()
@@ -245,10 +245,7 @@ impl AppCore {
         key: &str,
         value: &str,
     ) -> Result<std::collections::BTreeMap<String, String>, OperationError> {
-        let _owner = self
-            .owner_adoption_gate
-            .lock()
-            .map_err(|_| OperationError::internal("Owner coordinator is unavailable"))?;
+        let _owner = self.lock_owner_library()?;
         let _coordination = self
             .coordination_gate
             .lock()
@@ -286,10 +283,7 @@ impl AppCore {
         #[cfg(feature = "persistence")]
         {
             if !self.db.automation_library_exists().map_err(failure)? {
-                let _owner = self
-                    .owner_adoption_gate
-                    .lock()
-                    .map_err(|_| OperationError::internal("Owner coordinator is unavailable"))?;
+                let _owner = self.lock_owner_library()?;
                 let _coordination = self
                     .coordination_gate
                     .lock()
@@ -343,10 +337,7 @@ impl AppCore {
         {
             validate_owner_library_history_query(&input)?;
             if !self.db.automation_library_exists().map_err(failure)? {
-                let _owner = self
-                    .owner_adoption_gate
-                    .lock()
-                    .map_err(|_| OperationError::internal("Owner coordinator is unavailable"))?;
+                let _owner = self.lock_owner_library()?;
                 let _coordination = self
                     .coordination_gate
                     .lock()
@@ -386,10 +377,7 @@ impl AppCore {
         #[cfg(feature = "persistence")]
         {
             validate_owner_library_profile_review(&input)?;
-            let _owner = self
-                .owner_adoption_gate
-                .lock()
-                .map_err(|_| OperationError::internal("Owner coordinator is unavailable"))?;
+            let _owner = self.lock_owner_library()?;
             if !self.db.automation_library_exists().map_err(failure)? {
                 let _coordination = self
                     .coordination_gate
@@ -424,10 +412,7 @@ impl AppCore {
     pub fn owner_library_state(&self) -> Result<OwnerLibraryState, OperationError> {
         #[cfg(feature = "persistence")]
         {
-            let _owner = self
-                .owner_adoption_gate
-                .lock()
-                .map_err(|_| OperationError::internal("Owner coordinator is unavailable"))?;
+            let _owner = self.lock_owner_library()?;
             let service = self
                 .collaboration()
                 .map_err(super::super::commands::service_error)?;
@@ -453,10 +438,7 @@ impl AppCore {
                     "host is shutting down",
                 ));
             }
-            let _owner = self
-                .owner_adoption_gate
-                .lock()
-                .map_err(|_| OperationError::internal("Owner coordinator is unavailable"))?;
+            let _owner = self.lock_owner_library()?;
             let service = self
                 .collaboration()
                 .map_err(super::super::commands::service_error)?;
@@ -565,10 +547,7 @@ impl AppCore {
                 "host is shutting down",
             ));
         }
-        let _owner = self
-            .owner_adoption_gate
-            .lock()
-            .map_err(|_| OperationError::internal("Owner coordinator is unavailable"))?;
+        let _owner = self.lock_owner_library()?;
         let service = self
             .collaboration()
             .map_err(super::super::commands::service_error)?;
@@ -634,10 +613,7 @@ impl AppCore {
         intent: &OwnerLibraryIntent,
         host_id: &str,
     ) -> Result<OwnerLibrarySubmission, OperationError> {
-        let _owner = self
-            .owner_adoption_gate
-            .lock()
-            .map_err(|_| OperationError::internal("Owner coordinator is unavailable"))?;
+        let _owner = self.lock_owner_library()?;
         let service = self
             .collaboration()
             .map_err(super::super::commands::service_error)?;
@@ -797,10 +773,7 @@ impl AppCore {
     pub fn owner_library_resolve(&self) -> Result<OwnerLibraryState, OperationError> {
         #[cfg(feature = "persistence")]
         {
-            let _owner = self
-                .owner_adoption_gate
-                .lock()
-                .map_err(|_| OperationError::internal("Owner coordinator is unavailable"))?;
+            let _owner = self.lock_owner_library()?;
             let service = self
                 .collaboration()
                 .map_err(super::super::commands::service_error)?;
@@ -830,10 +803,7 @@ impl AppCore {
                     data: None,
                 });
             }
-            let _owner = self
-                .owner_adoption_gate
-                .lock()
-                .map_err(|_| OperationError::internal("Owner coordinator is unavailable"))?;
+            let _owner = self.lock_owner_library()?;
             let service = self
                 .collaboration()
                 .map_err(super::super::commands::service_error)?;

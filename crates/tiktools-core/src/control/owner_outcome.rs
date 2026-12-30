@@ -2,6 +2,20 @@
 //! library) can record. Each journal keeps its own public type, and so its own
 //! name in the generated contract, but all four are defined here once.
 
+#[cfg(feature = "persistence")]
+impl crate::AppCore {
+    /// A poisoned owner journal may have an uncertain outcome. Fail closed
+    /// and preserve the error message of the operation that took the gate.
+    pub(super) fn lock_adoption_gate(
+        &self,
+        message: &'static str,
+    ) -> Result<std::sync::MutexGuard<'_, ()>, super::OperationError> {
+        tiktools_foundation::lock::lock_or_err(&self.owner_adoption_gate, || {
+            super::OperationError::internal(message)
+        })
+    }
+}
+
 /// How a journal entry ended, independent of which journal recorded it.
 /// Only the persistence layer reads it, so builds without that feature skip it.
 #[cfg_attr(not(feature = "persistence"), allow(dead_code))]

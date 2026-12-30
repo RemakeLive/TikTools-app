@@ -62,15 +62,7 @@ impl SyncCoordinator {
         key: &str,
         outbox: &mut dyn V1ProductOutbox,
     ) -> Result<V1ProductConflictReview, SyncCoordError> {
-        let config = self.read_config();
-        if !config.enabled {
-            return Err(SyncCoordError::Disabled);
-        }
-        let session = self
-            .auth
-            .session()
-            .await
-            .ok_or(SyncCoordError::NotSignedIn)?;
+        let (config, session) = self.enabled_session().await?;
         let before = self.capture_product_conflict(&session, config, key, outbox)?;
         let cloud = session
             .export_sync()

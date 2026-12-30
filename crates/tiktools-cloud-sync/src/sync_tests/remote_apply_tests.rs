@@ -3,7 +3,7 @@ use std::cell::Cell;
 
 #[tokio::test]
 async fn pulled_counts_the_final_page_and_does_not_issue_a_duplicate_probe() {
-    let dir = TempDir::new("pull-record-count");
+    let dir = temp_dir("pull-record-count");
     let mock = MockSync::start("alice").await;
     let (source_auth, source) = coordinator(
         &dir,
@@ -44,7 +44,7 @@ async fn pulled_counts_the_final_page_and_does_not_issue_a_duplicate_probe() {
 
 #[tokio::test]
 async fn oversized_backlog_checkpoints_before_upload_and_resumes_after_restart() {
-    let dir = TempDir::new("pull-bounded-checkpoint");
+    let dir = temp_dir("pull-bounded-checkpoint");
     let mock = MockSync::start("alice").await;
     let (auth, sync) = coordinator(&dir, &mock, "bounded", Arc::new(MemoryTokenStore::new()));
     login(&auth, "bounded").await;
@@ -81,7 +81,7 @@ async fn oversized_backlog_checkpoints_before_upload_and_resumes_after_restart()
         .records
         .contains_key("acme.local"));
     assert_eq!(sync.status().await.pending, 1);
-    let restarted = SyncCoordinator::new(auth, dir.join("bounded-sync")).unwrap();
+    let restarted = SyncCoordinator::new(auth, dir.path().join("bounded-sync")).unwrap();
     let outcome = restarted.sync_now().await.unwrap();
     assert_eq!(outcome.pulled, 1);
     assert_eq!(outcome.pushed, 1);
@@ -95,7 +95,7 @@ async fn oversized_backlog_checkpoints_before_upload_and_resumes_after_restart()
 }
 
 async fn seeded() -> (TempDir, MockSync, CloudAuth, SyncCoordinator, ProductOutbox) {
-    let dir = TempDir::new("product-remote-apply");
+    let dir = temp_dir("product-remote-apply");
     let mock = MockSync::start("alice").await;
     let (source_auth, source) =
         coordinator(&dir, &mock, "source", Arc::new(MemoryTokenStore::new()));

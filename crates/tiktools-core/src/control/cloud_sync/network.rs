@@ -146,7 +146,7 @@ impl AppCore {
                     let coordinator = core.sync.coordinator().map_err(|_| {
                         OperationError::unavailable("Cloud sync storage is unavailable")
                     })?;
-                    let source = crate::cloud_sync::product_v2_outbox::SqliteV2ProductSource::new(
+                    let source = crate::cloud_sync::sqlite_v2_outbox::SqliteV2ProductSource::new(
                         &core, &origin, &account,
                     );
                     for _ in 0..50 {
@@ -175,13 +175,13 @@ impl AppCore {
                 .await
                 .map_err(|_| OperationError::unavailable("Cloud sync worker is unavailable"))??;
             let source = std::sync::Arc::new(if include_plugins {
-                crate::cloud_sync::product_v2_outbox::OwnedSqliteV2UploadSource::new(
+                crate::cloud_sync::sqlite_v2_outbox::OwnedSqliteV2UploadSource::new(
                     self.clone(),
                     identity.origin.clone(),
                     identity.account_id.clone(),
                 )
             } else {
-                crate::cloud_sync::product_v2_outbox::OwnedSqliteV2UploadSource::variables_only(
+                crate::cloud_sync::sqlite_v2_outbox::OwnedSqliteV2UploadSource::variables_only(
                     self.clone(),
                     identity.origin.clone(),
                     identity.account_id.clone(),

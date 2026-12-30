@@ -4,10 +4,7 @@ use crate::{
     protocol_fence, RemoteSelection, SyncConfig, SyncOutcome, V1ProductOutbox,
 };
 use crate::{SyncCoordError, SyncCoordinator};
-use std::{
-    sync::atomic::{AtomicBool, Ordering},
-    time::{SystemTime, UNIX_EPOCH},
-};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 mod pull;
 mod upload;
@@ -177,9 +174,4 @@ impl SyncCoordinator {
     }
 }
 
-fn now_secs() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
-}
+use tiktools_foundation::time::now_secs;

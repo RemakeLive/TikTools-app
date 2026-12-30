@@ -261,19 +261,15 @@ mod tests {
         admit_stamped_event, run_ingress_worker, IngressItem, IngressLifecycle,
         INGRESS_QUEUE_CAPACITY,
     };
+    use crate::control::test_support::Emitter as NoopEmitter;
     use crate::events::EventBus;
-    use crate::ipc::messages::HostMessage;
+    use crate::AppCore;
     #[cfg(feature = "provider-runtime")]
     use crate::{recover_mutex, ClientEvent};
-    use crate::{AppCore, HostEmitter};
     #[cfg(feature = "provider-runtime")]
     use std::sync::atomic::Ordering;
     #[cfg(any(feature = "provider-runtime", test))]
     use std::sync::Arc;
-    struct NoopEmitter;
-    impl HostEmitter for NoopEmitter {
-        fn emit(&self, _: HostMessage) {}
-    }
 
     #[test]
     fn broadcast_loss_marks_only_its_verified_creator() {

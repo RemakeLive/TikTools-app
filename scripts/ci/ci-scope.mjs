@@ -1,7 +1,7 @@
+import { runSync } from '../lib/process-node.mjs';
 import { standaloneRustTest } from '../lib/contract-inputs.mjs';
 import { checkout, proofFor, verifiedRun } from './ci-merge.mjs';
 import { appendFileSync, readFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 const rustMap = JSON.parse(readFileSync(new URL('./ci-rust-map.json', import.meta.url), 'utf8'));
@@ -18,6 +18,10 @@ const liveFeedCheckPaths = new Set([
   '.github/workflows/feed.yml',
   '.github/workflows/release.yml',
   '.github/workflows/release-recover.yml',
+  '.github/actions/rust-toolchain/action.yml',
+  '.github/actions/release-build/action.yml',
+  '.github/actions/release-publish/action.yml',
+  'scripts/lib/process-node.mjs',
   'scripts/ci/ci-scope.mjs',
   'scripts/ci-scope.mjs',
   'scripts/release/verify-live-feed.sh',
@@ -176,13 +180,13 @@ function comparePaths(comparison) {
   if (!comparison || !sha.test(comparison.base ?? '') || !sha.test(comparison.head ?? '')
       || /^0+$/.test(comparison.base)) return undefined;
   for (const revision of [comparison.base, comparison.head]) {
-    if (spawnSync('git', ['cat-file', '-e', `${revision}^{commit}`]).status !== 0) {
+    if (runSync('git', ['cat-file', '-e', `${revision}^{commit}`]).status !== 0) {
       // Checkout is shallow. Fetch only a missing comparison commit, never the
       // whole history. Failure falls back to the complete gate set.
-      if (spawnSync('git', ['fetch', '--no-tags', '--depth=1', 'origin', revision], { timeout: 30_000, stdio: 'ignore' }).status !== 0) return undefined;
+      if (runSync('git', ['fetch', '--no-tags', '--depth=1', 'origin', revision], { timeout: 30_000, stdio: 'ignore' }).status !== 0) return undefined;
     }
   }
-  const result = spawnSync('git', ['diff', '--name-only', '--no-renames', '-z', comparison.base, comparison.head], { encoding: 'utf8', timeout: 30_000, maxBuffer: 16 * 1024 * 1024 });
+  const result = runSync('git', ['diff', '--name-only', '--no-renames', '-z', comparison.base, comparison.head], { timeout: 30_000, maxBuffer: 16 * 1024 * 1024 });
   return result.status === 0 ? result.stdout.split('\0').filter(Boolean) : undefined;
 }
 

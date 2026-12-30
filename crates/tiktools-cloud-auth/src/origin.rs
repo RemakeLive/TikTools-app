@@ -15,7 +15,7 @@ pub const DEFAULT_CLOUD_ORIGIN: &str = "https://remakebackend-production-a872.up
 /// fragments and insecure non-loopback HTTP are never Cloud instances.
 pub fn normalize_cloud_origin(raw: &str) -> Option<String> {
     let url = url::Url::parse(raw).ok()?;
-    let loopback = matches!(url.host_str(), Some("127.0.0.1" | "[::1]"));
+    let loopback = tiktools_foundation::net::is_cloud_loopback(&url);
     if !(url.scheme() == "https" || url.scheme() == "http" && loopback)
         || !url.username().is_empty()
         || url.password().is_some()

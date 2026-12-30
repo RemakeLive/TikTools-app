@@ -3,7 +3,7 @@ use std::{
     fs,
     path::Path,
     sync::{Arc, Mutex, MutexGuard, Weak},
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::Duration,
 };
 
 use ring::digest::{digest, SHA256};
@@ -74,10 +74,7 @@ pub(crate) fn now() -> i64 {
     if let Some(timestamp) = TEST_NOW.with(std::cell::Cell::get) {
         return timestamp;
     }
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_millis() as i64
+    tiktools_foundation::time::now_millis_signed()
 }
 
 fn rate(db: &Connection, category: &str, identity: &str, max: i64) -> Result<(), Error> {

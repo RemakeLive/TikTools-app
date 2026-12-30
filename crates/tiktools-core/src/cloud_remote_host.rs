@@ -581,12 +581,7 @@ pub(crate) fn socket_url(origin: &str) -> Result<url::Url, OperationError> {
     Ok(url)
 }
 
-pub(crate) fn now_millis() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis() as i64)
-        .unwrap_or(0)
-}
+pub(crate) use tiktools_foundation::time::now_millis_signed as now_millis;
 
 #[cfg(test)]
 mod tests {

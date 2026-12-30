@@ -300,27 +300,10 @@ pub(crate) fn read_event_path<'a>(event: &'a Value, path: &str) -> Option<&'a Va
         .trim_start_matches("{{")
         .trim_end_matches("}}")
         .trim();
-    let path = path.strip_prefix("event.").unwrap_or(path);
-    let path = path.strip_prefix("event").unwrap_or(path);
-    let mut current = event;
-    for part in path.trim_matches('.').split('.') {
-        if part.is_empty() {
-            continue;
-        }
-        current = current.get(part)?;
-    }
-    Some(current)
+    crate::helpers::read_event_path(event, path)
 }
 
-fn value_to_string(value: &Value) -> String {
-    match value {
-        Value::Null => String::new(),
-        Value::Bool(value) => value.to_string(),
-        Value::Number(value) => value.to_string(),
-        Value::String(value) => value.clone(),
-        Value::Array(_) | Value::Object(_) => serde_json::to_string(value).unwrap_or_default(),
-    }
-}
+use tiktools_foundation::json::value_to_string;
 
 pub(crate) fn number_u64(value: &Value) -> Option<u64> {
     value

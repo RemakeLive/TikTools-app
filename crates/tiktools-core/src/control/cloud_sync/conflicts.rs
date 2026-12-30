@@ -205,7 +205,7 @@ impl AppCore {
             let coordinator = self.sync_coordinator()?.clone();
             let epoch = self.v2_epoch(&coordinator, &session)?;
             let source = std::sync::Arc::new(
-                crate::cloud_sync::product_v2_outbox::OwnedSqliteV2UploadSource::new(
+                crate::cloud_sync::sqlite_v2_outbox::OwnedSqliteV2UploadSource::new(
                     self.clone(),
                     session.instance_origin(),
                     session.account_id().to_owned(),

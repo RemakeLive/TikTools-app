@@ -25,12 +25,4 @@ pub(crate) fn insert_optional_string(
 pub(crate) fn bool_int(value: bool) -> i64 {
     i64::from(value)
 }
-pub(crate) fn now() -> i64 {
-    chrono_like_now()
-}
-fn chrono_like_now() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|duration| duration.as_millis().min(i64::MAX as u128) as i64)
-        .unwrap_or_default()
-}
+pub(crate) use tiktools_foundation::time::now_millis_signed as now;

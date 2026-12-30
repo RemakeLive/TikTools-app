@@ -397,10 +397,7 @@ mod integration_tests {
             Box::pin(async move { Ok(path) })
         }
     }
-    struct Emitter;
-    impl crate::HostEmitter for Emitter {
-        fn emit(&self, _: crate::ipc::messages::HostMessage) {}
-    }
+    use crate::control::test_support::Emitter;
 
     #[tokio::test]
     async fn native_import_persists_only_secret_and_preserves_settings_on_cancel_or_error() {

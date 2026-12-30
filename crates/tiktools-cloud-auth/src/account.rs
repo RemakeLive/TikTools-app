@@ -10,7 +10,7 @@ use std::{
         atomic::{AtomicUsize, Ordering},
         Arc,
     },
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant},
 };
 
 use cloud_client::{LoginAttempt, LoginResult, Session, SyncError};
@@ -859,10 +859,7 @@ impl CloudAuth {
                 .ok_or(AuthError::NoLoginInProgress)?;
             (origin, pending, inner.epoch)
         };
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|d| d.as_secs())
-            .unwrap_or(0);
+        let now = tiktools_foundation::time::now_secs();
         if pending.expires_at <= now {
             return Err(AuthError::Expired);
         }

@@ -9,6 +9,7 @@ repository.workspace = true
 homepage.workspace = true
 
 [dependencies]
+tiktools-foundation.workspace = true
 cloud-client = { workspace = true }
 tiktools-cloud-auth = { path = "../tiktools-cloud-auth", features = ["account"] }
 serde = { workspace = true }
@@ -25,6 +26,7 @@ getrandom.workspace = true
 libc.workspace = true
 
 [dev-dependencies]
+tiktools-test-support.workspace = true
 cloud-contracts.workspace = true
 tiktools-route-stub.workspace = true
 

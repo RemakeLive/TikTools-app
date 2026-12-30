@@ -1,13 +1,10 @@
 use super::*;
-use crate::{HostEmitter, NoopMediaHost};
+use crate::NoopMediaHost;
 use std::{path::PathBuf, sync::Arc, time::Duration};
 use tiktools_plugin_installer::{InstallErrorCode, JobStatus, PackageSpecInput};
 use tiktools_plugin_package::{pack, PackRequest};
 
-struct Emitter;
-impl HostEmitter for Emitter {
-    fn emit(&self, _: crate::ipc::messages::HostMessage) {}
-}
+use crate::control::test_support::Emitter;
 
 struct Fixture {
     core: Arc<AppCore>,

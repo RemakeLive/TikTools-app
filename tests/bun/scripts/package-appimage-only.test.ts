@@ -12,7 +12,7 @@ test.skipIf(process.platform !== 'linux' || process.arch !== 'x64')('stages only
     const fixtures = [
       'Cargo.toml', 'package.json', 'Packager.toml', 'LICENSE', 'README.md',
       'scripts/release/package-release.ts', 'scripts/release/bump-version.ts', 'scripts/release/check-version.ts',
-      'scripts/lib/provider-packaging.ts',
+      'scripts/lib/provider-packaging.ts', 'scripts/lib/fs-artifacts.ts',
       'scripts/lib/provider-release.ts', 'scripts/lib/release-assets.ts',
       'scripts/lib/standalone-tools.ts', 'scripts/tools.lock.json',
     ];

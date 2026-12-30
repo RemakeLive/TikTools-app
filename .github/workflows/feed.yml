@@ -89,7 +89,7 @@ jobs:
         run: bun scripts/release/check-version.ts --source "$TIKTOOLS_RELEASE_MANIFESTS"
 
       - name: Install current Rust
-        run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal
+        uses: ./.github/actions/rust-toolchain
 
       - name: Cache pinned cargo-packager
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

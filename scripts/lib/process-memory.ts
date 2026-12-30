@@ -1,6 +1,5 @@
 /** Process-tree and platform memory probing shared by diagnostic CLIs. */
 
-import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 
 export const IS_WINDOWS = process.platform === 'win32';
@@ -310,7 +309,5 @@ export function descendants(
   return [host, plugins, webviews, other, pending.length > 0];
 }
 
-export function sha256Hex(data: Uint8Array | string): string {
-  return createHash('sha256').update(data).digest('hex');
-}
+export { sha256Bytes as sha256Hex } from './fs-artifacts.ts';
 

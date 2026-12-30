@@ -1,7 +1,6 @@
 use super::*;
 use crate::control::test_support::pair_authorization;
 use crate::services::NoopMediaHost;
-use crate::HostEmitter;
 use crate::{
     collaboration::*,
     control::{AutomationMutation, CommandCaller},
@@ -11,10 +10,7 @@ use serde_json::json;
 use std::sync::Arc;
 
 const SECRET: &str = "manifest-private-fixture-source";
-struct Emitter;
-impl HostEmitter for Emitter {
-    fn emit(&self, _: crate::ipc::messages::HostMessage) {}
-}
+use crate::control::test_support::Emitter;
 struct Fixture {
     core: Option<Arc<AppCore>>,
     paths: AppPaths,

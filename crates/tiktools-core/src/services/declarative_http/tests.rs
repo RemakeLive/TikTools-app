@@ -423,10 +423,6 @@ fn builds_output_switch_post_with_bearer_auth() {
 #[cfg(feature = "http")]
 #[tokio::test]
 async fn maps_device_list_and_reports_selection() {
-    struct Emitter;
-    impl crate::HostEmitter for Emitter {
-        fn emit(&self, _message: crate::ipc::messages::HostMessage) {}
-    }
     let (address, server) = stub_server(
         [(
             "/api/audio/devices".to_owned(),
@@ -440,7 +436,7 @@ async fn maps_device_list_and_reports_selection() {
         .collect(),
     )
     .await;
-    let core = Arc::new(crate::AppCore::new(Arc::new(Emitter)));
+    let core = Arc::new(crate::AppCore::new(Arc::new(SilentEmitter)));
     let manifest = manifest(json!({
         "baseUrl": format!("http://{address}"),
         "auth": {"type": "bearer", "tokenSetting": "apiToken"}
@@ -475,15 +471,11 @@ async fn maps_device_list_and_reports_selection() {
 #[cfg(feature = "http")]
 #[tokio::test]
 async fn missing_option_endpoint_reports_its_status() {
-    struct Emitter;
-    impl crate::HostEmitter for Emitter {
-        fn emit(&self, _message: crate::ipc::messages::HostMessage) {}
-    }
     // No routes: every path answers 404 like an older server without the
     // audio API. The UI matches this prefix to tell "unsupported" apart
     // from "unreachable", so the format is pinned here.
     let (address, server) = stub_server(std::collections::HashMap::new()).await;
-    let core = Arc::new(crate::AppCore::new(Arc::new(Emitter)));
+    let core = Arc::new(crate::AppCore::new(Arc::new(SilentEmitter)));
     let manifest = manifest(json!({
         "baseUrl": format!("http://{address}"),
         "auth": {"type": "bearer", "tokenSetting": "apiToken"}
@@ -532,15 +524,11 @@ async fn probe_reports_unknown_plugins_without_fetching() {
 #[cfg(feature = "http")]
 #[tokio::test]
 async fn fetch_errors_never_carry_tokens() {
-    struct Emitter;
-    impl crate::HostEmitter for Emitter {
-        fn emit(&self, _message: crate::ipc::messages::HostMessage) {}
-    }
     // A closed loopback port fails fast without touching the network.
     let closed = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = closed.local_addr().unwrap();
     drop(closed);
-    let core = Arc::new(crate::AppCore::new(Arc::new(Emitter)));
+    let core = Arc::new(crate::AppCore::new(Arc::new(SilentEmitter)));
     let manifest = manifest(json!({
         "baseUrl": format!("http://{address}"),
         "auth": {"type": "query", "tokenSetting": "apiToken", "param": "token"}
@@ -648,10 +636,6 @@ fn resolved_timeout_stays_bounded_and_defaults_without_a_table() {
 async fn declarative_posts_send_nested_json_and_unique_execution_keys() {
     let _guard = REPO_EXECUTION_TEST_LOCK.lock().await;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    struct Emitter;
-    impl crate::HostEmitter for Emitter {
-        fn emit(&self, _: crate::ipc::messages::HostMessage) {}
-    }
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
     let server = tokio::spawn(async move {
@@ -700,7 +684,7 @@ async fn declarative_posts_send_nested_json_and_unique_execution_keys() {
             socket.write_all(format!("HTTP/1.1 {status} Fixture\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{response}", response.len()).as_bytes()).await.unwrap();
         }
     });
-    let core = Arc::new(crate::AppCore::new(Arc::new(Emitter)));
+    let core = Arc::new(crate::AppCore::new(Arc::new(SilentEmitter)));
     let mut document: Value = serde_json::from_str(include_str!(
         "../../../../../tests/fixtures/host/connection.json"
     ))
@@ -778,10 +762,6 @@ fn declarative_dynamic_catalogs_use_runtime_ids_and_names() {
 async fn declarative_bursts_reject_excess_work_without_queueing() {
     let _guard = REPO_EXECUTION_TEST_LOCK.lock().await;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    struct Emitter;
-    impl crate::HostEmitter for Emitter {
-        fn emit(&self, _: crate::ipc::messages::HostMessage) {}
-    }
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
     let server = tokio::spawn(async move {
@@ -799,7 +779,7 @@ async fn declarative_bursts_reject_excess_work_without_queueing() {
             });
         }
     });
-    let core = Arc::new(crate::AppCore::new(Arc::new(Emitter)));
+    let core = Arc::new(crate::AppCore::new(Arc::new(SilentEmitter)));
     let mut document: Value = serde_json::from_str(include_str!(
         "../../../../../tests/fixtures/host/connection.json"
     ))
@@ -846,10 +826,6 @@ static REPO_EXECUTION_TEST_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::co
 #[cfg(feature = "http")]
 #[tokio::test]
 async fn health_reports_api_reachability_separately_from_gameplay_readiness() {
-    struct Emitter;
-    impl crate::HostEmitter for Emitter {
-        fn emit(&self, _: crate::ipc::messages::HostMessage) {}
-    }
     let (address,server)=stub_server([
         ("/not-ready".to_owned(),(200,json!({"status":"ready","gameRunning":true,"inLevel":false,"isHost":true,"gameplayReady":false,"apiVersion":"1.0.0"}).to_string())),
         ("/ready".to_owned(),(200,json!({"status":"ready","gameRunning":true,"inLevel":true,"isHost":true,"gameplayReady":true,"apiVersion":"1.0.0"}).to_string())),
@@ -877,7 +853,7 @@ async fn health_reports_api_reachability_separately_from_gameplay_readiness() {
             source: tiktools_plugin_loader::PluginSource::Development,
         }]);
     manager.scan().unwrap();
-    let mut core = crate::AppCore::new(Arc::new(Emitter));
+    let mut core = crate::AppCore::new(Arc::new(SilentEmitter));
     core.plugins = Arc::new(manager);
     let core = Arc::new(core);
     let unavailable = core
@@ -897,10 +873,6 @@ async fn health_reports_api_reachability_separately_from_gameplay_readiness() {
 #[cfg(feature = "http")]
 #[tokio::test]
 async fn sonicboom_discovery_separates_authorization_from_model_readiness() {
-    struct Emitter;
-    impl crate::HostEmitter for Emitter {
-        fn emit(&self, _: crate::ipc::messages::HostMessage) {}
-    }
     for (required, status, provider_http, expected_ok) in [
         (false, "downloading", 200, true),
         (false, "loading", 200, true),
@@ -939,7 +911,7 @@ async fn sonicboom_discovery_separates_authorization_from_model_readiness() {
                 source: tiktools_plugin_loader::PluginSource::Development,
             }]);
         manager.scan().unwrap();
-        let mut core = crate::AppCore::new(Arc::new(Emitter));
+        let mut core = crate::AppCore::new(Arc::new(SilentEmitter));
         core.plugins = Arc::new(manager);
         let check = Arc::new(core)
             .plugin_connection_check("sonicboom.server")
@@ -962,4 +934,12 @@ async fn sonicboom_discovery_separates_authorization_from_model_readiness() {
         server.abort();
         let _ = std::fs::remove_dir_all(root);
     }
+}
+
+#[cfg(feature = "http")]
+struct SilentEmitter;
+
+#[cfg(feature = "http")]
+impl crate::HostEmitter for SilentEmitter {
+    fn emit(&self, _: crate::ipc::messages::HostMessage) {}
 }

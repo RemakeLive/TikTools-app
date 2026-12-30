@@ -125,12 +125,7 @@ fn normalize_live_keyword(keyword: Option<String>) -> String {
 }
 
 #[cfg(feature = "provider-runtime")]
-fn now_millis() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_millis() as u64)
-        .unwrap_or_default()
-}
+use tiktools_foundation::time::now_millis;
 
 /// Map a classified discovery failure onto the control-plane error codes the
 /// UI branches on: sign in, slow down, retry, or give up.

@@ -153,7 +153,7 @@ async fn reviewed_local_change_transfers_only_under_matching_session_and_barrier
     core.plugin_set_enabled_with_untracked_intent("acme.hotkeys", false)
         .unwrap();
     let source =
-        crate::cloud_sync::product_v2_outbox::SqliteV2ProductSource::new(&core, &origin, "alice");
+        crate::cloud_sync::sqlite_v2_outbox::SqliteV2ProductSource::new(&core, &origin, "alice");
     let stale = source
         .review_untracked_selection("acme.hotkeys")
         .unwrap()
@@ -190,7 +190,7 @@ async fn reviewed_local_change_transfers_only_under_matching_session_and_barrier
         .is_err());
     assert!(core.db.has_untracked_plugin_sync().unwrap());
     let wrong_account =
-        crate::cloud_sync::product_v2_outbox::SqliteV2ProductSource::new(&core, &origin, "bob");
+        crate::cloud_sync::sqlite_v2_outbox::SqliteV2ProductSource::new(&core, &origin, "bob");
     let proof = sync
         .prepare_v2_reconciliation_barrier(session.clone(), "acme.hotkeys".into())
         .await
@@ -206,7 +206,7 @@ async fn reviewed_local_change_transfers_only_under_matching_session_and_barrier
         core_with_fake_plugins(Arc::new(FakePluginState::default()), &["acme.hotkeys"]);
     other.plugin_set_enabled("acme.hotkeys", false).unwrap();
     let other_source =
-        crate::cloud_sync::product_v2_outbox::SqliteV2ProductSource::new(&other, &origin, "alice");
+        crate::cloud_sync::sqlite_v2_outbox::SqliteV2ProductSource::new(&other, &origin, "alice");
     let other_review = other_source
         .review_untracked_selection("acme.hotkeys")
         .unwrap()
@@ -641,7 +641,7 @@ async fn reviewed_local_change_transfers_only_under_matching_session_and_barrier
         }),
     };
     let source =
-        crate::cloud_sync::product_v2_outbox::SqliteV2ProductSource::new(&core, &origin, "alice");
+        crate::cloud_sync::sqlite_v2_outbox::SqliteV2ProductSource::new(&core, &origin, "alice");
     sync.stage_v2_product_decision(&source).unwrap();
     source
         .with_fenced_upload(&decision, &mut || Ok(()))
@@ -776,7 +776,7 @@ async fn reviewed_local_change_transfers_only_under_matching_session_and_barrier
 async fn product_upload_source_rejects_new_admission_after_shutdown() {
     let runtime = Arc::new(FakePluginState::default());
     let (core, _, root) = core_with_fake_plugins(runtime, &["acme.hotkeys"]);
-    let source = crate::cloud_sync::product_v2_outbox::SqliteV2ProductSource::new(
+    let source = crate::cloud_sync::sqlite_v2_outbox::SqliteV2ProductSource::new(
         &core,
         "https://cloud.example",
         "alice",
@@ -842,7 +842,7 @@ async fn reconciled_runtime_confirmation_can_be_rebuilt_after_host_restart() {
         .unwrap();
     first.set_plugin_activation("acme.hotkeys", true, true);
     first.plugins.start("acme.hotkeys").unwrap();
-    let source = crate::cloud_sync::product_v2_outbox::SqliteV2ProductSource::new(
+    let source = crate::cloud_sync::sqlite_v2_outbox::SqliteV2ProductSource::new(
         &first,
         "https://cloud.example",
         "alice",
@@ -867,7 +867,7 @@ async fn reconciled_runtime_confirmation_can_be_rebuilt_after_host_restart() {
     let restarted = Arc::new(restarted);
     restarted.set_plugin_activation("acme.hotkeys", true, true);
     restarted.plugins.start("acme.hotkeys").unwrap();
-    let source = crate::cloud_sync::product_v2_outbox::SqliteV2ProductSource::new(
+    let source = crate::cloud_sync::sqlite_v2_outbox::SqliteV2ProductSource::new(
         &restarted,
         "https://cloud.example",
         "alice",
@@ -898,7 +898,7 @@ async fn reconciled_runtime_confirmation_can_be_rebuilt_after_host_restart() {
 async fn untracked_local_review_revalidates_runtime_and_source_before_callback() {
     let runtime = Arc::new(FakePluginState::default());
     let (core, _, root) = core_with_fake_plugins(runtime, &["acme.hotkeys"]);
-    let source = crate::cloud_sync::product_v2_outbox::SqliteV2ProductSource::new(
+    let source = crate::cloud_sync::sqlite_v2_outbox::SqliteV2ProductSource::new(
         &core,
         "https://cloud.example",
         "alice",
@@ -1038,7 +1038,7 @@ async fn public_plugin_state_changes_exclude_inflight_product_emission() {
     assert!(crate::db::DatabaseManager::new(core.db.paths().clone())
         .has_untracked_plugin_sync()
         .unwrap());
-    let source = crate::cloud_sync::product_v2_outbox::SqliteV2ProductSource::new(
+    let source = crate::cloud_sync::sqlite_v2_outbox::SqliteV2ProductSource::new(
         &core,
         "https://cloud.example",
         "alice",
@@ -1260,7 +1260,7 @@ async fn v2_native_mutations_stage_confirmed_sqlite_intents_and_reject_stale_run
         42
     );
     let source =
-        crate::cloud_sync::product_v2_outbox::SqliteV2ProductSource::new(&core, origin, account);
+        crate::cloud_sync::sqlite_v2_outbox::SqliteV2ProductSource::new(&core, origin, account);
 
     // A cooperating HTTP emission excludes even an account-bound tracked
     // edit; Busy must leave both source and runtime unchanged.

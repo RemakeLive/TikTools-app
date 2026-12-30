@@ -69,14 +69,14 @@ export const useCatalogStore = defineStore('catalog', () => {
   const importState = ref<'idle' | 'working' | 'staged' | 'signIn' | 'failed'>('idle');
   const importMessage = ref('');
   const libraryImport = useLibraryImport();
-  let installedTicket = 0;
+  const installedScope = createRequestScope();
   const detailScope = createRequestScope();
   const importScope = createRequestScope();
 
   /** A new account, session or host starts from nothing: no private data, no late reply. */
   const cloud = useCloudContext(() => {
     search.reset();
-    installedTicket += 1;
+    installedScope.invalidate();
     detailScope.invalidate();
     importScope.invalidate();
     items.value = [];
@@ -115,7 +115,7 @@ export const useCatalogStore = defineStore('catalog', () => {
     if (append && after === null) return;
     const mine = filters.value.view === 'mine';
     // A newer list request supersedes an installed lookup, so its end cannot clear this one's loading.
-    installedTicket += 1;
+    installedScope.invalidate();
     const generation = search.begin(query, mine ? 'mine' : 'public');
     if (!append) publish();
     loading.value = true;
@@ -141,7 +141,7 @@ export const useCatalogStore = defineStore('catalog', () => {
 
   /** Resolves the installed plugins with bounded `catalog.item` lookups. */
   async function refreshInstalled(): Promise<void> {
-    const ticket = ++installedTicket;
+    const ticket = installedScope.begin();
     const ids = [...installedIds.value].sort();
     installedLimited.value = ids.length > MAX_INSTALLED_LOOKUPS;
     // The installed view supersedes any list request still in flight.
@@ -152,11 +152,11 @@ export const useCatalogStore = defineStore('catalog', () => {
       const entries = await mapBounded(ids.slice(0, MAX_INSTALLED_LOOKUPS), LOOKUP_CONCURRENCY, (id) =>
         resolveInstalledPlugin(client, id, target.value),
       );
-      if (ticket === installedTicket) installedEntries.value = entries;
+      if (ticket.isCurrent()) installedEntries.value = entries;
     } catch (failure) {
-      if (ticket === installedTicket) error.value = capture(failure);
+      if (ticket.isCurrent()) error.value = capture(failure);
     } finally {
-      if (ticket === installedTicket) loading.value = false;
+      if (ticket.isCurrent()) loading.value = false;
     }
   }
 

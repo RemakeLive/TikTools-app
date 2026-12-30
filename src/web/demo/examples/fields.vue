@@ -1,12 +1,9 @@
 <script setup lang="ts">
 defineOptions({ name: "FieldsExample" });
-import { ref, computed } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { exampleText } from './text.ts';
-const { locale } = useI18n();
-const t = computed(() => exampleText(locale.value));
+import { ref } from 'vue';
+import { useExample } from './use-example.ts';
 const props = withDefaults(defineProps<{ state?: string }>(), { state: 'normal' });
-const disabled = computed(() => props.state === 'disabled' || props.state === 'loading');
+const { t, disabled } = useExample(props);
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import BaseSpinBox from '@/shared/ui/spin-box/BaseSpinBox.vue';
 const value = ref(''); const number = ref(5);

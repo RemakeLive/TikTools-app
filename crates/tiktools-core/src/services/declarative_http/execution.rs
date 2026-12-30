@@ -525,10 +525,7 @@ mod sonicboom_action_http_tests {
 
     #[tokio::test]
     async fn sonicboom_actions_inherit_selected_provider_over_real_http() {
-        struct Emitter;
-        impl crate::HostEmitter for Emitter {
-            fn emit(&self, _: crate::ipc::messages::HostMessage) {}
-        }
+        use crate::control::test_support::Emitter;
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
         let server = tokio::spawn(async move {

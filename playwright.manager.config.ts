@@ -1,3 +1,4 @@
+import { chromiumLaunch } from './playwright.shared.ts';
 import { defineConfig } from '@playwright/test';
 import app from './playwright.config.ts';
 
@@ -11,9 +12,7 @@ export default defineConfig({
   projects: [{
     name: 'chromium',
     use: {
-      launchOptions: {
-        executablePath: process.env.TIKTOOLS_TEST_CHROMIUM,
-      },
+      launchOptions: chromiumLaunch(),
     },
   }],
   webServer: {

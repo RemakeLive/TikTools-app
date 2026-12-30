@@ -8,9 +8,8 @@ import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import IconFlow from '@/shared/ui/icon/icons/IconFlow.vue';
 import IconLayers from '@/shared/ui/icon/icons/IconLayers.vue';
 import IconPuzzle from '@/shared/ui/icon/icons/IconPuzzle.vue';
-import IconSearch from '@/shared/ui/icon/icons/IconSearch.vue';
 import IconUser from '@/shared/ui/icon/icons/IconUser.vue';
-import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
+import BaseSearchField from '@/shared/ui/text-field/BaseSearchField.vue';
 
 /**
  * Search and filters of the Cloud catalog, as they sit in the tools row of Explore: a search
@@ -66,18 +65,12 @@ onBeforeUnmount(() => clearTimeout(timer));
       role="search"
       @submit.prevent="applyText"
     >
-      <BaseTextField
+      <BaseSearchField
         v-model="draft"
         data-guide="plugins-search"
-        type="search"
         size="sm"
-        :placeholder="pluginsOnly ? t('plugins.catalog.search') : t('exploreCatalog.search')"
-        :aria-label="pluginsOnly ? t('plugins.catalog.search') : t('exploreCatalog.search')"
-      >
-        <template #prefix>
-          <IconSearch />
-        </template>
-      </BaseTextField>
+        :label="pluginsOnly ? t('plugins.catalog.search') : t('exploreCatalog.search')"
+      />
     </form>
     <div
       v-if="!pluginsOnly"

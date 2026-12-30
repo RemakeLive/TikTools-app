@@ -24,14 +24,9 @@ pub fn paths(root: &Path) -> AppPaths {
 /// and the built-in ones under `builtin`.
 pub fn paths_with_dirs(root: &Path, plugins: &str, builtin: &str) -> AppPaths {
     AppPaths {
-        data: root.join("data"),
         plugins: root.join(plugins),
-        plugin_data: root.join("plugin-data"),
         builtin_plugins: root.join(builtin),
-        development_plugins: None,
-        logs: root.join("logs"),
-        temp: root.join("temp"),
-        root: root.into(),
+        ..AppPaths::under(root)
     }
 }
 
@@ -173,8 +168,7 @@ macro_rules! owner_fixture_core_methods {
 #[cfg(all(test, feature = "persistence"))]
 pub(crate) use owner_fixture_core_methods;
 
-#[path = "../../../shared/http_frame.rs"]
-mod http_frame;
+pub(crate) use tiktools_test_support::http_frame;
 
 /// One parsed HTTP request: request line parts and the body as text.
 pub struct HttpRequest {

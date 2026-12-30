@@ -3,15 +3,12 @@ mod provenance;
 mod versioned;
 
 use super::http_actions::http_error_reason;
-use crate::{AppCore, AutomationEvent, HostEmitter};
+use crate::{AppCore, AutomationEvent};
 use serde_json::{json, Value};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
-struct NoopEmitter;
-impl HostEmitter for NoopEmitter {
-    fn emit(&self, _: crate::ipc::messages::HostMessage) {}
-}
+use crate::control::test_support::Emitter as NoopEmitter;
 
 fn automation_counters(core: &AppCore) -> (u64, u64, u64, u64) {
     let state = &core.automation_state;

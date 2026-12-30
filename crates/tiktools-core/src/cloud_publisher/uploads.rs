@@ -96,12 +96,7 @@ impl CloudPublisher {
 
 pub(super) fn safe_upload_url(raw: &str) -> Option<reqwest::Url> {
     let url = reqwest::Url::parse(raw).ok()?;
-    let loopback = url.host_str().is_some_and(|host| {
-        host.trim_start_matches('[')
-            .trim_end_matches(']')
-            .parse::<std::net::IpAddr>()
-            .is_ok_and(|ip| ip.is_loopback())
-    });
+    let loopback = tiktools_foundation::net::is_loopback_literal(&url);
     if !(url.scheme() == "https" || url.scheme() == "http" && loopback)
         || url.host().is_none()
         || !url.username().is_empty()

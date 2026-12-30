@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineAsyncComponent, toRaw, nextTick, computed, onBeforeUnmount, onMounted, onUnmounted, provide, reactive, ref, watch } from 'vue';
+import { defineAsyncComponent, toRaw, nextTick, computed, onBeforeUnmount, onMounted, onUnmounted, provide, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import App from '@/app/App.vue';
 import { builtinPages } from '@/app/model/use-shell-navigation.ts';
@@ -40,27 +40,26 @@ import { webAppCopy } from './copy.ts';
 import AccountAccessForm from '@/features/cloud-account/ui/AccountAccessForm.vue';
 import { accessCopy, type AccessIssue } from '@/features/cloud-account/model/access-copy.ts';
 import WebResourceLink from './WebResourceLink.vue';
-import { overlayRelayOrigin } from './origins.ts';
-import { GoogleLink, overlayPlayerUrl, WebBackendClient, WebBackendError, type CloudRecord, type OverlayToken, type WebSession } from './api/backend-client.ts';
+import { useOverlaySession } from './use-overlay-session.ts';
+import { GoogleLink, WebBackendClient, WebBackendError, type CloudRecord, type WebSession } from './api/backend-client.ts';
 import { connectWebLive } from './api/live-client.ts';
 import { downloadTextFile } from '@/shared/lib/download-file.ts';
 import StageProjects from './StageProjects.vue';
-import { parseSettings, stageManifest } from '@tiktools/stage-alerts';
+import { parseSettings } from '@tiktools/stage-alerts';
 import { stageSources } from './stage-sources.ts';
+import { useWebAppSession } from './web-app-session.ts';
 import { accountStorage } from './session-storage.ts';
 import { useStageProjects } from './stage-projects.ts';
 import { captionProject } from './stage-target.ts';
 import { createDocumentFiles } from './document-files.ts';
 import { useStageAlerts } from './useStageAlerts.ts';
-import { copyText } from './clipboard.ts';
+import { useWebPluginCatalog } from './use-web-plugin-catalog.ts';
 import { createLiveSessionController } from './live-session.ts';
 import { applyWebTheme, isWebThemePreference } from './theme.ts';
 import {
   createHostedPlugins,
-  mergeCatalogTargets,
   pluginInstallable,
   STAGE_ALERTS_PLUGIN_ID,
-  WEB_PLUGIN_CATALOG,
   type WebPluginListing,
 } from './plugins.ts';
 
@@ -100,16 +99,11 @@ const liveBusy = ref(false);
 const platform = ref<LivePlatform>('tiktok');
 const storage = accountStorage();
 const kick = useKickAccess(client, platform, liveHandle, status, t, connectLive, storage);
-const catalog = ref<WebPluginListing[]>([...WEB_PLUGIN_CATALOG]);
-const installed = reactive(new Set<string>());
+const { catalog, installed, refreshCatalog, resetCatalog, stageInstalled, overlayPages, overlayPlugin } = useWebPluginCatalog(t);
 const inference = useInferencePlugins({
   client, owner: () => control.current, installed, records: documents, refresh: automation.refresh, copy: t,
 });
 const activePlugin = inference.active;
-const overlayToken = ref<OverlayToken>();
-const overlayBusy = ref(false);
-const overlayUrl = ref('');
-const copied = ref(false);
 const pluginReady = ref(false);
 const live = createLiveSessionController();
 watch(kick.autoConnect, enabled => {
@@ -118,10 +112,8 @@ watch(kick.autoConnect, enabled => {
 });
 const sourcePanel = ref<InstanceType<typeof StageSource>>();
 const sources = stageSources(client, storage);
-const sessionKey = 'tiktools-web-session';
-const expiryKey = sessionKey + '-expiry';
-const displayEmailKey = sessionKey + '-email';
-const restoring = ref(Boolean(storage.getItem(sessionKey)));
+const workspaceSession = useWebAppSession(storage, resetWorkspace);
+const { restoring } = workspaceSession;
 const googleState = ref<'hidden' | 'checking' | 'enabled' | 'retry'>('hidden');
 const passwordUpdated = ref(false);
 let recoveryAvailable = Promise.resolve(false);
@@ -157,20 +149,9 @@ function googleChallenge(signal: AbortSignal) {
   return client.googleChallenge(signal);
 }
 
-let expiryTimer: number | undefined;
-function scheduleExpiry() {
-  window.clearTimeout(expiryTimer);
-  const seconds = Number(storage.getItem(expiryKey));
-  if (!seconds || !Number.isFinite(seconds)) return;
-  const remaining = seconds * 1000 - Date.now();
-  if (remaining <= 0) resetWorkspace();
-  else expiryTimer = window.setTimeout(scheduleExpiry, Math.min(remaining, 2_000_000_000));
-}
 const pluginSrc = computed(() => new URL('plugin.html#locale=' + locale.value, document.baseURI).href);
-const outputReady = ref(false);
 const outputPlaying = ref(false);
 const stageText = computed(() => ({ ...t.value, ...stageCopy[locale.value] }));
-watch(outputReady, ready => { if (!ready) outputPlaying.value = false; }, { flush: 'sync' });
 const { settings, trigger, choices, message, variables, listening, preview, show, observe, reset } = useStageAlerts(
   locale, liveConnected,
   (value, abort): Promise<void> => client.publishOverlaySignal(projectId.value, value, abort),
@@ -178,23 +159,20 @@ const { settings, trigger, choices, message, variables, listening, preview, show
 );
 const project = useStageProjects(client, documents, locale, settings, trigger);
 const { id: projectId, projects, conflict, valid, needsSave } = project;
-const stageStatus = ref('');
+const {
+  outputReady, stageStatus, overlayToken, overlayBusy, overlayUrl, copied,
+  setOverlayToken, withOverlay, copyOverlay, rotateToken, revokeToken, resetOverlay,
+} = useOverlaySession({
+  client, sources, account: () => account, signedIn, projectId, listening, locale, copy: t, status,
+  selectForCopy: () => sourcePanel.value?.selectForCopy(),
+});
+watch(outputReady, ready => { if (!ready) outputPlaying.value = false; }, { flush: 'sync' });
 watch([trigger, message, needsSave], () => {
   stageStatus.value = '';
   if (needsSave.value) listening.value = false;
 }, { flush: 'sync' });
 const StageStudio = defineAsyncComponent(() => import('./StageStudio.vue'));
-const stagePage = stageManifest.ui.pages[0];
-if (!stagePage) throw new Error('Missing Stage workspace page');
 const stageMounted = ref(false);
-const stageInstalled = computed(() => installed.has(STAGE_ALERTS_PLUGIN_ID));
-const overlayPages = computed(() => [
-  { pluginId: STAGE_ALERTS_PLUGIN_ID, id: stagePage.id, title: { default: t.value.stageAlerts, i18key: '' },
-    icon: stagePage.icon, connectionOnly: false },
-].filter(item => installed.has(item.pluginId)));
-const overlayPlugin = computed(() => route.name === pluginPageRouteName
-  ? overlayPages.value.find(item => route.params.pluginId === item.pluginId && route.params.pageId === item.id)?.pluginId
-  : undefined);
 const isCaption = computed(() => captionProject.test(projectId.value));
 // Existing caption-only rules keep working without enabling other actions.
 const stageEnabled = ref(false);
@@ -314,7 +292,7 @@ function restoreStagePlugin() {
 async function loadWorkspace(owner: number, session?: WebSession): Promise<void> {
   const [, listings] = await Promise.all([refreshDocuments(owner), client.listWebPlugins()]);
   if (owner !== account) return;
-  catalog.value = mergeCatalogTargets(WEB_PLUGIN_CATALOG, listings);
+  refreshCatalog(listings);
   await router.replace('/connections');
   if (owner !== account) return;
   // Cached pages persist searches on unmount. Reset the isolated view before the next account mounts.
@@ -349,9 +327,7 @@ async function loadWorkspace(owner: number, session?: WebSession): Promise<void>
   // Closing the frame while documents are pending must cancel this sign-in.
   if (session) {
     kick.forget();
-    storage.setItem(sessionKey, session.token);
-    storage.setItem(expiryKey, String(session.expiresAt));
-    storage.setItem(displayEmailKey, accountEmail.value);
+    workspaceSession.save(session, accountEmail.value);
   }
   signedIn.value = true;
   if (!loginOnly && location.pathname.endsWith('/login.html')) {
@@ -359,7 +335,7 @@ async function loadWorkspace(owner: number, session?: WebSession): Promise<void>
     app.searchParams.set('locale', locale.value);
     history.replaceState(history.state, '', app);
   }
-  scheduleExpiry();
+  workspaceSession.scheduleExpiry();
   if (!signedIn.value) return;
   if (loginOnly) {
     loginSize?.disconnect();
@@ -470,10 +446,8 @@ function resetWorkspace(notify = true): void {
   pendingLink.value = undefined;
   stopTour();
   restoring.value = false;
-  window.clearTimeout(expiryTimer);
+  workspaceSession.stopExpiry();
   kick.forget();
-  storage.removeItem(expiryKey);
-  storage.removeItem(displayEmailKey);
   const wasOpen = signedIn.value;
   // The parent owns navigation back to the landing. Never paint an access
   // form or start provider discovery in the outgoing full-screen iframe.
@@ -484,26 +458,20 @@ function resetWorkspace(notify = true): void {
   stageEnabled.value = false;
   clearLiveState();
   reset();
-  outputReady.value = false;
   client.setSession(undefined);
   saving.value = false;
   preferenceRevision.value = 0;
   theme.value = 'system';
   reducedMotion.value = false;
   status.value = '';
-  catalog.value = [...WEB_PLUGIN_CATALOG];
-  storage.removeItem(sessionKey);
+  workspaceSession.clear();
   sources.clear();
-  stageStatus.value = '';
   project.clear();
   signedIn.value = false;
   if (notify && wasOpen && loginOnly) parent.postMessage('tiktools:workspace-logout', location.origin);
   documents.value = [];
-  overlayBusy.value = false;
-  overlayToken.value = undefined;
-  overlayUrl.value = '';
-  copied.value = false;
-  installed.clear();
+  resetOverlay();
+  resetCatalog();
   pluginReady.value = false;
 }
 
@@ -657,34 +625,6 @@ function disconnectLive(accountReset = false): void {
   status.value = '';
 }
 
-function setOverlayToken(value?: OverlayToken): void {
-  listening.value = false;
-  outputReady.value = false;
-  overlayToken.value = value;
-  overlayUrl.value = value ? overlayPlayerUrl(value.token, overlayRelayOrigin(), document.baseURI, locale.value) : '';
-  copied.value = false;
-  sources.remember(projectId.value, value);
-}
-
-async function withOverlay(task: () => Promise<void>): Promise<void> {
-  if (overlayBusy.value || !signedIn.value) return;
-  const owner = account;
-  overlayBusy.value = true;
-  status.value = '';
-  stageStatus.value = '';
-  try {
-    await task();
-  } catch {
-    if (account === owner) status.value = t.value.overlayFailed;
-  } finally {
-    if (account === owner) overlayBusy.value = false;
-  }
-}
-
-async function ensureOverlayToken(): Promise<void> {
-  if (!overlayToken.value) setOverlayToken(await client.issueOverlayToken(projectId.value));
-}
-
 async function selectProject(record: CloudRecord) {
   listening.value = false;
   const token = await sources.select(record.id);
@@ -771,35 +711,11 @@ async function installPlugin(listing: WebPluginListing): Promise<void> {
   });
 }
 
-async function copyOverlay(): Promise<void> {
-  await ensureOverlayToken();
-  const owner = account;
-  const success = await copyText(overlayUrl.value);
-  if (owner !== account) return;
-  copied.value = success;
-  if (copied.value) return;
-  status.value = t.value.copyFailed;
-  await sourcePanel.value?.selectForCopy();
-}
-
 async function sendTest(): Promise<void> {
   const value = preview.value;
   if (!value || needsSave.value || !outputReady.value || !overlayToken.value) return;
   await client.publishOverlaySignal(projectId.value, value);
   if (value === preview.value) show(value, true);
-}
-
-async function rotateToken(): Promise<void> {
-  if (!overlayToken.value) return;
-  setOverlayToken(await client.rotateOverlayToken(overlayToken.value));
-  status.value = t.value.overlayRotated;
-}
-
-async function revokeToken(): Promise<void> {
-  if (!overlayToken.value) return;
-  await client.revokeOverlayToken(overlayToken.value);
-  setOverlayToken();
-  status.value = t.value.overlayRevoked;
 }
 
 function onPluginMessage(event: MessageEvent): void {
@@ -848,16 +764,15 @@ async function requireLogin() {
 }
 
 onMounted(() => {
-  const saved = storage.getItem(sessionKey);
-  const expiresAt = Number(storage.getItem(expiryKey));
-  if (saved && expiresAt > 0 && expiresAt * 1000 <= Date.now()) {
+  const saved = workspaceSession.read();
+  if (saved?.expired) {
     resetWorkspace();
     return void requireLogin();
   }
   if (!saved) return void requireLogin();
   busy.value = true;
-  client.setSession(saved);
-  accountEmail.value = storage.getItem(displayEmailKey) ?? '';
+  client.setSession(saved.token);
+  accountEmail.value = saved.email;
   const owner = ++account;
   void loadWorkspace(owner).then(async () => {
     if (owner !== account) return;
@@ -896,7 +811,7 @@ onBeforeUnmount(() => {
   client.setSession(undefined);
   removeGuard();
   stopTour();
-  window.clearTimeout(expiryTimer);
+  workspaceSession.stopExpiry();
   loginSize?.disconnect();
   window.removeEventListener('keydown', closeLogin);
   window.removeEventListener('message', onPluginMessage);

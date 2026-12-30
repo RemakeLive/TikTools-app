@@ -344,10 +344,7 @@ fn process_death_before_commit_rolls_back_and_after_commit_replays_without_execu
 
 #[tokio::test]
 async fn core_queries_use_live_identity_grants_and_resource_scope() {
-    struct Emitter;
-    impl crate::HostEmitter for Emitter {
-        fn emit(&self, _: crate::ipc::messages::HostMessage) {}
-    }
+    use crate::control::test_support::Emitter;
     let f = Fixture::new();
     let core = Arc::new(crate::AppCore::with_paths(
         Arc::new(Emitter),
@@ -491,10 +488,7 @@ async fn core_queries_use_live_identity_grants_and_resource_scope() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn shutdown_drains_command_coordination_and_rejects_new_work_without_opening_identity_storage(
 ) {
-    struct Emitter;
-    impl crate::HostEmitter for Emitter {
-        fn emit(&self, _: crate::ipc::messages::HostMessage) {}
-    }
+    use crate::control::test_support::Emitter;
     let f = Fixture::new();
     let core = Arc::new(crate::AppCore::with_paths(
         Arc::new(Emitter),
@@ -552,10 +546,7 @@ async fn shutdown_drains_command_coordination_and_rejects_new_work_without_openi
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn queued_remote_deactivation_rechecks_the_live_grant_and_session_at_the_writer_gate() {
     use crate::collaboration::{Capability, Configuration, Grant, GrantSet, ResourceKind};
-    struct Emitter;
-    impl crate::HostEmitter for Emitter {
-        fn emit(&self, _: crate::ipc::messages::HostMessage) {}
-    }
+    use crate::control::test_support::Emitter;
     let f = Fixture::new();
     let core = Arc::new(crate::AppCore::with_paths(
         Arc::new(Emitter),

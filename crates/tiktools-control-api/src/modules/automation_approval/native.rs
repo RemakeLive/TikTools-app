@@ -20,19 +20,11 @@ pub use tiktools_core::control::{
 pub struct OwnerApprovalEmpty {}
 
 fn owner(context: RequestContext, meta: Option<RequestMetadata>) -> Result<(), ApiError> {
-    if !matches!(context, RequestContext::LocalOwner) {
-        return Err(crate::context::forbidden());
-    }
-    if meta.is_some_and(|meta| {
-        meta.command_id.is_some()
-            || meta.host_instance_id.is_some()
-            || meta.expected_revision.is_some()
-    }) {
-        return Err(ApiError::invalid_params(
-            "native owner approval coordinator chooses command metadata",
-        ));
-    }
-    Ok(())
+    crate::context::require_owner_without_metadata(
+        context,
+        meta,
+        "native owner approval coordinator chooses command metadata",
+    )
 }
 
 pub(super) fn register(router: &mut ControlRouter) {

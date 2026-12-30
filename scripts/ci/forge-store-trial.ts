@@ -1,4 +1,5 @@
 // Local experiment for #430. The normal Forge launcher stays offline.
+import { createProcessRunner } from '../lib/process-runner.ts';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -95,17 +96,15 @@ async function measure(root: string, store: ReturnType<typeof trialStore>, mode:
     FORGE_STORE_S3_READ_ONLY: String(mode !== 'writer'),
   };
   const start = performance.now();
-  const child = Bun.spawn(['timeout', '--kill-after=5s', '240s', executable, ...args], {
-    env, stdout: 'pipe', stderr: 'pipe',
-  });
-  const [exit, out, err] = await Promise.all([
-    child.exited, new Response(child.stdout).text(), new Response(child.stderr).text(),
+  const runner = createProcessRunner({ cwd: process.cwd(), env });
+  const { code: exit, stdout: out, stderr: err } = await runner.capture([
+    'timeout', '--kill-after=5s', '240s', executable, ...args,
   ]);
   const seconds = Number(((performance.now() - start) / 1000).toFixed(2));
   const log = Bun.stripANSI(out + '\n' + err);
   const tests = [...log.matchAll(/test result: ok\. (\d+) passed/gu)].reduce((n, m) => n + Number(m[1]), 0);
   const units = log.match(/forge: (\d+) units? from the store.*?, (\d+) compiled/u);
-  if (exit || !tests || !units) throw new Error(mode + ' failed or missing test or Forge results, exit ' + exit);
+  if (exit !== 0 || !tests || !units) throw new Error(mode + ' failed or missing test or Forge results, exit ' + exit);
   const reused = Number(units[1]);
   const traffic = store.report();
   if (mode !== 'writer' && traffic.puts) throw new Error('Unexpected write attempt');

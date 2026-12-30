@@ -559,7 +559,7 @@ jobs:
         uses: ./.github/actions/linux-deps
 
       - name: Install pinned Rust
-        run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal
+        uses: ./.github/actions/rust-toolchain
 
       - name: Restore Cargo dependencies
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -593,7 +593,9 @@ jobs:
       - uses: ./.github/actions/bun-ci
 
       - name: Install MSRV Rust
-        run: rustup toolchain install "${{ env.MSRV_TOOLCHAIN }}" --profile minimal
+        uses: ./.github/actions/rust-toolchain
+        with:
+          toolchain: ${{ env.MSRV_TOOLCHAIN }}
 
       - name: Restore MSRV Cargo dependencies
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -693,7 +695,7 @@ jobs:
           "C:\c\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
 
       - name: Install current Rust
-        run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal
+        uses: ./.github/actions/rust-toolchain
 
       - name: Set up MSVC developer environment
         if: runner.os == 'Windows'

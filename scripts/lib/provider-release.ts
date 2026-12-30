@@ -1,4 +1,5 @@
-import { createHash, randomUUID, createPublicKey, verify } from 'node:crypto';
+import { sha256Bytes } from './fs-artifacts.ts';
+import { randomUUID, createPublicKey, verify } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -12,7 +13,6 @@ export interface ReleasePin {
   artifacts: Record<string, string>;
 }
 
-const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 const maxBinary = 256 * 1024 * 1024;
 
 async function download(url: string, limit: number): Promise<Buffer> {
@@ -57,7 +57,7 @@ export async function fetchRelease(pin: ReleasePin, target: string, cache?: stri
     return download(prefix + file, limit);
   }
   const bytes = await asset('provider.json', 65536);
-  const digest = sha256(bytes);
+  const digest = sha256Bytes(bytes);
   if (wanted && digest !== wanted) throw new Error('provider manifest digest mismatch');
   const signature = await asset('provider.sig', 64);
   const key = createPublicKey({
@@ -72,7 +72,7 @@ export async function fetchRelease(pin: ReleasePin, target: string, cache?: stri
   }
   const executable = manifest.executable + (target.startsWith('windows-') ? '.exe' : '');
   const binary = await asset(executable, maxBinary);
-  if (!binary.length || sha256(binary) !== manifest.sha256) throw new Error('provider binary digest mismatch');
+  if (!binary.length || sha256Bytes(binary) !== manifest.sha256) throw new Error('provider binary digest mismatch');
   if (dir) {
     await mkdir(dir, { recursive: true });
     for (const [file, data] of Object.entries({ 'provider.json': bytes, 'provider.sig': signature, [executable]: binary })) {

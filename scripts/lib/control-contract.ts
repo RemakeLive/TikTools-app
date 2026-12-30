@@ -1,10 +1,10 @@
 import { standaloneRustTest } from './contract-inputs.mjs';
-import { execFileSync } from 'node:child_process';
+import { gitOutput } from './git-tools.ts';
 import { readFile } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
+import { sha256Bytes } from './fs-artifacts.ts';
 import { resolve } from 'node:path';
 const root = resolve(import.meta.dirname, '../..');
-export const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+export const digest = sha256Bytes;
 // Cargo publishes these fields as package metadata; the RPC and CLI generators
 // do not read them. Keep feature/dependency/target and all other data in scope.
 const presentationMetadata = ['repository', 'homepage', 'documentation', 'description', 'authors', 'readme', 'keywords', 'categories', 'publish'];
@@ -30,7 +30,7 @@ export async function contractSources(): Promise<Record<string, string>> {
   // Keep crate manifests, but exclude the workspace lockfile/root manifest:
   // Dependabot bumps otherwise require regenerating this docs contract even
   // when no RPC/CLI source or crate feature surface changed.
-  const paths = execFileSync('git', ['ls-files', 'crates'], { cwd: root, encoding: 'utf8' }).trim().split('\n').filter((path) => (path.endsWith('.rs') && !standaloneRustTest(path)) || path.endsWith('Cargo.toml'));
+  const paths = gitOutput(root, ['ls-files', 'crates']).split('\n').filter((path) => (path.endsWith('.rs') && !standaloneRustTest(path)) || path.endsWith('Cargo.toml'));
   const manifest = Bun.TOML.parse(await readFile(resolve(root, 'Cargo.toml'), 'utf8')) as {
     workspace: { dependencies: Record<string, { git?: string; rev?: string }> };
   };

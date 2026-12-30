@@ -1,3 +1,4 @@
+import { createRequestScope } from '@/shared/lib/request-scope.ts';
 import { defineStore } from 'pinia';
 import { computed, ref, watch } from 'vue';
 import { ControlCallError, errorMessage } from '@/shared/api/control-client.ts';
@@ -44,7 +45,7 @@ export const useBundlesStore = defineStore('cloud-bundles', () => {
   const journal = ref<ApplyJournal | null>(null);
   const applying = ref(false);
   const applyError = ref<string | null>(null);
-  let generation = 0;
+  const scope = createRequestScope();
   let cancelled = false;
 
   const available = computed(() => capabilities.supports('bundles.packages.preflight'));
@@ -71,7 +72,7 @@ export const useBundlesStore = defineStore('cloud-bundles', () => {
 
   /** Loads the preflight for a package id. Older replies never replace a newer one. */
   async function checkPackage(id: string): Promise<boolean> {
-    const ticket = ++generation;
+    const ticket = scope.begin();
     packageId.value = id;
     working.value = true;
     error.value = null;
@@ -79,13 +80,13 @@ export const useBundlesStore = defineStore('cloud-bundles', () => {
     preflight.value = null;
     try {
       const report = await packagePreflight(client, id);
-      if (ticket === generation) preflight.value = report;
+      if (ticket.isCurrent()) preflight.value = report;
       return true;
     } catch (failure) {
-      if (ticket === generation) error.value = capture(failure);
+      if (ticket.isCurrent()) error.value = capture(failure);
       return false;
     } finally {
-      if (ticket === generation) working.value = false;
+      if (ticket.isCurrent()) working.value = false;
     }
   }
 

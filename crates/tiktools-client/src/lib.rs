@@ -51,6 +51,7 @@ pub mod teams;
 pub mod ui;
 pub mod updates;
 pub mod validate;
+mod validation;
 pub mod workflows;
 
 pub use tiktools_control_api::{

@@ -313,14 +313,8 @@ mod tests {
                 fastrand::u64(..)
             ));
             let paths = AppPaths {
-                data: root.join("data"),
-                plugins: root.join("plugins"),
-                plugin_data: root.join("plugin-data"),
                 builtin_plugins: root.join("absent"),
-                development_plugins: None,
-                logs: root.join("logs"),
-                temp: root.join("temp"),
-                root: root.clone(),
+                ..AppPaths::under(root.as_ref())
             };
             paths.ensure_directories().unwrap();
             Self {

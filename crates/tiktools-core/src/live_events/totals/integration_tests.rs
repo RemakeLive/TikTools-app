@@ -1,13 +1,9 @@
 use super::*;
-use crate::ipc::messages::HostMessage;
-use crate::{AppCore, HostEmitter};
+use crate::control::test_support::Emitter;
+use crate::AppCore;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use tiktools_provider_host::events::{EventMetadata, EventUser, GiftEvent};
-struct Emitter;
-impl HostEmitter for Emitter {
-    fn emit(&self, _: HostMessage) {}
-}
 #[cfg(all(feature = "persistence", feature = "provider-runtime"))]
 #[tokio::test]
 async fn mixed_poll_scores_canonical_likes_and_recovers_them() {
@@ -16,12 +12,8 @@ async fn mixed_poll_scores_canonical_likes_and_recovers_them() {
         CompetitionKind, Definition, OptionDefinition, SelectionMode, TiePolicy, Transition,
     };
     use tiktools_provider_host::events::{ChatEvent, LikeEvent, SocialEvent};
-    let root = std::env::temp_dir().join(format!(
-        "tiktools-mixed-poll-{}-{}",
-        std::process::id(),
-        crate::now_millis()
-    ));
-    let paths = crate::db::test_templates::materialize(&root);
+    let root = tempfile::tempdir().unwrap();
+    let paths = crate::db::test_templates::materialize(root.path());
     let core = Arc::new(AppCore::with_paths(
         Arc::new(Emitter),
         Arc::new(crate::NoopMediaHost),
@@ -622,7 +614,6 @@ async fn mixed_poll_scores_canonical_likes_and_recovers_them() {
         .is_none());
     finished.shutdown().await;
     drop(finished);
-    let _ = std::fs::remove_dir_all(root);
 }
 
 #[cfg(feature = "persistence")]
@@ -645,12 +636,8 @@ async fn check_command_ingress(history_only: bool) {
         SelectionMode, TiePolicy, Transition,
     };
     use tiktools_provider_host::events::ChatEvent;
-    let root = std::env::temp_dir().join(format!(
-        "tiktools-command-ingress-{history_only}-{}-{}",
-        std::process::id(),
-        crate::now_millis()
-    ));
-    let paths = crate::db::test_templates::materialize(&root);
+    let root = tempfile::tempdir().unwrap();
+    let paths = crate::db::test_templates::materialize(root.path());
     let core = Arc::new(AppCore::with_paths(
         Arc::new(Emitter),
         Arc::new(crate::NoopMediaHost),
@@ -751,7 +738,7 @@ async fn check_command_ingress(history_only: bool) {
         assert!(core.competition_manual_candidates("poll").is_err());
         core.shutdown().await;
         drop(core);
-        std::fs::remove_dir_all(root).unwrap();
+        root.close().unwrap();
         return;
     }
     core.handle_live_event(event.clone()).await;
@@ -1166,19 +1153,14 @@ async fn check_command_ingress(history_only: bool) {
     );
     after_loss.shutdown().await;
     drop(after_loss);
-    let _ = std::fs::remove_dir_all(root);
 }
 #[cfg(feature = "persistence")]
 #[tokio::test]
 async fn runtime_ranking_checkpoint_survives_crash_and_reset() {
     use tiktools_aggregation::model::{Definition, SourceRule};
     use tiktools_provider_host::events::LikeEvent;
-    let root = std::env::temp_dir().join(format!(
-        "tiktools-runtime-checkpoint-{}-{}",
-        std::process::id(),
-        crate::now_millis()
-    ));
-    let paths = crate::db::test_templates::materialize(&root);
+    let root = tempfile::tempdir().unwrap();
+    let paths = crate::db::test_templates::materialize(root.path());
     let open = || {
         Arc::new(AppCore::with_paths(
             Arc::new(Emitter),
@@ -1254,19 +1236,14 @@ async fn runtime_ranking_checkpoint_survives_crash_and_reset() {
     );
     after_reset.shutdown().await;
     drop(after_reset);
-    let _ = std::fs::remove_dir_all(root);
 }
 #[cfg(feature = "persistence")]
 #[tokio::test]
 async fn session_ranking_recovers_after_drained_shutdown() {
     use tiktools_aggregation::model::{Definition, SourceRule};
     use tiktools_provider_host::events::LikeEvent;
-    let root = std::env::temp_dir().join(format!(
-        "tiktools-session-checkpoint-{}-{}",
-        std::process::id(),
-        crate::now_millis()
-    ));
-    let paths = crate::db::test_templates::materialize(&root);
+    let root = tempfile::tempdir().unwrap();
+    let paths = crate::db::test_templates::materialize(root.path());
     let core = Arc::new(AppCore::with_paths(
         Arc::new(Emitter),
         Arc::new(crate::NoopMediaHost),
@@ -1341,7 +1318,6 @@ async fn session_ranking_recovers_after_drained_shutdown() {
     assert_eq!(health["status"], "degraded");
     after_unclean.shutdown().await;
     drop(after_unclean);
-    let _ = std::fs::remove_dir_all(root);
 }
 #[cfg(not(feature = "persistence"))]
 #[tokio::test]
@@ -1611,16 +1587,12 @@ async fn ranking_rejects_unidentified_events_and_marks_missing_price() {
     #[cfg(not(feature = "persistence"))]
     let core = Arc::new(AppCore::new(Arc::new(Emitter)));
     #[cfg(feature = "persistence")]
-    let root = std::env::temp_dir().join(format!(
-        "ranking-coverage-{}-{}",
-        std::process::id(),
-        fastrand::u64(..)
-    ));
+    let root = tempfile::tempdir().unwrap();
     #[cfg(feature = "persistence")]
     let core = Arc::new(AppCore::with_paths(
         Arc::new(Emitter),
         Arc::new(crate::NoopMediaHost),
-        crate::db::test_templates::materialize(&root),
+        crate::db::test_templates::materialize(root.path()),
     ));
     *core.connection_context.write().unwrap() = Some(LiveContext {
         unique_id: "creator".into(),
@@ -1772,7 +1744,7 @@ async fn ranking_rejects_unidentified_events_and_marks_missing_price() {
     #[cfg(feature = "persistence")]
     {
         drop(core);
-        std::fs::remove_dir_all(root).unwrap();
+        root.close().unwrap();
     }
 }
 #[cfg(not(feature = "persistence"))]

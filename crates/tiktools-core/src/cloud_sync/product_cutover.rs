@@ -367,12 +367,9 @@ impl AppCore {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{paths::AppPaths, HostEmitter, HostMessage, NoopMediaHost};
+    use crate::{paths::AppPaths, NoopMediaHost};
 
-    struct Emitter;
-    impl HostEmitter for Emitter {
-        fn emit(&self, _: HostMessage) {}
-    }
+    use crate::control::test_support::Emitter;
 
     #[tokio::test]
     async fn owner_preview_reports_local_counts_without_migrating() {
@@ -413,14 +410,8 @@ mod tests {
             fastrand::u64(..)
         ));
         let paths = AppPaths {
-            data: root.join("data"),
-            plugins: root.join("plugins"),
-            plugin_data: root.join("plugin-data"),
             builtin_plugins: root.join("builtins"),
-            development_plugins: None,
-            logs: root.join("logs"),
-            temp: root.join("temp"),
-            root: root.clone(),
+            ..AppPaths::under(root.as_ref())
         };
         paths.ensure_directories().unwrap();
         std::fs::create_dir_all(&paths.builtin_plugins).unwrap();
@@ -542,14 +533,8 @@ mod tests {
             fastrand::u64(..)
         ));
         let paths = AppPaths {
-            data: root.join("data"),
-            plugins: root.join("plugins"),
-            plugin_data: root.join("plugin-data"),
             builtin_plugins: root.join("builtins"),
-            development_plugins: None,
-            logs: root.join("logs"),
-            temp: root.join("temp"),
-            root: root.clone(),
+            ..AppPaths::under(root.as_ref())
         };
         paths.ensure_directories().unwrap();
         std::fs::create_dir_all(&paths.builtin_plugins).unwrap();
@@ -603,14 +588,8 @@ mod tests {
             fastrand::u64(..)
         ));
         let paths = AppPaths {
-            data: root.join("data"),
-            plugins: root.join("plugins"),
-            plugin_data: root.join("plugin-data"),
             builtin_plugins: root.join("builtins"),
-            development_plugins: None,
-            logs: root.join("logs"),
-            temp: root.join("temp"),
-            root: root.clone(),
+            ..AppPaths::under(root.as_ref())
         };
         paths.ensure_directories().unwrap();
         std::fs::create_dir_all(&paths.builtin_plugins).unwrap();

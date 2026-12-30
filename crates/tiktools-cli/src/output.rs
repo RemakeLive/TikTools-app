@@ -325,9 +325,8 @@ fn json_line(value: &Value) -> String {
 /// look identical.
 pub const REDACTED: &str = "••••••••";
 
-#[path = "../../shared/secret_fields.rs"]
-mod secret_fields;
 use secret_fields::is_secret_key;
+use tiktools_foundation::secret_fields;
 
 /// Recursively replaces every secret value with [`REDACTED`]. Objects,
 /// arrays, and nested values are all walked; non-string secrets (numbers,

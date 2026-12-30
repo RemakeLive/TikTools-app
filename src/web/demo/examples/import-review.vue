@@ -1,12 +1,9 @@
 <script setup lang="ts">
 defineOptions({ name: "ImportReviewExample" });
-import { ref, computed } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { exampleText } from './text.ts';
-const { locale } = useI18n();
-const t = computed(() => exampleText(locale.value));
+import { ref } from 'vue';
+import { useExample } from './use-example.ts';
 const props = withDefaults(defineProps<{ state?: string }>(), { state: 'normal' });
-const disabled = computed(() => props.state === 'disabled' || props.state === 'loading');
+const { t, disabled } = useExample(props);
 import BaseImportDialog from '@/shared/ui/import-dialog/BaseImportDialog.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 const open = ref(false); const staged = ref<Array<{ key: string; label: string }>>([]); const errors = ref<string[]>([]); const done = ref(false);

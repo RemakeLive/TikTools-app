@@ -1,8 +1,6 @@
 use super::*;
 use crate::automation_runtime::action_input::{ActionDefinition, ActionRenderInput};
-use crate::{
-    collaboration::*, live_events::AutomationEvent, paths::AppPaths, HostEmitter, NoopMediaHost,
-};
+use crate::{collaboration::*, live_events::AutomationEvent, paths::AppPaths, NoopMediaHost};
 use serde_json::json;
 use std::sync::Arc;
 
@@ -61,10 +59,7 @@ fn saved_effect_identity_survives_action_reordering_and_unrelated_insertions() {
     assert_ne!(original[&("http-action".into(), 0)], key.id());
 }
 
-struct Emitter;
-impl HostEmitter for Emitter {
-    fn emit(&self, _: crate::ipc::messages::HostMessage) {}
-}
+use crate::control::test_support::Emitter;
 struct Fixture {
     core: Option<Arc<AppCore>>,
     paths: AppPaths,

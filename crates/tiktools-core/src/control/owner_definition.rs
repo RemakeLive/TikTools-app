@@ -124,9 +124,7 @@ pub struct OwnerDefinitionReviewUnknown {
 }
 
 #[cfg(feature = "persistence")]
-pub(crate) fn definition_now() -> i64 {
-    super::owner_approval::approval_now()
-}
+pub(crate) use tiktools_foundation::time::now_millis_js as definition_now;
 
 #[cfg(feature = "persistence")]
 pub(crate) fn definition_rejection(code: &str) -> bool {
@@ -164,25 +162,18 @@ pub(crate) fn definition_record_digest(value: &Value) -> String {
 
 #[cfg(feature = "persistence")]
 fn definition_failure(error: crate::db::DatabaseError) -> OperationError {
-    let (code, message) = match error {
-        crate::db::DatabaseError::OwnerAdoptionPending => (
-            "command_pending",
-            "resolve or explicitly review the pending owner operation first",
-        ),
-        crate::db::DatabaseError::Invalid(_) | crate::db::DatabaseError::Json(_) => (
+    super::journal_error(
+        error,
+        "resolve or explicitly review the pending owner operation first",
+        (
             "definition_journal_invalid",
             "owner definition journal requires review",
         ),
-        _ => (
+        (
             "definition_journal_unavailable",
             "owner definition journal could not be read or persisted",
         ),
-    };
-    OperationError {
-        code,
-        message: message.into(),
-        data: None,
-    }
+    )
 }
 
 pub(crate) fn validate_source(value: &Value) -> Result<(), OperationError> {
@@ -401,12 +392,15 @@ fn definition_crash(stage: &str) {
 }
 
 impl AppCore {
+    #[cfg(feature = "persistence")]
+    fn lock_owner_definition(&self) -> Result<std::sync::MutexGuard<'_, ()>, OperationError> {
+        self.lock_adoption_gate("owner operation coordinator is unavailable")
+    }
+
     pub fn owner_definition_state(&self) -> Result<OwnerDefinitionState, OperationError> {
         #[cfg(feature = "persistence")]
         {
-            let _guard = self.owner_adoption_gate.lock().map_err(|_| {
-                OperationError::internal("owner operation coordinator is unavailable")
-            })?;
+            let _guard = self.lock_owner_definition()?;
             let service = self
                 .collaboration()
                 .map_err(super::commands::service_error)?;
@@ -433,9 +427,7 @@ impl AppCore {
                     "host is shutting down",
                 ));
             }
-            let _guard = self.owner_adoption_gate.lock().map_err(|_| {
-                OperationError::internal("owner operation coordinator is unavailable")
-            })?;
+            let _guard = self.lock_owner_definition()?;
             let service = self
                 .collaboration()
                 .map_err(super::commands::service_error)?;
@@ -539,9 +531,7 @@ impl AppCore {
     pub fn owner_definition_resolve(&self) -> Result<OwnerDefinitionState, OperationError> {
         #[cfg(feature = "persistence")]
         {
-            let _guard = self.owner_adoption_gate.lock().map_err(|_| {
-                OperationError::internal("owner operation coordinator is unavailable")
-            })?;
+            let _guard = self.lock_owner_definition()?;
             let service = self
                 .collaboration()
                 .map_err(super::commands::service_error)?;
@@ -571,9 +561,7 @@ impl AppCore {
                     data: None,
                 });
             }
-            let _guard = self.owner_adoption_gate.lock().map_err(|_| {
-                OperationError::internal("owner operation coordinator is unavailable")
-            })?;
+            let _guard = self.lock_owner_definition()?;
             let service = self
                 .collaboration()
                 .map_err(super::commands::service_error)?;

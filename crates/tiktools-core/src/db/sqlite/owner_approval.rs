@@ -432,8 +432,7 @@ impl DatabaseManager {
         if kind != intent.kind || target != intent.id || intent.operation != operation.operation() {
             return Err(invalid());
         }
-        let mut db = self.open(&self.automation_path())?;
-        crate::db::sqlite::apply_synchronous(&db)?;
+        let mut db = self.automation_writer()?;
         let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
         owner_journal_values::ensure_no_pending_owner_journal(&tx, host)?;
         let proof = match operation {
@@ -467,8 +466,7 @@ impl DatabaseManager {
         review_unknown: bool,
         rejection: Option<&str>,
     ) -> Result<(), DatabaseError> {
-        let mut db = self.open(&self.automation_path())?;
-        crate::db::sqlite::apply_synchronous(&db)?;
+        let mut db = self.automation_writer()?;
         let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let Some(stored) = pending(&tx, host)? else {
             return Ok(());

@@ -25,14 +25,8 @@ pub(crate) mod test_templates {
 
     pub(crate) fn materialize(root: &Path) -> AppPaths {
         let paths = AppPaths {
-            data: root.join("data"),
-            plugins: root.join("plugins"),
-            plugin_data: root.join("plugin-data"),
             builtin_plugins: root.join("absent"),
-            development_plugins: None,
-            logs: root.join("logs"),
-            temp: root.join("temp"),
-            root: root.to_path_buf(),
+            ..AppPaths::under(root.as_ref())
         };
         paths.ensure_directories().unwrap();
         paths
@@ -134,9 +128,7 @@ impl DatabaseManager {
     /// acquire it while already holding it.
     #[cfg(feature = "persistence")]
     pub(crate) fn lock_points_writers(&self) -> std::sync::MutexGuard<'_, ()> {
-        self.points_write_lock
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
+        tiktools_foundation::lock::lock_unpoisoned(&self.points_write_lock)
     }
 
     pub fn points_path(&self) -> std::path::PathBuf {

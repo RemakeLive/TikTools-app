@@ -47,6 +47,23 @@ export type ProcessRunnerOptions = {
   log?: (line: string) => void;
 };
 
+/** Synchronous build hooks must finish before the next filesystem operation. */
+export function runSync(
+  command: string,
+  args: string[],
+  cwd: string,
+  environment: NodeJS.ProcessEnv = {},
+): void {
+  const result = Bun.spawnSync({
+    cmd: [command, ...args],
+    cwd,
+    env: { ...process.env, ...environment },
+    stdout: 'inherit',
+    stderr: 'inherit',
+  });
+  if (!result.success) throw new Error(`${command} ${args.join(' ')} exited with code ${result.exitCode}`);
+}
+
 export function createProcessRunner(options: ProcessRunnerOptions): ProcessRunner {
   const spawn = options.spawn ?? Bun.spawn;
   const log = options.log ?? ((line: string) => console.log(line));

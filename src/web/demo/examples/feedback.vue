@@ -1,11 +1,8 @@
 <script setup lang="ts">
 defineOptions({ name: "FeedbackExample" });
-import { computed } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { exampleText } from './text.ts';
-const { locale } = useI18n();
-const t = computed(() => exampleText(locale.value));
+import { useExample } from './use-example.ts';
 const props = withDefaults(defineProps<{ state?: string }>(), { state: 'normal' });
+const { t } = useExample(props);
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import BaseStatus from '@/shared/ui/status/BaseStatus.vue';

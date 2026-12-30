@@ -1,9 +1,5 @@
+import { chromiumLaunch, envWorkers } from './playwright.shared.ts';
 import { defineConfig } from '@playwright/test';
-
-const demoWorkers = Number(process.env.TIKTOOLS_DEMO_WORKERS ?? 2);
-if (!Number.isInteger(demoWorkers) || demoWorkers < 1) {
-  throw new Error('TIKTOOLS_DEMO_WORKERS must be a positive integer.');
-}
 
 /** Exercise the built public demo, not the desktop IPC fixture. */
 export default defineConfig({
@@ -11,13 +7,11 @@ export default defineConfig({
   // Each demo test owns its Playwright context against a static preview.
   // fullyParallel splits long files such as showcase-interaction across workers.
   fullyParallel: true,
-  workers: demoWorkers,
+  workers: envWorkers('TIKTOOLS_DEMO_WORKERS'),
   use: {
     baseURL: 'http://127.0.0.1:4174',
     reducedMotion: 'no-preference',
-    launchOptions: {
-      ...(process.env.TIKTOOLS_TEST_CHROMIUM ? { executablePath: process.env.TIKTOOLS_TEST_CHROMIUM } : {}),
-    },
+    launchOptions: chromiumLaunch(),
   },
   webServer: {
     // Rebuild when dist/demo is missing or stale relative to HEAD; otherwise

@@ -7,6 +7,7 @@ import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts
 import { ControlCallError, errorMessage } from '@/shared/api/control-client.ts';
 import { useCloudContext } from '@/entities/cloud-account/model/cloud-context.ts';
 import { useLibraryImport } from '@/entities/cloud-bundles/model/use-library-import.ts';
+import { useAsyncAction } from '@/shared/composables/use-async-action.ts';
 import { createRequestScope } from '@/shared/lib/request-scope.ts';
 import type { Document, Kind, Meta, Page, Scope } from '@/entities/cloud-library/api/library-wire.ts';
 import { describeDocument } from '@/entities/cloud-library/lib/document-detail.ts';
@@ -37,8 +38,8 @@ const activeQuery = ref('');
 const activeKind = ref<Kind | ''>('');
 const shown = ref<Page | null>(null);
 const selected = ref<Document | null>(null);
-const loading = ref(false);
-const detailLoading = ref(false);
+const { loading, run: readPage, reset: resetList } = useAsyncAction();
+const { loading: detailLoading, run: readDetail, reset: resetDetail } = useAsyncAction();
 const error = ref('');
 const detailError = ref('');
 const importing = ref(false);
@@ -59,31 +60,30 @@ const kindOptions = computed(() => [
 ]);
 // Lists, one open document and the import each have their own generation: closing a
 // detail never discards the list, and none of them can answer for a newer view.
-const listScope = createRequestScope();
-const detailScope = createRequestScope();
 const importScope = createRequestScope();
 function clear(): void {
-  listScope.invalidate(); detailScope.invalidate(); importScope.invalidate();
+  resetList(); resetDetail(); importScope.invalidate();
   shown.value = null; selected.value = null; cursor.value = null; history.value = [];
-  loading.value = false; detailLoading.value = false; error.value = ''; detailError.value = '';
+  error.value = ''; detailError.value = '';
   importing.value = false; staged.value = false; importError.value = '';
 }
 async function load(next: string | null, previous: (string | null)[]): Promise<void> {
   const requestedScope = scope.value;
   if (requestedScope === 'mine' && !mineAvailable.value) return;
-  const ticket = listScope.begin();
-  detailScope.invalidate(); importScope.invalidate();
+  resetDetail(); importScope.invalidate();
   const requestedKind = activeKind.value || null;
   const requestedQuery = activeQuery.value;
-  loading.value = true; detailLoading.value = false; selected.value = null; error.value = ''; detailError.value = '';
+  selected.value = null; error.value = ''; detailError.value = '';
   importing.value = false; staged.value = false; importError.value = '';
-  try {
-    const result = await library.list({ scope: requestedScope, kind: requestedKind, query: requestedQuery, after: next });
-    if (!ticket.isCurrent()) return;
-    shown.value = result; cursor.value = next; history.value = previous;
-  } catch {
-    if (ticket.isCurrent()) error.value = t('cloudLibrary.unavailable');
-  } finally { if (ticket.isCurrent()) loading.value = false; }
+  await readPage(
+    () => library.list({ scope: requestedScope, kind: requestedKind, query: requestedQuery, after: next }),
+    (result) => {
+      shown.value = result;
+      cursor.value = next;
+      history.value = previous;
+    },
+    () => { error.value = t('cloudLibrary.unavailable'); },
+  );
 }
 function search(): void { activeQuery.value = query.value.trim(); activeKind.value = kind.value; clear(); void load(null, []); }
 function nextPage(): void { if (shown.value?.nextCursor) void load(shown.value.nextCursor, [...history.value, cursor.value]); }
@@ -99,16 +99,14 @@ async function open(item: Meta): Promise<void> {
     importing.value = false;
     return;
   }
-  const ticket = detailScope.begin();
   importScope.invalidate();
   const requestedScope = scope.value;
-  detailLoading.value = true; selected.value = null; detailError.value = ''; staged.value = false; importError.value = ''; importing.value = false;
-  try {
-    const result = await library.read(requestedScope, item);
-    if (!ticket.isCurrent()) return;
-    selected.value = result;
-  } catch { if (ticket.isCurrent()) detailError.value = t('cloudLibrary.unavailable'); }
-  finally { if (ticket.isCurrent()) detailLoading.value = false; }
+  selected.value = null; detailError.value = ''; staged.value = false; importError.value = ''; importing.value = false;
+  await readDetail(
+    () => library.read(requestedScope, item),
+    (result) => { selected.value = result; },
+    () => { detailError.value = t('cloudLibrary.unavailable'); },
+  );
 }
 
 /** The review is the single owner-shell dialog; this resolves when the owner confirmed or discarded it. */
