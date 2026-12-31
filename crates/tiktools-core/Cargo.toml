@@ -113,7 +113,7 @@ reqwest.workspace = true
 tokio = { workspace = true, features = ["test-util"] }
 cloud-client = { workspace = true }
 secrecy.workspace = true
-pastey = "=0.2.3"
+pastey = "=0.2.4"
 
 [lints]
 workspace = true
