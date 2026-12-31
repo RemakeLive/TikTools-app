@@ -16,9 +16,9 @@ export function memoryStorage(): Storage {
   return {
     get length() { return data.size; },
     clear: () => data.clear(),
-    getItem: (key) => data.get(key) ?? null,
+    getItem: (key) => data.get(String(key)) ?? null,
     key: (index) => [...data.keys()][index] ?? null,
-    removeItem: (key) => { data.delete(key); },
-    setItem: (key, value) => { data.set(key, String(value)); },
+    removeItem: (key) => { data.delete(String(key)); },
+    setItem: (key, value) => { data.set(String(key), String(value)); },
   };
 }
