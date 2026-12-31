@@ -16,6 +16,8 @@ describe('leaderboard', () => {
 
   it('matches handles and nicknames', () => {
     expect(filterViewers(ranked, '@MANGO').map((row) => row.uniqueId)).toEqual(['mango', 'kiwi']);
+    expect(filterViewers(ranked, ' @  MANGO ').map((row) => row.uniqueId)).toEqual(['mango', 'kiwi']);
+    expect(filterViewers(ranked, '@@MANGO')).toHaveLength(0);
     expect(filterViewers(ranked, '')).toHaveLength(3);
   });
 
